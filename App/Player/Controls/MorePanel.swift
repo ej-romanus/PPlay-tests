@@ -1,0 +1,95 @@
+import SwiftUI
+
+/// Which player has the film, and what is needed less often.
+struct MorePanel: View {
+    let model: PlayerModel
+    let sleep: SleepTimer
+    let layout: PlayerLayout
+    /// Those that the viewer sees on the player already, and those that this film has a use for.
+    let buttons: [PlayerButton]
+    let possible: Set<PlayerButton>
+    @Binding var open: PlayerPanel?
+    @Binding var showsStatistics: Bool
+    let sourceCount: Int?
+    let download: (name: String, act: () -> Void)?
+    let act: (PlayerButton) -> Void
+    let touch: () -> Void
+    let close: () -> Void
+    @AppStorage(PlayerButtons.key) private var kept = ""
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        PanelShell(name: "More", layout: layout, hasRule: false, tallest: 640, close: close) {
+            PanelParts(layout: layout, gap: 52) {
+                PanelHead("Player")
+                ForEach(PlayerPick.allCases, id: \.self) { pick in PickLine(text: pick.name, isOn: model.pick == pick) { choose(pick) } }
+                if let now {
+                    Text(now).lettering(14).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
+                }
+                if hasFilmLines { PanelHead("This film").padding(.top, 12) }
+                line(.sources, "Other sources", sourceCount.map(String.init) ?? "")
+                if let download { ActLine(text: download.name, icon: .drop) { download.act(); touch() } }
+                if model.videos.count > 1 { ActLine(text: "Choose another video", icon: .list) { close(); model.choosesVideo = true } }
+                if !buttons.contains(.next) { line(.next, PlayerButton.next.name) }
+                if possible.contains(.next) { ActLine(text: "Up next", icon: .rows) { open = .upNext } }
+            } second: {
+                PanelHead("While you watch")
+                // Those that had to give way in the row, or that the viewer took off.
+                ForEach([PlayerButton.speed, .sound, .subtitles, .episodes].filter { !buttons.contains($0) }, id: \.self) { line($0, $0.name) }
+                line(.picture, "Picture", model.pictureWords)
+                line(.chapters, "Chapters", "\(model.chapters.count)")
+                line(.moment, "Repeat, frames and saving one", model.repeats ? "Repeats" : "")
+                line(.sleep, "Sleep timer", sleep.words)
+                if !PlayerButtons(kept).shown.contains(.window) { line(.window, PlayerButton.window.name, model.smallWindow == .open ? "On" : "") }
+                #if os(iOS)
+                if !PlayerButtons(kept).shown.contains(.airplay) {
+                    // Only the system's own button opens its list of televisions and speakers.
+                    ActLine(text: PlayerButton.airplay.name, icon: .airplay) {}
+                        .accessibilityHidden(true)
+                        .overlay { AirPlayButton(isOpen: .constant(false), isClear: true).accessibilityLabel(PlayerButton.airplay.name) }
+                }
+                #endif
+                line(.fill, "Fill the screen", model.choices.fills ? "On" : "Off")
+                line(.turn, "Turn the picture")
+                line(.lock, "Lock the screen")
+                ActLine(text: "Choose the buttons", icon: .grip) { open = .buttons }
+                ActLine(text: "Statistics", icon: .stats, value: showsStatistics ? "On" : "Off") {
+                    showsStatistics.toggle()
+                    close()
+                }
+            }
+        }
+        // The players only say what they do when they are asked.
+        .task {
+            while !Task.isCancelled {
+                model.refreshInfo()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// A film opened from a link has none.
+    private var hasFilmLines: Bool {
+        possible.contains(.sources) || possible.contains(.next) || download != nil || model.videos.count > 1
+    }
+
+    @ViewBuilder private func line(_ button: PlayerButton, _ text: String, _ value: String = "") -> some View {
+        if possible.contains(button) {
+            ActLine(text: text, icon: button.icon, value: value) {
+                if let opens = PlayerPanel(button) { open = opens; touch() } else { act(button) }
+            }
+        }
+    }
+
+    private var now: String? {
+        let rows = model.info?.rows ?? []
+        func value(_ name: String) -> String? { rows.first { $0.name == name }?.value }
+        return PlayerWords.now(player: value("Player"), range: value("Range"), sound: value("Sound"), pick: model.pick, isLent: model.isLent)
+    }
+
+    private func choose(_ pick: PlayerPick) {
+        PlayerPick.saved = pick
+        model.setPick(pick)
+        touch()
+    }
+}
