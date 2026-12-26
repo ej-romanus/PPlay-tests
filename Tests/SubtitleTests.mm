@@ -1,0 +1,249 @@
+#import <XCTest/XCTest.h>
+#include "../Engine/Apple/MediaBridge.h"
+#include <string>
+#include <vector>
+
+/// What Apple's player shows of subtitles is drawn by our own code, with FFmpeg and libass.
+@interface SubtitleTests : XCTestCase
+@end
+
+namespace {
+using Bytes = std::vector<uint8_t>;
+
+void put(Bytes &to, int64_t value, int bytes) {
+    while (bytes--) to.push_back((uint8_t)(value >> 8 * bytes));
+}
+
+/// One segment of a Blu-ray subtitle, as a .sup file has it. The time is in milliseconds.
+void segment(Bytes &file, int64_t time, int type, const Bytes &body) {
+    file.insert(file.end(), {'P', 'G'});
+    put(file, time * 90, 4);
+    put(file, 0, 4);
+    put(file, type, 1);
+    put(file, (int64_t)body.size(), 2);
+    file.insert(file.end(), body.begin(), body.end());
+}
+
+/// Shows a white box of 64 by 16 on a disc of 1920 by 1080, or nothing. Some programs give all but the first part an earlier time.
+void box(Bytes &file, int64_t time, int64_t parts, int y, bool shown = true) {
+    Bytes composition, window, palette{0, 0, 1, 235, 128, 128, 255}, object, line{0, 0xC0, 64, 1, 0, 0};
+    for (int v : {1920, 1080}) put(composition, v, 2);
+    composition.insert(composition.end(), {0x10, 0, 1, 0x80, 0, 0, (uint8_t)shown});
+    if (shown) { for (int v : {0, 0, 928, y}) put(composition, v, 2); }
+    put(window, 1, 1);
+    put(window, 0, 1);
+    for (int v : {928, y, 64, 16}) put(window, v, 2);
+    put(object, 0, 2);
+    object.insert(object.end(), {0, 0xC0});
+    put(object, (int64_t)line.size() * 16 + 4, 3);
+    for (int v : {64, 16}) put(object, v, 2);
+    for (int i = 0; i < 16; i++) object.insert(object.end(), line.begin(), line.end());
+    segment(file, time, 0x16, composition);
+    segment(file, parts, 0x17, window);
+    if (shown) {
+        segment(file, parts, 0x14, palette);
+        segment(file, parts, 0x15, object);
+    }
+    segment(file, parts, 0x80, {});
+}
+
+smpv_subs *read(const Bytes &file, const char *name) { return smpv_subs_file(file.data(), (int64_t)file.size(), name, 0, NULL, NULL); }
+
+std::vector<std::string> lines(smpv_subs *subs) {
+    std::vector<std::string> all;
+    smpv_subs_each(subs, &all, [](void *to, const char *text, int64_t, int64_t) { ((std::vector<std::string> *)to)->push_back(text); });
+    return all;
+}
+}
+
+@implementation SubtitleTests
+
+- (smpv_subs *)discWith:(const Bytes &)file pos:(int)pos scale:(double)scale override:(int)override {
+    smpv_subs *subs = read(file, "a.sup");
+    XCTAssert(subs);
+    if (!subs) return NULL;
+    smpv_look look{};
+    look.font_size = 38, look.scale = scale, look.pos = pos, look.override = override, look.gain = 1;
+    smpv_subs_look(subs, &look);
+    smpv_subs_frame(subs, 1920, 1080, 0, 0, 0, 0, 1920, 1080);
+    return subs;
+}
+
+- (void)testPartsOfABluRaySubtitleCanHaveEarlierTimes {
+    for (int64_t early : {0, 20}) {
+        Bytes file;
+        for (int i = 1; i <= 3; i++) {
+            box(file, i * 10000, i * 10000 - early, 1000);
+            box(file, i * 10000 + 3000, i * 10000 + 3000 - early, 1000, false);
+        }
+        smpv_subs *subs = [self discWith:file pos:96 scale:1 override:0];
+        smpv_rect rect[4];
+        for (int i = 1; subs && i <= 3; i++) {
+            XCTAssertEqual(smpv_subs_draw(subs, i * 10000 + 1000, rect, 4), 1, @"%d, %lld ms early", i, early);
+            XCTAssertEqual(smpv_subs_draw(subs, i * 10000 + 4000, rect, 4), 0);
+        }
+        smpv_subs_close(subs);
+    }
+}
+
+- (void)testPicturesStayWhereTheDiscPutsThem {
+    Bytes file;
+    box(file, 10000, 10000, 1000);
+    box(file, 20000, 20000, 40);
+    smpv_rect rect[4];
+    smpv_subs *subs = [self discWith:file pos:96 scale:1 override:0];
+    XCTAssertEqual(smpv_subs_draw(subs, 11000, rect, 4), 1);
+    XCTAssertEqualWithAccuracy(rect[0].y, 1000, .01);
+    smpv_subs_close(subs);
+    subs = [self discWith:file pos:96 scale:2 override:2];         // larger, around the same place
+    XCTAssertEqual(smpv_subs_draw(subs, 11000, rect, 4), 1);
+    XCTAssertEqualWithAccuracy(rect[0].x, 896, .01);
+    XCTAssertEqualWithAccuracy(rect[0].y, 992, .01);
+    XCTAssertEqualWithAccuracy(rect[0].w, 128, .01);
+    smpv_subs_close(subs);
+    subs = [self discWith:file pos:90 scale:1 override:1];         // the viewer moves speech, not what is at the top
+    XCTAssertEqual(smpv_subs_draw(subs, 11000, rect, 4), 1);
+    XCTAssertEqualWithAccuracy(rect[0].y, 892, .01);
+    XCTAssertEqual(smpv_subs_draw(subs, 21000, rect, 4), 1);
+    XCTAssertEqualWithAccuracy(rect[0].y, 40, .01);
+    smpv_subs_close(subs);
+}
+
+- (void)testAPictureIsGoneAfterALongSkip {
+    Bytes file;
+    box(file, 10000, 10000, 1000);
+    smpv_rect rect[4];
+    smpv_subs *subs = [self discWith:file pos:96 scale:1 override:0];
+    XCTAssertEqual(smpv_subs_draw(subs, 40000, rect, 4), 1);
+    XCTAssertEqual(smpv_subs_draw(subs, 3000000, rect, 4), 0);
+    smpv_subs_close(subs);
+}
+
+- (void)testWebSubtitlesInMatroskaLeaveTheirSettingsOut {
+    smpv_subs *subs = smpv_subs_open("D_WEBVTT/SUBTITLES", NULL, 0, 0, NULL, NULL);
+    XCTAssert(subs);
+    if (!subs) return;
+    for (std::string block : {"intro\nalign:start position:0%\nHello there", "\n\nSecond", "broken"})
+        smpv_subs_add(subs, (const uint8_t *)block.data(), (int)block.size(), 1000, 2000);
+    const auto all = lines(subs);
+    XCTAssertEqual(all.size(), 2u);
+    if (all.size() == 2) {
+        XCTAssert(all[0].find("Hello there") != std::string::npos && all[0].find("align") == std::string::npos, @"%s", all[0].c_str());
+        XCTAssert(all[1].find("Second") != std::string::npos);
+    }
+    smpv_subs_close(subs);
+}
+
+- (void)testOneDamagedLetterLosesNothingElse {
+    Bytes file{0xFF, 0xFE};
+    std::string text = "1\n00:00:01,000 --> 00:00:02,000\nWo#rld\n\n2\n00:00:03,000 --> 00:00:04,000\nFine\n\n3\n00:00:05,000 --> 00:00:06,000\nLast\n";
+    for (char letter : text) {
+        if (letter == '#') file.insert(file.end(), {0x3D, 0xD8});      // half of a letter that takes two places
+        else file.insert(file.end(), {(uint8_t)letter, 0});
+    }
+    smpv_subs *subs = read(file, "a.srt");
+    XCTAssert(subs);
+    if (!subs) return;
+    const auto all = lines(subs);
+    XCTAssertEqual(all.size(), 3u);
+    if (all.size() == 3) XCTAssert(all[2].find("Last") != std::string::npos, @"%s", all[2].c_str());
+    smpv_subs_close(subs);
+}
+
+/// What people say goes where the viewer wants it, and a sign stays at what it belongs to.
+- (void)testStyledLinesMoveAndSignsStay {
+    const std::string head = "[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+        "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Default,Helvetica,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,20,20,40,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
+    const std::string text = head + "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello\n"
+        "Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\\pos(960,800)}Hello\n";
+    // Where they stand usually, lifted by half the screen, and with the controls over the lower 29 hundredths.
+    double top[4][2] = {};
+    const int looks[4][2] = {{96, 0}, {46, 0}, {71, 29}, {46, 29}};
+    for (int i = 0; i < 4; i++) {
+        smpv_subs *subs = read(Bytes(text.begin(), text.end()), "a.ass");
+        XCTAssert(subs);
+        if (!subs) return;
+        smpv_look look{};
+        look.font = "Helvetica";
+        look.font_size = 52, look.scale = look.gain = 1, look.margins = 1, look.pos = looks[i][0], look.covered = looks[i][1];
+        smpv_subs_look(subs, &look);
+        smpv_subs_frame(subs, 1920, 1080, 0, 0, 0, 0, 1920, 1080);
+        smpv_rect rect[4];
+        for (int j = 0; j < 2; j++) {
+            XCTAssertEqual(smpv_subs_draw(subs, 1500 + j * 2000, rect, 4), 1);
+            top[i][j] = rect[0].y;
+        }
+        smpv_subs_close(subs);
+    }
+    XCTAssertGreaterThan(top[0][0], 900);
+    // libass counts the hundredths over the height without the line's own margin.
+    XCTAssertEqualWithAccuracy(top[0][0] - top[1][0], 520, 25);
+    XCTAssertEqualWithAccuracy(top[0][0] - top[2][0], 302, 15);
+    XCTAssertEqualWithAccuracy(top[3][0], top[1][0], 1);           // it is above the controls already
+    for (int i = 1; i < 4; i++) XCTAssertEqualWithAccuracy(top[i][1], top[0][1], 1);
+}
+
+- (void)testLinesGoToTheSideAndSignsStay {
+    const std::string head = "[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 360\n\n[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+        "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Default,Helvetica,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,20,20,14,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
+    const std::string styled = head + "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello\n"
+        "Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\\pos(320,100)}Hello\n";
+    const std::string plain = "1\n00:00:01,000 --> 00:00:02,000\nHello\n";
+    for (int kind = 0; kind < 2; kind++) {
+        const std::string &text = kind ? styled : plain;
+        smpv_subs *subs = smpv_subs_file((const uint8_t *)text.data(), (int64_t)text.size(), kind ? "a.ass" : "a.srt", !kind, NULL, NULL);
+        XCTAssert(subs);
+        if (!subs) return;
+        for (double side : {0., .25, -.25, .1, 0.}) {
+            smpv_look look{};
+            look.font = "Helvetica";
+            look.font_size = 52, look.scale = look.gain = look.margins = look.border_style = look.align_y = 1, look.border = 2;
+            look.color = 0xFFFFFFFF, look.border_color = 0xFF, look.margin_x = 25, look.margin_y = 28, look.pos = 96;
+            look.side = side;
+            smpv_subs_look(subs, &look);
+            smpv_subs_frame(subs, 1920, 1080, 0, 0, 0, 0, 1920, 1080);
+            smpv_rect rect[4];
+            XCTAssertEqual(smpv_subs_draw(subs, 1500, rect, 4), 1);
+            XCTAssertEqualWithAccuracy(rect[0].x + rect[0].w / 2, 960 + side * 1920, 12, @"%d at %g", kind, side);
+            if (!kind) continue;
+            XCTAssertEqual(smpv_subs_draw(subs, 3500, rect, 4), 1);
+            XCTAssertEqualWithAccuracy(rect[0].x + rect[0].w / 2, 960, 12, @"at %g", side);
+        }
+        smpv_subs_close(subs);
+    }
+}
+
+/// A seek within a line, and the panel that moves subtitles, take the line away for a moment.
+- (void)testALineThatComesBackIsDrawnAgain {
+    smpv_subs *subs = smpv_subs_open("S_TEXT/UTF8", NULL, 0, 1, NULL, "Helvetica");
+    XCTAssert(subs);
+    if (!subs) return;
+    smpv_look look{};
+    look.font = "Helvetica";
+    look.font_size = 55;
+    look.scale = look.gain = 1;
+    look.border = 2;
+    look.color = 0xFFFFFFFF;
+    look.border_color = 0xFF;
+    look.border_style = look.align_y = 1;
+    look.pos = 96;
+    smpv_subs_look(subs, &look);
+    smpv_subs_frame(subs, 1920, 1080, 0, 0, 0, 0, 1920, 1080);
+    smpv_rect rect[4];
+    smpv_subs_say(subs, "Hello");
+    XCTAssertEqual(smpv_subs_draw(subs, 0, rect, 4), 1);
+    XCTAssertEqual(smpv_subs_draw(subs, 0, rect, 4), -1);
+    smpv_subs_say(subs, "");
+    XCTAssertEqual(smpv_subs_draw(subs, 0, rect, 4), 0);
+    smpv_subs_say(subs, "Hello");
+    XCTAssertEqual(smpv_subs_draw(subs, 0, rect, 4), 1);
+    smpv_subs_close(subs);
+}
+
+@end
