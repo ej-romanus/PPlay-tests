@@ -1,0 +1,167 @@
+import Foundation
+import Observation
+
+/// Goes along with one film in the player, and looks after everything that isn't playing it: what can be skipped now, the
+/// next episode, subtitles for a missed line, pictures on the timeline, the sleep timer, and a source that doesn't work. It hears what the player reports.
+@MainActor @Observable
+final class Companion {
+    let skipper = Skipper()
+    let upNext = UpNext()
+    let help: SubtitleHelp
+    let previews: Previews
+    let sleep: SleepTimer
+    /// Where the film came from, and what comes after it. A link has none.
+    @ObservationIgnored private(set) weak var showing: Showing?
+    /// What came is a clip that says that the film isn't ready.
+    @ObservationIgnored private(set) var isStandIn = false
+    /// The viewer is doing something, such as dragging the timeline or choosing in a panel, so nothing moves by itself.
+    @ObservationIgnored var isBusy = false
+
+    @ObservationIgnored private weak var model: PlayerModel?
+    @ObservationIgnored private let number: VideoNumber?
+    @ObservationIgnored private let finder: SkipFinder
+    @ObservationIgnored private var finding: Task<Void, Never>?
+    @ObservationIgnored private var found: [SkipPart] = []
+    /// What the parts were last made of.
+    @ObservationIgnored private var known: (length: TimeInterval, chapters: [Chapter], found: [SkipPart])?
+    /// The torrent's video that this is about.
+    @ObservationIgnored private var file: Int?
+    @ObservationIgnored private var isOtherVideo = false
+    @ObservationIgnored private var hasLooked = false
+    /// There has been a picture.
+    @ObservationIgnored private var hasShown = false
+    @ObservationIgnored private var isLeaving = false
+
+    /// The next episode's source is looked for this long before it is offered.
+    private static let ahead: TimeInterval = 60
+
+    /// - Parameter number: how the lists of skip times know the film. Without one only its chapters say something.
+    init(model: PlayerModel, number: VideoNumber? = nil, showing: Showing? = nil, finder: SkipFinder = SkipFinder(),
+         sleep: SleepTimer? = nil) {
+        (self.model, self.number, self.showing, self.finder, self.sleep) = (model, number, showing, finder, sleep ?? SleepTimer())
+        previews = Previews { [weak model] in model.flatMap { FilmPictures.of($0.item, trustsServer: $0.choices.trustsServer) } }
+        help = SubtitleHelp(model: model)
+    }
+
+    /// Whether what happens is about the film, and so counts as watching it. Ask before anyone else hears of it.
+    func isAboutFilm(_ report: PlayerReport) -> Bool {
+        guard !isStandIn, !hasLooked, case .moved(_, let length) = report, length > 0, let model else { return !isStandIn }
+        hasLooked = true
+        // A link of the viewer's own is what it is, and so is a torrent.
+        guard showing != nil, model.item.magnet == nil, !model.item.url.isFileURL else { return true }
+        isStandIn = StandInClip.isOne(model.item.url.lastPathComponent, length: length, isKnown: number != nil)
+        return !isStandIn
+    }
+
+    func hears(_ report: PlayerReport) {
+        if isStandIn {
+            guard !isLeaving else { return }
+            isLeaving = true
+            // Not while the player is still telling what happened.
+            Task { @MainActor [weak self] in if self?.showing?.replaceDead() != true { self?.model?.refuse(StandInClip.reason) } }
+            return
+        }
+        switch report {
+        case .moved(let time, let length): moved(to: time, of: length)
+        case .ended: ended()
+        case .failed:
+            if !hasShown, model?.serverIsUnknown == false { _ = showing?.replaceDead() }
+        case .paused: break
+        }
+    }
+
+    private func moved(to time: TimeInterval, of length: TimeInterval) {
+        guard let model, !isLeaving else { return }
+        if model.showing { hasShown = true }
+        if finding == nil, length > 0, !isOtherVideo { find(length) }
+        know(length, model.chapters)
+        let isWatching = !isBusy && !model.paused && model.showing && !model.buffering
+        if let place = skipper.moved(to: time, isWatching: isWatching) { return model.seek(to: place) }
+
+        guard let showing, showing.next != nil, !isOtherVideo, sleep.choice != .atEnd, !model.repeats else { return upNext.clear() }
+        let wishes = showing.nextWishes, offer = UpNext.closing(length, skipper.parts, wishes.credits).offer
+        // On the Mac the pages can be used beside the small window, and they need the core for themselves.
+        if length > 0, time > offer - Self.ahead, model.smallWindow != .open || !SmallWindow.isOurs { showing.prepareNext() }
+        let isTime = upNext.moved(to: time, of: length, parts: skipper.parts, speed: model.choices.speed, alone: showing.alone,
+                                  isWatching: isWatching, wishes: wishes)
+        if isTime, isSeen { leave(byItself: true) }
+    }
+
+    /// It asks whether anyone is still there.
+    var isAsking: Bool { if case .asking = upNext.card { true } else { false } }
+
+    private func ended() {
+        let sleeps = sleep.choice == .atEnd
+        if sleeps { sleep.set(nil) }
+        guard let showing, showing.next != nil, !isOtherVideo, !isLeaving else { return }
+        var wishes = showing.nextWishes
+        if sleeps { wishes.playsNext = false }
+        if upNext.ended(alone: showing.alone, isSeen: isSeen, wishes: wishes) { leave(byItself: true) }
+    }
+
+    /// The next episode only starts by itself for someone who has the player in front of them.
+    private var isSeen: Bool { !Device.appIsAway && model?.smallWindow != .open }
+
+    // MARK: What the viewer does
+
+    /// Someone is there.
+    func touched() {
+        sleep.touched()
+        if let showing, showing.alone > 0 { showing.alone = 0 }
+    }
+
+    /// The skip button was used.
+    func skip() {
+        if let place = skipper.take() { model?.seek(to: place) }
+    }
+
+    func playNext() { leave(byItself: false) }
+    func goOn(to episode: Episode) { leave(to: episode, byItself: false) }
+
+    private func leave(to episode: Episode? = nil, byItself: Bool) {
+        guard !isLeaving, let showing, let episode = episode ?? showing.next else { return }
+        isLeaving = true
+        upNext.clear()
+        // Not while the player is still telling what happened.
+        Task { @MainActor [model, sleep] in
+            // The last one lets go of the sound before the next one takes it.
+            model?.close()
+            sleep.model = nil
+            showing.goOn(to: episode, byItself: byItself)
+        }
+    }
+
+    // MARK: What is known about this film
+
+    /// Another video of the same torrent is about to play, which the lists were not asked about.
+    func plays(_ video: TorrentFile) {
+        if file == nil { file = video.index }
+        isOtherVideo = video.index != file
+        finding?.cancel()
+        (finding, found, known) = (nil, [], nil)
+    }
+
+    func close() {
+        finding?.cancel()
+        help.stop()
+        previews.close()
+    }
+
+    private func find(_ length: TimeInterval) {
+        guard let number else { return finding = Task {} }
+        finding = Task { @MainActor [weak self, finder] in
+            for await parts in finder.parts(of: number, length: length) {
+                guard !Task.isCancelled else { return }
+                self?.found = parts
+            }
+        }
+    }
+
+    /// Looks at the marks again only when there are new ones. This runs several times a second.
+    private func know(_ length: TimeInterval, _ chapters: [Chapter]) {
+        if let known, abs(known.length - length) < 1, known.chapters == chapters, known.found == found { return }
+        known = (length, chapters, found)
+        let isAnime = number?.isAnime ?? false || found.contains { $0.source == SkipList.aniSkip.rawValue }
+        skipper.knows(SkipVote.all(found, chapters, length: length, isAnime: isAnime), length: length, isSeries: number?.isSeries ?? false)
+    }
+}
