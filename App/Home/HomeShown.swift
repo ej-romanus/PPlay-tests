@@ -1,0 +1,189 @@
+import Foundation
+
+/// What Home shows. It is saved, so that the next launch opens with it.
+struct HomeShown: Codable, Equatable {
+    struct Row: Codable, Identifiable, Equatable {
+        /// The core's own, which stays the same from launch to launch.
+        var id: String
+        var name: String
+        var type: String
+        /// Empty while it loads for the first time.
+        var items: [Poster]
+        /// Where the core has it. `nil` for one that is only remembered.
+        var place: Int?
+        /// Nobody has asked for it yet.
+        var isWaiting = false
+
+        /// Files rather than films, such as what lies in an account for torrents. They have no pictures worth a place further up.
+        var isFiles: Bool { type.lowercased() == "other" }
+    }
+
+    static let current = 1
+    static let guest = "guest"
+    /// How many of the titles being watched have a still, which has to be asked for.
+    static let stills = 12
+    /// How many posters can be the featured one, because not every title has a wide picture.
+    static let candidates = 5
+
+    var version = Self.current
+    var owner = Self.guest
+    var rows: [Row] = []
+    var kept: [KeptTitle] = []
+    var about: [About] = []
+    /// The large one at the top.
+    var featured: TitleRef?
+    /// The row it was picked from. It stays that one for this launch, also when an earlier row comes in later.
+    var lead: String?
+    /// An add-on gives sources.
+    var canPlay = false
+}
+
+/// What the core says at this moment.
+struct HomeNow: Equatable {
+    /// `nil` while someone is signing in.
+    var owner: String?
+    var board: [BoardRow] = []
+    var kept: [KeptTitle] = []
+    var about: [About] = []
+    var givesRows = true
+    var givesSources = true
+    var isOffline = false
+}
+
+extension HomeShown {
+    /// - Parameter before: what was on screen or was saved. It fills in for what is still loading and for what failed.
+    init(_ now: HomeNow, before: HomeShown?) {
+        owner = now.owner ?? before?.owner ?? Self.guest
+        let before = before?.owner == owner ? before : nil
+        let all = Self.rows(now, before?.rows ?? [])
+        rows = all.filter { !$0.isFiles } + all.filter(\.isFiles)
+        kept = now.kept
+        canPlay = now.givesSources
+        // A row of files isn't featured only because it came in before the films.
+        let canLead = all.contains { !$0.isFiles } ? all.filter { !$0.isFiles } : all
+        let filled = canLead.filter { !$0.items.isEmpty }.map(\.id)
+        lead = before?.lead.flatMap { filled.contains($0) ? $0 : nil } ?? filled.first
+        about = wanted.compactMap { Self.about($0, now.about, before?.about ?? []) }
+        featured = pickFeatured()
+    }
+
+    private static func rows(_ now: HomeNow, _ before: [Row]) -> [Row] {
+        if now.board.isEmpty {
+            guard now.givesRows else { return [] }
+            return before.filter { !$0.items.isEmpty }.map { Row(id: $0.id, name: $0.name, type: $0.type, items: $0.items) }
+        }
+        let known = Dictionary(before.map { ($0.id, $0.items) }, uniquingKeysWith: { first, _ in first })
+        return now.board.enumerated().compactMap { place, row in
+            var items = known[row.id] ?? []
+            switch row.state {
+            case .waiting, .loading: break
+            case .failed: if items.isEmpty { return nil }
+            case .ready, .empty:
+                items = unique(row.items)
+                if items.isEmpty { return nil }
+            }
+            return Row(id: row.id, name: HomeWords.row(row.name, type: row.type), type: row.type, items: items, place: place,
+                       isWaiting: row.state == .waiting)
+        }
+    }
+
+    /// Add-ons sometimes name a title twice in a row.
+    private static func unique(_ items: [Poster]) -> [Poster] {
+        var seen: Set<String> = []
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    private static func about(_ title: Described, _ now: [About], _ before: [About]) -> About? {
+        let live = now.first { $0.id == title.id && $0.type == title.type }
+        let old = before.first { $0.id == title.id && $0.type == title.type && $0.state == .ready }
+        if var live, live.state == .ready {
+            if live.video == nil, let video = old?.video, video.id == title.video { live.video = video }
+            return live
+        }
+        guard var old else { return live }
+        if let live { old.inLibrary = live.inLibrary }
+        return old
+    }
+
+    /// The posters the featured title is picked from when nothing is being watched.
+    private var posters: ArraySlice<Poster> { rows.first { $0.id == lead }?.items.prefix(Self.candidates) ?? [] }
+
+    /// The titles Home wants to know more about.
+    var wanted: [Described] {
+        kept.isEmpty ? posters.map { Described(type: $0.type, id: $0.id) }
+            : kept.prefix(Self.stills).map { Described(type: $0.type, id: $0.id, video: $0.video) }
+    }
+
+    func about(type: String, id: String) -> About? { about.first { $0.id == id && $0.type == type } }
+
+    private func pickFeatured() -> TitleRef? {
+        if let first = kept.first {
+            var title = HomeKept(title: first).next
+            title.background = about(type: first.type, id: first.id)?.background
+            return title
+        }
+        let poster = posters.first { !hasNoPicture($0) } ?? posters.first
+        guard let poster else { return nil }
+        var title = TitleRef(poster)
+        title.background = about(type: poster.type, id: poster.id)?.background
+        return title
+    }
+
+    /// Known for sure, so that the first poster isn't passed over while its answer is on the way.
+    private func hasNoPicture(_ poster: Poster) -> Bool {
+        guard let about = about(type: poster.type, id: poster.id) else { return false }
+        return switch about.state {
+        case .ready: about.background == nil
+        case .empty, .failed: true
+        case .waiting, .loading: false
+        }
+    }
+
+    // MARK: For the screen
+
+    /// The featured title doesn't come first below itself again.
+    var rowsBelow: [Row] {
+        guard kept.isEmpty, let featured, let first = rows.firstIndex(where: { $0.id == lead }), rows[first].items.count > 1 else { return rows }
+        var rows = rows
+        rows[first].items.removeAll { $0.id == featured.id && $0.type == featured.type }
+        return rows
+    }
+
+    var keptCards: [HomeKept] { kept.map { HomeKept(title: $0, about: about(type: $0.type, id: $0.id)) } }
+
+    var featuredCard: HomeFeatured? {
+        featured.map { featured in
+            HomeFeatured(title: featured, about: about(type: featured.type, id: featured.id), kept: kept.first.map { HomeKept(title: $0) })
+        }
+    }
+
+    // MARK: Saving
+
+    /// Without what only counts for this launch.
+    var lasting: HomeShown {
+        var saved = self
+        saved.rows = rows.filter { !$0.items.isEmpty }.map { Row(id: $0.id, name: $0.name, type: $0.type, items: $0.items) }
+        saved.lead = nil
+        saved.about = about.filter { $0.state == .ready }
+        return saved
+    }
+
+    /// `nil` for a file that is missing, damaged or from another version.
+    init?(file: URL) {
+        guard let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(HomeShown.self, from: data),
+              saved.version == Self.current else { return nil }
+        self = saved
+    }
+
+    func write(to file: URL) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: file, options: .atomic)
+    }
+
+    /// Tells accounts apart without writing down whose it is.
+    static func owner(email: String?) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in (email ?? "").lowercased().utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+        return "account-" + String(hash, radix: 16)
+    }
+}
