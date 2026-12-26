@@ -1,0 +1,83 @@
+import Foundation
+
+/// The episodes that a title's page shows together.
+struct Season: Identifiable, Equatable {
+    /// `nil` for videos without a season.
+    var number: Int?
+    var episodes: [Episode]
+
+    var id: Int? { number }
+
+    var name: String {
+        switch number {
+        case nil: "Episodes"
+        case 0: "Specials"
+        case .some(let number): "Season \(number)"
+        }
+    }
+
+    var count: String { episodes.count == 1 ? "1 episode" : "\(episodes.count) episodes" }
+
+    /// Upcoming ones don't count.
+    var isWatched: Bool { Self.isWatched(episodes) }
+
+    static func isWatched(_ episodes: [Episode]) -> Bool {
+        let out = episodes.filter { !$0.upcoming }
+        return !out.isEmpty && out.allSatisfy(\.watched)
+    }
+
+    /// In order, with the specials after the others.
+    static func all(of videos: [Episode]) -> [Season] {
+        func place(_ number: Int?) -> Int { number.map { $0 == 0 ? .max - 1 : $0 } ?? .max }
+        return Dictionary(grouping: videos, by: \.season).sorted { place($0.key) < place($1.key) }.map { number, episodes in
+            // Those without a number stay as the add-on has them.
+            let inOrder = episodes.enumerated().sorted { ($0.element.episode ?? .max, $0.offset) < ($1.element.episode ?? .max, $1.offset) }
+            return Season(number: number, episodes: inOrder.map(\.element))
+        }
+    }
+}
+
+/// How a title's page puts what is known into words.
+enum TitleWords {
+    /// Past this only the credits are left.
+    private static let finished = 0.9
+
+    static func facts(_ details: Title.Details, hasEpisodes: Bool) -> [String] {
+        let seasons = Set(details.videos.compactMap(\.season)).subtracting([0]).count
+        let length = hasEpisodes ? (seasons == 0 ? nil : seasons == 1 ? "1 season" : "\(seasons) seasons") : details.runtime.flatMap(HomeWords.runtime)
+        return [details.genres.first, length, details.release.flatMap(HomeWords.year)].compactMap { $0 }.filter { !$0.isEmpty }
+    }
+
+    /// "Play", "Continue" or "Continue S1 E2".
+    static func play(_ next: NextUp?, _ details: Title.Details?) -> String {
+        let hasPlace = next?.isContinued ?? details.map { $0.videos.isEmpty && $0.progress > 0 && $0.progress < finished } ?? false
+        return [hasPlace ? "Continue" : "Play", next?.short].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// The place that is saved in an episode, from 0 to 1.
+    static func progress(of episode: Episode, in details: Title.Details) -> Double? {
+        episode.id == details.lastVideo && details.progress > 0 && details.progress < finished ? details.progress : nil
+    }
+
+    static func name(of episode: Episode) -> String {
+        let title = episode.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let number = episode.episode else { return title.isEmpty ? "Episode" : title }
+        return title.isEmpty || title.lowercased() == "episode \(number)" ? "Episode \(number)" : "\(number). \(title)"
+    }
+
+    /// What is under an episode's name.
+    static func note(on episode: Episode, in details: Title.Details, now: Date = Date()) -> String? {
+        if progress(of: episode, in: details) != nil {
+            guard let left = details.left else { return "Not finished" }
+            return "\(HomeWords.length(max(1, Int((left / 60).rounded())))) left"
+        }
+        if episode.watched { return "Watched" }
+        guard let released = episode.released else { return episode.upcoming ? "Not out yet" : nil }
+        guard episode.upcoming else { return released.formatted(date: .abbreviated, time: .omitted) }
+        let isThisYear = Calendar.current.isDate(released, equalTo: now, toGranularity: .year)
+        let day = Date.FormatStyle.dateTime.day().month(.wide)
+        return "Out on \(released.formatted(isThisYear ? day : day.year()))"
+    }
+
+    static func addons(_ count: Int) -> String { count == 1 ? "1 add-on" : "\(count) add-ons" }
+}

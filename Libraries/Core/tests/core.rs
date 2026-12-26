@@ -1,0 +1,1067 @@
+//! The core as the app uses it: commands in, views out.
+
+mod fake;
+
+use std::fs;
+
+use fake::*;
+use pplay_core::{Core, NoticeKind, View};
+use serde_json::{json, Value};
+
+// Account
+
+#[test]
+fn a_guest_starts_with_the_standard_addons() {
+    let test = Test::start();
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    assert!(test.names(View::Addons).contains(&"Cinemeta".to_owned()));
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(test.notices(), []);
+    assert!(test.fake.sent("api.strem.io").is_empty(), "a guest has nothing to ask the account");
+}
+
+#[test]
+fn signing_in_loads_addons_and_library() {
+    let test = Test::start();
+    test.fake
+        .world()
+        .library
+        .insert("f1".into(), kept("f1", "movie", "Film f1", "f1", 600_000, 5_400_000));
+    test.try_send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }))
+        .unwrap();
+    test.settle();
+
+    let account = test.view(View::Account);
+    assert_eq!(
+        account,
+        json!({
+            "state": "signedIn", "email": "viewer@example.com",
+            "addonsFailed": false, "libraryFailed": false,
+        })
+    );
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+    let watching = test.view(View::ContinueWatching);
+    assert_eq!(watching[0]["id"], "f1");
+    assert_eq!(watching[0]["video"], "f1");
+    assert!((watching[0]["progress"].as_f64().unwrap() - 0.1111).abs() < 0.001);
+    assert_eq!(watching[0]["left"], 4_800.0);
+    assert_eq!(test.notices(), []);
+    let changed = test.fake.world().changed;
+    for view in [View::Account, View::Addons, View::ContinueWatching, View::Library] {
+        assert_ne!(changed & view.bit(), 0, "{view:?}");
+    }
+
+    let test = test.restart();
+    assert_eq!(test.view(View::Account)["state"], "signedIn");
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+    assert_eq!(test.view(View::ContinueWatching)[0]["id"], "f1");
+}
+
+#[test]
+fn a_wrong_password_is_explained() {
+    let test = Test::start();
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": "wrong" } }));
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    let notices = test.fake.world().notices.clone();
+    assert_eq!(notices.len(), 1);
+    assert_eq!(notices[0].kind, NoticeKind::SignInFailed);
+    assert_eq!(notices[0].message, "Wrong password");
+}
+
+#[test]
+fn signing_in_without_a_connection_is_explained() {
+    let test = Test::start();
+    test.fake.world().broken = vec!["login"];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    let notices = test.fake.world().notices.clone();
+    assert_eq!(notices[0].message, "The connection was lost");
+}
+
+#[test]
+fn a_code_signs_in_once_it_is_approved() {
+    let test = Test::start();
+    test.send(json!({ "requestCode": {} }));
+    assert_eq!(
+        test.view(View::SignInCode),
+        json!({
+            "state": "ready", "code": "ABCD", "link": "https://link.example/?code=ABCD",
+        })
+    );
+    test.send(json!({ "checkCode": {} }));
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    assert_eq!(test.view(View::SignInCode)["state"], "ready", "still waiting");
+
+    test.fake.world().code_approved = true;
+    test.send(json!({ "checkCode": {} }));
+    assert_eq!(test.view(View::Account)["state"], "signedIn");
+    assert_eq!(test.view(View::SignInCode), Value::Null);
+}
+
+#[test]
+fn what_did_not_load_is_never_shown_as_empty() {
+    let test = Test::start();
+    test.fake
+        .world()
+        .library
+        .insert("f1".into(), kept("f1", "movie", "Film f1", "f1", 600_000, 5_400_000));
+    test.fake.world().broken = vec!["addonCollectionGet", "datastoreGet"];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    let account = test.view(View::Account);
+    assert_eq!(account["state"], "signedIn");
+    assert_eq!(account["addonsFailed"], true);
+    assert_eq!(account["libraryFailed"], true);
+    assert_eq!(test.notices(), [NoticeKind::AddonsNotLoaded, NoticeKind::LibraryNotLoaded]);
+
+    test.fake.world().broken.clear();
+    test.send(json!({ "refresh": {} }));
+    let account = test.view(View::Account);
+    assert_eq!(account["addonsFailed"], false);
+    assert_eq!(account["libraryFailed"], false);
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+    assert_eq!(test.view(View::ContinueWatching)[0]["id"], "f1");
+    assert_eq!(test.notices(), []);
+}
+
+#[test]
+fn opening_a_title_does_not_hide_that_the_library_is_missing() {
+    let test = Test::start();
+    let film_f1 = kept("f1", "movie", "Film f1", "f1", 600_000, 5_400_000);
+    test.fake.world().library.insert("f1".into(), film_f1);
+    test.fake.world().broken = vec!["datastoreGet"];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.fake.world().broken.clear();
+    for _ in 0..2 {
+        test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    }
+    assert_eq!(test.view(View::Account)["libraryFailed"], true);
+    test.send(json!({ "closeTitle": {} }));
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(test.view(View::Account)["libraryFailed"], false);
+}
+
+#[test]
+fn half_a_library_is_not_a_whole_one() {
+    let test = Test::signed_in();
+    let film_f2 = kept("f2", "movie", "Film f2", "f2", 600_000, 5_400_000);
+    test.fake.world().library.insert("f2".into(), film_f2);
+    test.fake.world().broken = vec!["datastoreGet"];
+    test.fake.world().changed = 0;
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(test.view(View::Account)["libraryFailed"], true);
+    assert_ne!(test.fake.world().changed & View::Account.bit(), 0);
+}
+
+#[test]
+fn being_offline_is_not_an_error_of_its_own() {
+    let test = Test::signed_in();
+    test.fake.world().broken = vec!["api.strem.io"];
+    test.send(json!({ "refresh": {} }));
+    assert!(!test.notices().contains(&NoticeKind::Other));
+    test.send(json!({ "signOut": {} }));
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    assert_eq!(test.notices(), []);
+}
+
+#[test]
+fn signing_out_leaves_nothing_behind() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    test.send(json!({ "addToLibrary": {} }));
+    test.send(json!({ "signOut": {} }));
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    assert_eq!(test.fake.sent("/logout").len(), 1);
+    for file in fs::read_dir(test.folder.path()).unwrap() {
+        let file = file.unwrap();
+        let text = fs::read_to_string(file.path()).unwrap();
+        for private in [KEY, "viewer@example.com", "secret", "Film f1"] {
+            assert!(!text.contains(private), "{private} is still in {:?}", file.file_name());
+        }
+    }
+}
+
+// Lists
+
+#[test]
+fn board_rows_load_only_when_shown() {
+    let test = Test::signed_in();
+    test.send(json!({ "openBoard": {} }));
+    let states = |board: &Value| -> Vec<String> {
+        let rows = board.as_array().unwrap().iter();
+        rows.map(|row| row["state"].as_str().unwrap().to_owned()).collect()
+    };
+    let board = test.view(View::Board);
+    assert_eq!(states(&board), ["waiting", "waiting", "waiting"]);
+    assert_eq!(board[0]["id"], "example.Films/movie/top", "an order kept by the app goes by it");
+    assert_eq!(board[0]["name"], "Popular");
+    assert_eq!(board[0]["type"], "movie");
+    assert_eq!(board[0]["addon"], "Films");
+    assert!(test.fake.sent("/catalog/").is_empty());
+
+    test.send(json!({ "showRows": { "from": 0, "to": 0 } }));
+    let board = test.view(View::Board);
+    assert_eq!(states(&board), ["ready", "waiting", "waiting"]);
+    assert_eq!(board[0]["items"].as_array().unwrap().len(), 40);
+    assert_eq!(board[0]["items"][0]["name"], "Film f0");
+    assert_eq!(board[0]["items"][0]["genres"], json!(["Drama", "Crime"]));
+
+    test.send(json!({ "showRows": { "from": 0, "to": 2 } }));
+    let board = test.view(View::Board);
+    assert_eq!(states(&board), ["ready", "empty", "failed"]);
+    assert_eq!(board[2]["problem"], "The server answered 404");
+    assert_eq!(test.fake.sent("/catalog/movie/top").len(), 1, "a loaded row stays loaded");
+}
+
+#[test]
+fn what_failed_loads_again() {
+    let test = Test::signed_in();
+    test.send(json!({ "openBoard": {} }));
+    test.fake.world().broken = vec!["films.example"];
+    test.send(json!({ "showRows": { "from": 0, "to": 0 } }));
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    assert_eq!(test.view(View::Board)[0]["state"], "failed");
+    assert_eq!(test.view(View::Title)["state"], "failed");
+
+    test.fake.world().broken = vec!["/stream/"];
+    test.send(json!({ "refresh": {} }));
+    let board = test.view(View::Board);
+    assert_eq!((&board[0]["state"], &board[1]["state"]), (&json!("ready"), &json!("waiting")));
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(test.fake.sent("/catalog/movie/top").len(), 2, "good rows stay");
+    let open = json!({ "openTitle": { "type": "movie", "id": "f1" } });
+    test.send(open.clone());
+    assert_eq!(test.view(View::Title)["state"], "ready");
+    assert_eq!(test.view(View::Sources)["groups"][0]["state"], "failed");
+    test.fake.world().broken.clear();
+    test.send(open);
+    assert_eq!(test.view(View::Sources)["groups"][0]["state"], "ready");
+}
+
+#[test]
+fn an_addon_on_a_missing_server_is_not_listed_with_the_sources() {
+    let test = Test::start();
+    test.fake.world().addons = vec![local(), films()];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    film(&test, "4K");
+    let sources = test.view(View::Sources);
+    let groups = sources["groups"].as_array().unwrap().iter();
+    assert_eq!(groups.map(|group| &group["addon"]).collect::<Vec<_>>(), ["Films"]);
+}
+
+#[test]
+fn an_odd_address_in_the_account_does_not_crash() {
+    let test = Test::start();
+    let catalogs = json!([{ "type": "movie", "id": "odd", "name": "Odd" }]);
+    let odd = addon("https://{user}.example/manifest.json", "Odd", json!(["catalog"]), catalogs);
+    test.fake.world().addons.push(odd);
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.send(json!({ "openBoard": {} }));
+    test.send(json!({ "showRows": { "from": 0, "to": 3 } }));
+    assert_eq!(test.view(View::Board)[3]["state"], "failed");
+}
+
+#[test]
+fn the_library_filters_sorts_and_pages() {
+    let test = Test::start();
+    for number in 0..250 {
+        let (id, kind) =
+            (format!("t{number:03}"), if number % 2 == 0 { "movie" } else { "series" });
+        let item = kept(&id, kind, &format!("Title {number:03}"), &id, 0, 0);
+        test.fake.world().library.insert(id, item);
+    }
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.send(json!({ "openLibrary": { "type": "movie", "sort": "name" } }));
+    let library = test.view(View::Library);
+    assert_eq!(library["type"], "movie");
+    assert_eq!(library["types"], json!([null, "movie", "series"]));
+    assert_eq!(library["sort"], "name");
+    assert_eq!(library["items"][0]["name"], "Title 000");
+    assert_eq!(library["items"][1]["name"], "Title 002");
+    let first = library["items"].as_array().unwrap().len();
+    assert_eq!(library["more"], true);
+    test.send(json!({ "moreOfLibrary": {} }));
+    let library = test.view(View::Library);
+    assert!(library["items"].as_array().unwrap().len() > first);
+    assert_eq!(library["items"][0]["name"], "Title 000");
+
+    let test = test.restart();
+    test.send(json!({ "openLibrary": {} }));
+    assert_eq!(test.view(View::Library)["types"], json!([null, "movie", "series"]));
+}
+
+// A title
+
+#[test]
+fn a_film_opens_with_its_sources() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    let title = test.view(View::Title);
+    assert_eq!(title["state"], "ready");
+    let details = &title["details"];
+    assert_eq!(details["name"], "Film f1");
+    assert_eq!(details["release"], "1968");
+    assert_eq!(details["rating"], "8.1");
+    assert_eq!(details["genres"], json!(["Drama"]));
+    assert_eq!(details["logo"], "https://films.example/f1-logo.png");
+    assert_eq!(details["inLibrary"], false);
+    assert_eq!(details["left"], Value::Null, "nobody has played it, so its length isn't known");
+    assert_eq!(details["trailer"], "https://www.youtube.com/watch?v=trailer1");
+
+    let sources = test.view(View::Sources);
+    assert_eq!(sources["video"], "f1");
+    let films = &sources["groups"][0];
+    assert_eq!(films["addon"], "Films");
+    let kinds: Vec<_> =
+        films["items"].as_array().unwrap().iter().map(|item| &item["kind"]).collect();
+    // The second link is the first one again, and appears once.
+    assert_eq!(kinds, ["link", "torrent", "page", "page", "unsupported"]);
+    assert_eq!(films["items"][0]["file"], "f1.mkv");
+    assert_eq!(films["items"][0]["size"], 5_000_000_000_u64);
+    assert_eq!(films["items"][2]["page"], "https://www.youtube.com/watch?v=abc123");
+    // Of a torrent, and of a link to one that a service fetched.
+    assert_eq!(films["items"][0]["hashes"], json!([]));
+    let hash = json!(["0123456789abcdef0123456789abcdef01234567"]);
+    assert_eq!(films["items"][1]["hashes"], hash);
+    let more = &sources["groups"][1];
+    assert_eq!(more["state"], "failed");
+    assert_eq!(more["problem"], "The server answered 404");
+
+    // Loading the title again gives the same source the same id.
+    let before = test.source("4K");
+    test.send(json!({ "closeTitle": {} }));
+    assert_eq!(test.view(View::Title), Value::Null);
+    assert_eq!(test.view(View::Sources), Value::Null);
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    assert_eq!(test.source("4K"), before);
+}
+
+#[test]
+fn a_series_waits_for_an_episode() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1" } }));
+    let videos = test.view(View::Title)["details"]["videos"].clone();
+    assert_eq!(videos[0]["title"], "Episode 1");
+    assert_eq!(videos[0]["upcoming"], false);
+    assert_eq!(videos[2]["upcoming"], true);
+    assert_eq!(test.view(View::Title)["details"]["trailer"], Value::Null);
+    assert_eq!(test.view(View::Sources), Value::Null);
+
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1", "video": "s1:1:2" } }));
+    let sources = test.view(View::Sources);
+    assert_eq!(sources["video"], "s1:1:2");
+    assert_eq!(sources["groups"][0]["items"][0]["name"], "HD");
+    assert_eq!(
+        sources["groups"][0]["items"][0]["hashes"],
+        json!(["89abcdef0123456789abcdef0123456789abcdef"])
+    );
+}
+
+#[test]
+fn the_library_and_watched_marks_reach_the_account() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1" } }));
+    test.send(json!({ "addToLibrary": {} }));
+    assert_eq!(test.view(View::Title)["details"]["inLibrary"], true);
+    assert_eq!(test.fake.world().library["s1"]["removed"], false);
+
+    test.send(json!({ "setWatched": { "watched": true, "video": "s1:1:1" } }));
+    let watched = |test: &Test, episode: usize| {
+        test.view(View::Title)["details"]["videos"][episode]["watched"].clone()
+    };
+    assert_eq!(watched(&test, 0), true);
+    assert_eq!(watched(&test, 1), false);
+    test.send(json!({ "setWatched": { "watched": true, "season": 1 } }));
+    assert_eq!(watched(&test, 1), true);
+    test.send(json!({ "setWatched": { "watched": false, "video": "s1:1:1" } }));
+    assert_eq!(watched(&test, 0), false);
+
+    for all in [true, false] {
+        test.send(json!({ "setWatched": { "watched": all } }));
+        let title = test.view(View::Title);
+        let videos = title["details"]["videos"].as_array().unwrap();
+        for video in videos {
+            let is_out = !video["upcoming"].as_bool().unwrap();
+            assert_eq!(video["watched"], all && is_out, "{}", video["id"]);
+        }
+    }
+
+    // Without an id, the one that is open.
+    test.send(json!({ "removeFromLibrary": {} }));
+    assert_eq!(test.view(View::Title)["details"]["inLibrary"], false);
+    assert_eq!(test.fake.world().library["s1"]["removed"], true);
+}
+
+#[test]
+fn what_is_left_is_known_once_the_length_is() {
+    let test = Test::start();
+    for (id, at, of) in [("f1", 600_000, 5_400_000), ("f2", 60_000, 0), ("f3", 130_000, 120_000)] {
+        let item = kept(id, "movie", &format!("Film {id}"), id, at, of);
+        test.fake.world().library.insert(id.into(), item);
+    }
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.send(json!({ "openLibrary": { "sort": "name" } }));
+    let items = test.view(View::Library)["items"].clone();
+    let left: Vec<_> = items.as_array().unwrap().iter().map(|item| &item["left"]).collect();
+    assert_eq!(left, [&json!(4_800.0), &Value::Null, &json!(0.0)]);
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    assert_eq!(test.view(View::Title)["details"]["left"], 4_800.0);
+}
+
+// More about a few titles
+
+fn states(about: &Value) -> Vec<(String, String)> {
+    let text = |value: &Value| value.as_str().unwrap().to_owned();
+    let titles = about.as_array().unwrap().iter();
+    titles.map(|title| (text(&title["id"]), text(&title["state"]))).collect()
+}
+
+fn pairs(expected: &[(&str, &str)]) -> Vec<(String, String)> {
+    expected.iter().map(|(id, state)| (id.to_string(), state.to_string())).collect()
+}
+
+#[test]
+fn titles_are_described_in_the_order_they_were_asked_for() {
+    let test = Test::signed_in();
+    assert_eq!(test.view(View::About), json!([]));
+    test.fake.world().changed = 0;
+    test.send(json!({ "describe": { "titles": [
+        { "type": "series", "id": "s2", "video": "s2:1:2" },
+        { "type": "movie", "id": "f1", "video": "f1" },
+        { "type": "movie", "id": "f2" },
+        { "type": "tv", "id": "news" },
+    ] } }));
+    assert_ne!(test.fake.world().changed & View::About.bit(), 0);
+    assert_eq!(View::from_number(10), Some(View::About));
+    let about = test.view(View::About);
+    let expected = [("s2", "ready"), ("f1", "ready"), ("f2", "failed"), ("news", "empty")];
+    assert_eq!(states(&about), pairs(&expected));
+    assert_eq!(about[0]["name"], "Series s2");
+    assert_eq!(about[0]["seasons"], 2, "the specials are not a season");
+    assert_eq!(
+        about[0]["video"],
+        json!({
+            "id": "s2:1:2", "title": "Part 2", "season": 1, "episode": 2,
+            "thumbnail": "https://films.example/s2-1-2.jpg",
+        })
+    );
+    assert_eq!(
+        about[1],
+        json!({
+            "id": "f1", "type": "movie", "state": "ready", "name": "Film f1", "poster": null,
+            "background": "https://films.example/f1-wide.jpg",
+            "logo": "https://films.example/f1-logo.png", "description": "A film.",
+            "release": "1968", "runtime": "90 min", "rating": "8.1", "genres": ["Drama"],
+            "seasons": null, "inLibrary": false, "video": null,
+        })
+    );
+    assert_eq!((&about[2]["name"], &about[2]["genres"]), (&Value::Null, &json!([])));
+    assert!(test.fake.sent("/stream/").is_empty(), "nobody asked for sources");
+    assert_eq!(test.view(View::Title), Value::Null);
+}
+
+#[test]
+fn describing_leaves_the_open_title_alone() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    let before = (test.view(View::Title), test.view(View::Sources));
+    let titles = json!([{ "type": "series", "id": "s2" }, { "type": "movie", "id": "f1" }]);
+    test.send(json!({ "describe": { "titles": titles } }));
+    test.send(json!({ "describe": { "titles": [] } }));
+    assert_eq!((test.view(View::Title), test.view(View::Sources)), before);
+    assert_eq!(test.view(View::About), json!([]));
+}
+
+#[test]
+fn what_was_described_stays_and_the_rest_goes() {
+    let test = Test::signed_in();
+    let describe = |ids: &[(&str, &str, &str)]| {
+        let titles =
+            ids.iter().map(|(kind, id, video)| json!({ "type": kind, "id": id, "video": video }));
+        json!({ "describe": { "titles": titles.collect::<Vec<_>>() } })
+    };
+    test.send(describe(&[("series", "s2", "s2:1:1"), ("movie", "f1", "f1")]));
+    test.fake.world().slow = vec!["/meta/"];
+    test.try_send(describe(&[("series", "s1", "s1:1:1"), ("series", "s2", "s2:2:1")])).unwrap();
+    let about = test.view(View::About);
+    assert_eq!(states(&about), pairs(&[("s1", "loading"), ("s2", "ready")]));
+    assert_eq!(about[1]["video"]["season"], 2, "another episode of what is there");
+
+    // The answer for s1 comes when nobody waits for it any more.
+    test.try_send(describe(&[("series", "s2", "s2:2:1")])).unwrap();
+    test.release();
+    assert_eq!(states(&test.view(View::About)), pairs(&[("s2", "ready")]));
+    assert_eq!(test.fake.sent("/meta/series/s2").len(), 1);
+}
+
+#[test]
+fn the_first_addon_that_knows_a_title_describes_it() {
+    let test = Test::start();
+    test.fake.world().addons = vec![films(), guide()];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.fake.world().slow = vec!["films.example/meta/"];
+    let titles = json!([{ "type": "movie", "id": "f1" }, { "type": "movie", "id": "f2" }]);
+    test.try_send(json!({ "describe": { "titles": titles } })).unwrap();
+    test.release();
+    assert_eq!(test.names(View::About), ["Film f1", "Guide to f2"]);
+
+    // An add-on that goes takes its answers along.
+    test.send(json!({ "removeAddon": { "url": FILMS } }));
+    assert_eq!(test.names(View::About), ["Guide to f1", "Guide to f2"]);
+    assert_eq!(test.fake.sent("guide.example/meta/").len(), 2);
+}
+
+#[test]
+fn a_description_that_failed_loads_again() {
+    let test = Test::signed_in();
+    test.fake.world().broken = vec!["/meta/movie/f1"];
+    let titles = json!([{ "type": "movie", "id": "f1" }, { "type": "series", "id": "s2" }]);
+    let describe = json!({ "describe": { "titles": titles } });
+    test.send(describe.clone());
+    assert_eq!(states(&test.view(View::About)), pairs(&[("f1", "failed"), ("s2", "ready")]));
+    test.fake.world().broken.clear();
+    test.send(describe);
+    assert_eq!(test.view(View::About)[0]["state"], "failed", "only a refresh tries again");
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(states(&test.view(View::About)), pairs(&[("f1", "ready"), ("s2", "ready")]));
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(test.fake.sent("/meta/movie/f1").len(), 2);
+    assert_eq!(test.fake.sent("/meta/series/s2").len(), 1, "what is there stays");
+}
+
+#[test]
+fn described_titles_go_in_and_out_of_the_library() {
+    let test = Test::signed_in();
+    let titles = json!([{ "type": "movie", "id": "also-f3" }, { "type": "series", "id": "s2" }]);
+    test.send(json!({ "describe": { "titles": titles } }));
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    let in_library = |test: &Test| {
+        let about = test.view(View::About);
+        (about[0]["inLibrary"].clone(), about[1]["inLibrary"].clone())
+    };
+    test.fake.world().changed = 0;
+    test.try_send(json!({ "addToLibrary": { "id": "s2" } })).unwrap();
+    // Before the account has heard of it.
+    assert_eq!(in_library(&test), (json!(false), json!(true)));
+    assert_ne!(test.fake.world().changed & View::About.bit(), 0);
+    test.settle();
+    assert_eq!(test.fake.world().library["s2"]["removed"], false);
+    assert_eq!(test.view(View::Title)["details"]["inLibrary"], false);
+
+    // The library knows it by the id that the add-on gave it.
+    test.send(json!({ "addToLibrary": { "id": "also-f3" } }));
+    assert_eq!(in_library(&test), (json!(true), json!(true)));
+    assert_eq!(test.fake.world().library["f3"]["removed"], false);
+    test.send(json!({ "removeFromLibrary": { "id": "also-f3" } }));
+    test.send(json!({ "removeFromLibrary": { "id": "s2" } }));
+    assert_eq!(in_library(&test), (json!(false), json!(false)));
+    assert_eq!(test.notices(), []);
+
+    let refused = test.try_send(json!({ "addToLibrary": { "id": "gone" } }));
+    assert_eq!(refused, Err("That is no longer on screen".to_owned()));
+}
+
+#[test]
+fn only_so_many_titles_are_described() {
+    let test = Test::signed_in();
+    let title = |number: usize| json!({ "type": "movie", "id": format!("f{}", number / 2) });
+    let titles: Vec<_> = (0..100).map(title).collect();
+    test.send(json!({ "describe": { "titles": titles } }));
+    let about = test.view(View::About);
+    assert_eq!(about.as_array().unwrap().len(), 24);
+    assert_eq!(about[23]["id"], "f23", "an id counts once");
+    assert_eq!(test.fake.sent("/meta/").len(), 24);
+}
+
+// Add-ons
+
+#[test]
+fn an_addon_says_what_it_gives() {
+    let test = Test::start();
+    test.fake.world().addons = vec![films(), more(), guide()];
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    let addons = test.view(View::Addons);
+    assert_eq!(addons[0]["gives"], json!(["rows", "details", "sources"]));
+    assert_eq!(addons[1]["gives"], json!(["sources", "subtitles"]));
+    assert_eq!(addons[2]["gives"], json!(["details"]), "a search is not a row");
+}
+
+#[test]
+fn an_addon_is_looked_up_added_and_removed() {
+    let test = Test::signed_in();
+    test.send(json!({ "removeAddon": { "url": MORE } }));
+    assert_eq!(test.names(View::Addons), ["Films"]);
+
+    test.send(
+        json!({ "findAddon": { "url": "stremio://more.example/key%3Dsecret/manifest.json" } }),
+    );
+    let found = test.view(View::AddonFound);
+    assert_eq!(found["state"], "ready");
+    assert_eq!(found["installed"], false);
+    assert_eq!(found["addon"]["name"], "More");
+    test.send(json!({ "installAddon": {} }));
+    assert_eq!(test.view(View::AddonFound)["installed"], true);
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+    assert_eq!(test.fake.world().addons.len(), 2, "the account has it too");
+
+    test.send(json!({ "findAddon": { "url": "https://nothing.example" } }));
+    assert_eq!(test.view(View::AddonFound)["state"], "failed");
+    assert!(test.try_send(json!({ "installAddon": {} })).is_err());
+    assert!(test.try_send(json!({ "findAddon": { "url": "hello" } })).is_err());
+    test.send(json!({ "forgetAddon": {} }));
+    assert_eq!(test.view(View::AddonFound), Value::Null);
+}
+
+#[test]
+fn an_addon_added_offline_reaches_the_account_later() {
+    let test = Test::signed_in();
+    test.send(json!({ "removeAddon": { "url": MORE } }));
+    test.fake.world().broken = vec!["addonCollectionSet"];
+    test.send(json!({ "findAddon": { "url": MORE } }));
+    test.send(json!({ "installAddon": {} }));
+    assert_eq!(test.notices(), [NoticeKind::AddonsNotSent]);
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+
+    // Not even a new start lets the account's list undo it.
+    let test = test.restart();
+    test.fake.world().broken.clear();
+    for _ in 0..2 {
+        test.send(json!({ "refresh": {} }));
+        assert_eq!(test.names(View::Addons), ["Films", "More"]);
+        assert_eq!(test.fake.world().addons.len(), 2, "the account has it now");
+    }
+    assert_eq!(test.fake.sent("addonCollectionSet").len(), 3, "sent once more, then no longer");
+}
+
+// Playback
+
+fn film(test: &Test, source: &str) {
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    test.send(json!({ "play": { "source": test.source(source) } }));
+}
+
+#[test]
+fn a_link_plays_with_its_headers_and_subtitles() {
+    let test = Test::signed_in();
+    film(&test, "4K");
+    let playback = test.view(View::Playback);
+    assert_eq!(playback["kind"], "link");
+    // Straight to the file, not through the server that Stremio's own apps run.
+    assert_eq!(playback["url"], "https://cdn.example/f1.mkv");
+    assert_eq!(
+        playback["headers"],
+        json!([["Referer", "https://films.example"], ["User-Agent", "Films"]])
+    );
+    assert_eq!(playback["name"], "Film f1");
+    assert_eq!(playback["start"], 0.0);
+    let subtitles = playback["subtitles"].as_array().unwrap();
+    let addresses: Vec<_> = subtitles.iter().map(|it| it["url"].as_str().unwrap()).collect();
+    assert_eq!(addresses, ["https://cdn.example/f1.srt", "https://subs.example/1.srt"]);
+    let addons: Vec<_> = subtitles.iter().map(|it| &it["addon"]).collect();
+    assert_eq!(addons, [&Value::Null, &json!("More")], "the first came with the source");
+    assert_eq!(playback["seeksSubtitles"], false);
+
+    // Also for a source that says nothing about its file.
+    test.send(json!({ "closePlayer": {} }));
+    film(&test, "Torrent");
+    assert_eq!(test.view(View::Playback)["subtitles"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_download_is_resolved_without_playing_and_plays_offline() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    let source = test.source("4K");
+    test.send(json!({ "resolve": { "source": source } }));
+    assert_eq!(test.view(View::Playback), Value::Null, "nothing plays");
+    let found = test.view(View::Resolved);
+    assert_eq!(found["url"], "https://cdn.example/f1.mkv");
+    assert_eq!(found["source"], source.as_str());
+    assert_eq!(found["name"], "Film f1");
+    assert_eq!(found["subtitles"][0]["url"], "https://cdn.example/f1.srt");
+    assert_eq!(
+        found["moreSubtitles"],
+        json!(["https://more.example/key%3Dsecret/subtitles/movie/f1.json"])
+    );
+
+    test.send(json!({ "addToLibrary": {} }));
+    test.send(json!({ "closeTitle": {} }));
+    let test = test.restart();
+    test.fake.world().broken = vec!["/"];
+    let play = json!({ "playSaved": { "source": source, "saved": found["saved"] } });
+    test.send(play.clone());
+    assert_eq!(test.view(View::Playback)["name"], "Film f1");
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 600.0, "length": 5400.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    test.send(play);
+    assert_eq!(test.view(View::Playback)["start"], 600.0, "the place is kept without a connection");
+}
+
+#[test]
+fn a_torrent_plays_from_its_hash() {
+    let test = Test::signed_in();
+    film(&test, "Torrent");
+    let playback = test.view(View::Playback);
+    assert_eq!(playback["kind"], "torrent");
+    assert_eq!(playback["url"], Value::Null);
+    assert_eq!(
+        playback["torrent"],
+        json!({
+            "hash": "0123456789abcdef0123456789abcdef01234567", "file": 2,
+            "trackers": ["udp://tracker.example:80"],
+        })
+    );
+}
+
+#[test]
+fn sources_that_cannot_play_here_are_refused() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "movie", "id": "f1" } }));
+    for name in ["Video", "Site", "Archive"] {
+        assert!(test.try_send(json!({ "play": { "source": test.source(name) } })).is_err());
+    }
+    assert!(test.try_send(json!({ "play": { "source": "gone" } })).is_err());
+    assert_eq!(test.view(View::Playback), Value::Null);
+}
+
+fn state_of(test: &Test, id: &str) -> Value {
+    test.fake.world().library[id]["state"].clone()
+}
+
+#[test]
+fn closing_the_player_saves_the_position() {
+    let test = Test::signed_in();
+    film(&test, "4K");
+    test.send(json!({ "paused": { "paused": false } }));
+    for position in [10.0, 20.0, 30.5] {
+        test.send(json!({ "played": { "position": position, "length": 5400.0 } }));
+    }
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "f1");
+    assert_eq!(state["timeOffset"], 30_500);
+    assert_eq!(state["duration"], 5_400_000);
+    assert_eq!(state["video_id"], "f1");
+    assert_eq!(test.view(View::Playback), Value::Null);
+    assert_eq!(test.view(View::ContinueWatching)[0]["id"], "f1");
+
+    // The next time starts there, even after the app was closed.
+    let test = test.restart();
+    film(&test, "4K");
+    assert_eq!(test.view(View::Playback)["start"], 30.5);
+    assert_eq!(test.view(View::Sources)["last"], test.source("4K"));
+}
+
+#[test]
+fn a_skip_is_not_time_watched() {
+    let test = Test::signed_in();
+    film(&test, "4K");
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 10.0, "length": 5400.0 } }));
+    test.send(json!({ "skipped": { "position": 4000.0, "length": 5400.0 } }));
+    test.send(json!({ "played": { "position": 4010.0, "length": 5400.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "f1");
+    assert_eq!(state["timeOffset"], 4_010_000);
+    // The ten seconds after the skip. Those before it only started the count.
+    assert_eq!(state["timeWatched"], 10_000);
+    assert_eq!(state["timesWatched"], 0);
+}
+
+#[test]
+fn finishing_an_episode_moves_to_the_next() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1", "video": "s1:1:1" } }));
+    test.send(json!({ "play": { "source": test.source("HD") } }));
+    let playback = test.view(View::Playback);
+    assert_eq!(playback["episodeName"], "Episode 1");
+    assert_eq!((&playback["season"], &playback["episode"]), (&json!(1), &json!(1)));
+    test.send(json!({ "paused": { "paused": false } }));
+    for position in (0..=1160).step_by(10) {
+        test.try_send(json!({ "played": { "position": position as f64, "length": 1200.0 } }))
+            .unwrap();
+    }
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "s1");
+    assert_eq!(state["video_id"], "s1:1:2");
+    let watching = test.view(View::ContinueWatching);
+    assert_eq!((&watching[0]["season"], &watching[0]["episode"]), (&json!(1), &json!(2)));
+    assert_eq!(watching[0]["left"], Value::Null, "the length was the other episode's");
+    assert_eq!(test.view(View::Title)["details"]["videos"][0]["watched"], true);
+    assert_eq!(test.view(View::Title)["details"]["progress"], 0.0, "it wasn't started");
+}
+
+#[test]
+fn a_failed_source_keeps_the_old_position() {
+    let test = Test::start();
+    test.fake
+        .world()
+        .library
+        .insert("f1".into(), kept("f1", "movie", "Film f1", "f1", 5_300_000, 5_400_000));
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    film(&test, "4K");
+    test.send(json!({ "failed": {} }));
+    test.send(json!({ "closePlayer": {} }));
+    assert_eq!(state_of(&test, "f1")["timeOffset"], 5_300_000);
+}
+
+#[test]
+fn a_film_left_in_the_credits_starts_again() {
+    let test = Test::start();
+    let film_f1 = kept("f1", "movie", "Film f1", "f1", 5_300_000, 5_400_000);
+    test.fake.world().library.insert("f1".into(), film_f1);
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    film(&test, "4K");
+    assert_eq!(test.view(View::Playback)["start"], 0.0);
+    test.send(json!({ "played": { "position": 0.0, "length": 5400.0 } }));
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 30.0, "length": 5400.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    assert_eq!(state_of(&test, "f1")["timeOffset"], 30_000);
+}
+
+#[test]
+fn a_film_plays_again_while_another_title_is_open() {
+    let test = Test::start();
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    film(&test, "4K");
+    let source = test.source("4K");
+    test.send(json!({ "closePlayer": {} }));
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1", "video": "s1:1:1" } }));
+    test.send(json!({ "play": { "source": source } }));
+    test.send(json!({ "played": { "position": 0.0, "length": 5400.0 } }));
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 30.0, "length": 5400.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    assert_eq!(state_of(&test, "f1")["timeOffset"], 30_000);
+
+    test.send(json!({ "signOut": {} }));
+    assert!(test.try_send(json!({ "play": { "source": source } })).is_err());
+}
+
+#[test]
+fn a_dead_source_keeps_the_place_in_the_other_episode() {
+    let test = Test::start();
+    let series = kept("s1", "series", "Series s1", "s1:1:2", 600_000, 1_200_000);
+    test.fake.world().library.insert("s1".into(), series);
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    let open = || {
+        test.send(json!({ "openTitle": { "type": "series", "id": "s1", "video": "s1:1:1" } }));
+        test.send(json!({ "play": { "source": test.source("HD") } }));
+    };
+    open();
+    test.send(json!({ "failed": {} }));
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "s1");
+    assert_eq!((&state["video_id"], &state["timeOffset"]), (&json!("s1:1:2"), &json!(600_000)));
+
+    // Once it plays, that is where the viewer is.
+    open();
+    test.send(json!({ "played": { "position": 0.0, "length": 1200.0 } }));
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 5.0, "length": 1200.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "s1");
+    assert_eq!((&state["video_id"], &state["timeOffset"]), (&json!("s1:1:1"), &json!(5_000)));
+}
+
+#[test]
+fn an_answer_does_not_undo_a_skip() {
+    let test = Test::start();
+    let film_f1 = kept("f1", "movie", "Film f1", "f1", 3_000_000, 5_400_000);
+    test.fake.world().library.insert("f1".into(), film_f1);
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test.send(json!({ "openBoard": {} }));
+    film(&test, "4K");
+    test.send(json!({ "played": { "position": 3000.0, "length": 5400.0 } }));
+    test.send(json!({ "paused": { "paused": false } }));
+    for (row, position) in [(0, 4500.0), (1, 60.0)] {
+        test.send(json!({ "skipped": { "position": position, "length": 5400.0 } }));
+        test.send(json!({ "showRows": { "from": row, "to": row } }));
+        test.send(json!({ "played": { "position": position + 5.0, "length": 5400.0 } }));
+        assert_eq!(state_of(&test, "f1")["timeOffset"], position * 1000.0, "saved at once");
+    }
+    test.send(json!({ "closePlayer": {} }));
+    let state = state_of(&test, "f1");
+    assert_eq!(state["timeOffset"], 65_000);
+    assert_eq!(state["timeWatched"], 3_010_000);
+    assert_eq!(state["timesWatched"], 0);
+}
+
+#[test]
+fn the_names_are_there_as_soon_as_it_plays() {
+    let test = Test::signed_in();
+    test.send(json!({ "openTitle": { "type": "series", "id": "s1", "video": "s1:1:2" } }));
+    test.fake.world().broken = vec!["/meta/"];
+    test.send(json!({ "play": { "source": test.source("HD") } }));
+    let playback = test.view(View::Playback);
+    assert_eq!(playback["name"], "Series s1");
+    assert_eq!(playback["episodeName"], "Episode 2");
+    assert_eq!((&playback["season"], &playback["episode"]), (&json!(1), &json!(2)));
+}
+
+#[test]
+fn progress_made_offline_is_sent_later() {
+    let test = Test::signed_in();
+    film(&test, "4K");
+    test.fake.world().broken = vec!["datastorePut"];
+    test.send(json!({ "paused": { "paused": false } }));
+    test.send(json!({ "played": { "position": 60.0, "length": 5400.0 } }));
+    test.send(json!({ "closePlayer": {} }));
+    assert!(test.notices().contains(&NoticeKind::ProgressNotSent));
+
+    let test = test.restart();
+    test.fake.world().broken.clear();
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(state_of(&test, "f1")["timeOffset"], 60_000);
+}
+
+// Storage
+
+#[test]
+fn a_file_cut_short_does_not_stop_the_app() {
+    let test = Test::signed_in();
+    let path = test.folder.path().join("profile.json");
+    let Test { fake, core, folder, _turn } = test;
+    Core::stop(std::time::Duration::from_secs(5));
+    drop(core);
+    let whole = fs::read(&path).unwrap();
+    fs::write(&path, &whole[..whole.len() / 2]).unwrap();
+    let test = Test { core: start(&folder, &fake).unwrap(), fake, folder, _turn };
+    assert_eq!(test.view(View::Account)["state"], "guest");
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    assert_eq!(test.names(View::Addons), ["Films", "More"]);
+}
+
+#[test]
+fn a_file_out_of_reach_stops_the_start_and_survives() {
+    let test = Test::signed_in();
+    let path = test.folder.path().join("profile.json");
+    let Test { fake, core, folder, _turn } = test;
+    Core::stop(std::time::Duration::from_secs(5));
+    drop(core);
+    let saved = fs::read(&path).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(start(&folder, &fake).is_err());
+    assert!(Core::running().is_none());
+
+    fs::remove_dir(&path).unwrap();
+    fs::write(&path, saved).unwrap();
+    let test = Test { core: start(&folder, &fake).unwrap(), fake, folder, _turn };
+    assert_eq!(test.view(View::Account)["state"], "signedIn");
+}
+
+// Finding something
+
+fn with_finder() -> Test {
+    let test = Test::start();
+    test.fake.world().addons = vec![films(), finder(), guide()];
+    let series = kept("s1", "series", "Series s1", "s1:1:1", 60_000, 1_200_000);
+    test.fake.world().library.insert("s1".into(), series);
+    test.send(json!({ "signIn": { "email": "viewer@example.com", "password": PASSWORD } }));
+    test
+}
+
+fn list<'a>(value: &'a Value, key: &str) -> Vec<&'a Value> {
+    value.as_array().unwrap().iter().map(|item| &item[key]).collect()
+}
+
+#[test]
+fn a_search_asks_every_addon_that_can() {
+    let test = with_finder();
+    assert_eq!(test.view(View::Search), Value::Null);
+    test.fake.world().broken = vec!["guide.example/catalog"];
+    test.send(json!({ "search": { "text": " film one " } }));
+    let search = test.view(View::Search);
+    assert_eq!((&search["text"], &search["state"]), (&json!("film one"), &json!("ready")));
+    assert_eq!(
+        list(&search["rows"], "id"),
+        ["example.Finder/movie/all", "example.Guide/movie/find"]
+    );
+    assert_eq!(list(&search["rows"], "state"), ["ready", "failed"]);
+    assert_eq!(list(&search["rows"][0]["items"], "id"), ["a1", "a2"]);
+    assert!(test.fake.sent("films.example/catalog").is_empty());
+
+    // What failed is tried again, and the rest is kept.
+    test.fake.world().broken.clear();
+    test.send(json!({ "refresh": {} }));
+    assert_eq!(list(&test.view(View::Search)["rows"], "state"), ["ready"]);
+
+    test.send(json!({ "search": { "text": "nothing" } }));
+    let search = test.view(View::Search);
+    assert_eq!((&search["state"], &search["rows"]), (&json!("empty"), &json!([])));
+    test.send(json!({ "closeSearch": {} }));
+    assert_eq!(test.view(View::Search), Value::Null);
+}
+
+#[test]
+fn discover_goes_by_type_catalogue_and_filter() {
+    let test = with_finder();
+    assert_eq!(test.view(View::Discover), Value::Null);
+    test.send(json!({ "openDiscover": {} }));
+    let discover = test.view(View::Discover);
+    assert_eq!(list(&discover["types"], "name"), ["movie", "series"]);
+    assert_eq!(list(&discover["types"], "selected"), [true, false]);
+    assert_eq!(list(&discover["catalogues"], "name"), ["Popular", "Broken", "Everything"]);
+    assert_eq!(list(&discover["catalogues"], "addon"), ["Films", "Films", "Finder"]);
+    assert_eq!(discover["items"].as_array().unwrap().len(), 100);
+    assert_eq!(discover["hasMore"], false);
+
+    test.send(json!({ "openDiscover": { "choice": discover["catalogues"][2]["id"] } }));
+    let discover = test.view(View::Discover);
+    assert_eq!(list(&discover["catalogues"], "selected"), [false, false, true]);
+    assert_eq!(list(&discover["items"], "id"), ["a1", "a2"]);
+    assert_eq!(discover["hasMore"], true);
+    let genres = &discover["filters"][0];
+    assert_eq!(genres["name"], "genre");
+    assert_eq!(list(&genres["options"], "name"), ["", "Drama", "Comedy"]);
+
+    test.send(json!({ "moreOfDiscover": {} }));
+    let more = test.view(View::Discover);
+    assert_eq!(list(&more["items"], "id"), ["a1", "a2", "a3"], "a title counts once");
+
+    test.send(json!({ "openDiscover": { "choice": genres["options"][1]["id"] } }));
+    let drama = test.view(View::Discover);
+    assert_eq!(list(&drama["items"], "id"), ["a1"]);
+    assert_eq!(list(&drama["filters"][0]["options"], "selected"), [false, true, false]);
+
+    let problem = test.try_send(json!({ "openDiscover": { "choice": "gone" } }));
+    assert!(problem.is_err());
+    test.send(json!({ "closeDiscover": {} }));
+    assert_eq!(test.view(View::Discover), Value::Null);
+}
+
+#[test]
+fn a_row_opens_whole_in_discover() {
+    let test = with_finder();
+    test.send(json!({ "openBoard": {} }));
+    test.send(json!({ "openDiscover": { "choice": "example.Finder/movie/all" } }));
+    let discover = test.view(View::Discover);
+    assert_eq!(list(&discover["catalogues"], "selected"), [false, false, true]);
+    assert_eq!(list(&discover["items"], "id"), ["a1", "a2"]);
+}
+
+#[test]
+fn the_calendar_has_the_episodes_of_a_month() {
+    let test = with_finder();
+    test.fake.world().broken = vec!["/soon/"];
+    test.send(json!({ "openCalendar": { "year": 2021, "month": 1 } }));
+    assert_eq!(test.view(View::Calendar)["state"], "failed");
+    test.fake.world().broken.clear();
+    test.send(json!({ "refresh": {} }));
+    let calendar = test.view(View::Calendar);
+    assert_eq!((&calendar["year"], &calendar["month"]), (&json!(2021), &json!(1)));
+    assert_eq!(calendar["state"], "ready");
+    assert_eq!(list(&calendar["episodes"], "id"), ["s1:1:2", "s1:1:3", "s1:1:4"], "by date");
+    let episode = &calendar["episodes"][1];
+    assert_eq!((&episode["title"], &episode["name"]), (&json!("s1"), &json!("Series s1")));
+    assert_eq!((&episode["season"], &episode["episode"]), (&json!(1), &json!(3)));
+    assert_eq!(episode["released"], 1_611_111_600);
+
+    test.send(json!({ "openCalendar": {} }));
+    assert_eq!(test.view(View::Calendar)["episodes"], json!([]));
+    assert_eq!(test.fake.sent("/soon/").len(), 2, "one answer is enough for every month");
+    assert!(test.try_send(json!({ "openCalendar": { "year": 2021, "month": 13 } })).is_err());
+    test.send(json!({ "closeCalendar": {} }));
+    assert_eq!(test.view(View::Calendar), Value::Null);
+}

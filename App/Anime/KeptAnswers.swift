@@ -1,0 +1,98 @@
+import Foundation
+
+/// Asks a public list about a title once and keeps what it says on this device. Whatever goes wrong only means that nothing is
+/// known, or what was known before.
+actor KeptAnswers<Value: Codable & Sendable> {
+    private struct Kept: Codable {
+        var value: Value
+        var asked: Date
+    }
+
+    private let file: URL
+    /// How many titles are kept.
+    private let limit: Int
+    private let read: @Sendable (Data) -> Value?
+    /// How long what it said is good for.
+    private let lasts: @Sendable (Value) -> TimeInterval
+    private let fetch: PublicList.Fetch
+    private let now: @Sendable () -> Date
+    private var kept: [String: Kept]?
+    private var asking: [String: Task<Value?, Never>] = [:]
+    private var restsUntil: Date?
+
+    init(file: URL, limit: Int, fetch: @escaping PublicList.Fetch, now: @escaping @Sendable () -> Date = { Date() },
+         read: @escaping @Sendable (Data) -> Value?, lasts: @escaping @Sendable (Value) -> TimeInterval) {
+        (self.file, self.limit, self.fetch, self.now, self.read, self.lasts) = (file, limit, fetch, now, read, lasts)
+    }
+
+    /// What is on the device, however old.
+    func known(_ key: String) -> Value? { saved()[key]?.value }
+
+    /// What is on the device while it is fresh, or else what is at the address.
+    func value(_ key: String, at address: URL) async -> Value? {
+        let old = saved()[key]
+        if let old, now().timeIntervalSince(old.asked) < lasts(old.value) { return old.value }
+        if let asking = asking[key] { return await asking.value ?? old?.value }
+        if let restsUntil, restsUntil.timeIntervalSince(now()) > 0 { return old?.value }
+        let task = Task { await ask(address) }
+        asking[key] = task
+        let value = await task.value
+        asking[key] = nil
+        guard let value else { return old?.value }
+        keep(value, for: key)
+        return value
+    }
+
+    private func ask(_ address: URL) async -> Value? {
+        guard let (status, answer) = try? await fetch(address) else { return nil }
+        if 200..<300 ~= status { return read(answer) }
+        // It is refused, too much, or the site has trouble. None of that is better a second later.
+        if status == 403 || status == 429 || status >= 500 { restsUntil = now().addingTimeInterval(15 * 60) }
+        return nil
+    }
+
+    private func saved() -> [String: Kept] {
+        if let kept { return kept }
+        let stored = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Kept].self, from: $0) } ?? [:]
+        kept = stored
+        return stored
+    }
+
+    private func keep(_ value: Value, for key: String) {
+        var all = saved()
+        all[key] = Kept(value: value, asked: now())
+        if all.count > limit {
+            let oldest = all.sorted { $0.value.asked.timeIntervalSince1970 < $1.value.asked.timeIntervalSince1970 }
+            for (key, _) in oldest.prefix(all.count - limit) { all[key] = nil }
+        }
+        kept = all
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(all).write(to: file, options: .atomic)
+    }
+}
+
+/// Lists on the internet that anyone may ask. They only ever get a title's number, and nothing about the viewer.
+enum PublicList {
+    typealias Fetch = @Sendable (URL) async throws -> (status: Int, answer: Data)
+
+    private static let session: URLSession = {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.urlCache = nil
+        settings.httpCookieStorage = nil
+        settings.timeoutIntervalForRequest = 10
+        return URLSession(configuration: settings)
+    }()
+
+    static let live: Fetch = { address in
+        let (answer, response) = try await session.data(from: place(of: address))
+        guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (response.statusCode, answer)
+    }
+
+    private static func place(of address: URL) -> URL {
+        #if DEBUG
+        if let base = CoreNetwork.demoServer, let moved = CoreNetwork.moved(address, to: base) { return moved }
+        #endif
+        return address
+    }
+}

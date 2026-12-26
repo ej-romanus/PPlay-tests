@@ -1,0 +1,249 @@
+import SwiftUI
+
+// What a title's page is put together from, apart from its episodes.
+
+// MARK: Play and where it plays from
+
+struct TitlePlayButton: View {
+    /// With the film or episode that it plays.
+    let title: TitleRef
+    let sources: TitleSources
+    let label: String
+    let isOverHero: Bool
+    let play: () -> Void
+
+    var body: some View {
+        Button(action: play) { Caption(label, .play) }
+            .buttonStyle(.theme(isOverHero ? .heroMain : .main, height: 54, fills: !isOverHero, padding: isOverHero ? 26 : 14))
+            // The words stay on one line, and beyond this they would be cut.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+            .disabled(sources.isHopeless && Downloads.shared.items.finished(title) == nil)
+    }
+}
+
+/// Which source Play starts, and the way to another one.
+struct TitleSourceLine: View {
+    let title: TitleRef
+    let sources: TitleSources
+    /// "S1 E2"
+    let episode: String?
+    let isOverHero: Bool
+    let choose: () -> Void
+    let askAgain: () -> Void
+    let openAddons: () -> Void
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private struct Words {
+        var small, large: String
+        var action: String?
+        var act: () -> Void = {}
+    }
+
+    var body: some View {
+        let words = words
+        Button(action: words.act) {
+            if isOverHero { inOneLine(words) } else { inABox(words) }
+        }
+        .buttonStyle(.press)
+        .disabled(words.action == nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([words.small, words.large].joined(separator: ", "))
+        .accessibilityHint(words.action ?? "")
+        .accessibilityAddTraits(words.action == nil ? [] : .isButton)
+        .accessibilityAction { if words.action != nil { words.act() } }
+    }
+
+    private var words: Words {
+        let name = episode.map { "Source for \($0)" } ?? "Source"
+        // Play starts that one, unless another is picked from the add-ons.
+        if Downloads.shared.items.finished(title) != nil {
+            if case .found = sources.step { return Words(small: name, large: "Downloaded", action: "Change", act: choose) }
+            return Words(small: name, large: "Downloaded")
+        }
+        return switch sources.step {
+        case .asking(let count): Words(small: count == 0 ? "Asking your add-ons" : "Asking \(TitleWords.addons(count))", large: "Looking for a source")
+        case .found(let choice): Words(small: DearData.shared.limit == .none ? name : "\(name) on mobile data", large: choice.short, action: "Change", act: choose)
+        case .elsewhere(let count): Words(small: "Asked \(TitleWords.addons(count))", large: "Only in the browser", action: "Show", act: choose)
+        case .nothing(let count): Words(small: "Asked \(TitleWords.addons(count))", large: "No source found", action: "Try again", act: askAgain)
+        case .noAddons: Words(small: name, large: "No add-on has sources yet", action: "Add an add-on", act: openAddons)
+        }
+    }
+
+    private func inABox(_ words: Words) -> some View {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(words.small).lettering(13).foregroundStyle(theme.muted)
+                Text(words.large).lettering(15, .semibold)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let action = words.action { Text(action).lettering(15, .semibold).foregroundStyle(theme.ink).multilineTextAlignment(.trailing) }
+        }
+        .foregroundStyle(theme.text)
+        .padding(.horizontal, 15).padding(.vertical, 8)
+        .frame(minHeight: 56)
+        .background(theme.surface, in: .rect(cornerRadius: min(theme.corner, 28)))
+    }
+
+    private func inOneLine(_ words: Words) -> some View {
+        HStack(spacing: 8) {
+            Text(words.small).foregroundStyle(theme.heroMuted)
+            Text(words.large).lettering(15, .semibold)
+            // Without a word of its own the small arrow says that there is a list.
+            if words.action == "Change" { IconView(.down, size: 17) }
+            else if let action = words.action { Text(action).lettering(15, .bold).underline().padding(.leading, 6) }
+        }
+        .lettering(15)
+        .lineLimit(1)
+        .foregroundStyle(theme.heroText)
+        .frame(minHeight: 44)
+    }
+}
+
+// MARK: What it is about
+
+/// The description, and a way to the rest of a long one.
+struct Synopsis: View {
+    let text: String
+    let size: Double
+    let lines: Int
+    /// The rest opens beside it, because there is no room to grow over artwork.
+    let opensAside: Bool
+    @State private var isOpen = false
+    @State private var shown = 0.0
+    @State private var whole = 0.0
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let isWhole = isOpen && !opensAside
+        VStack(alignment: .leading, spacing: 0) {
+            words.lineLimit(isWhole ? nil : lines)
+                .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { shown = $0 }
+                .background(alignment: .top) {
+                    words.fixedSize(horizontal: false, vertical: true).hidden().accessibilityHidden(true)
+                        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { whole = $0 }
+                }
+            if isWhole || whole > shown + 1 { more }
+        }
+    }
+
+    private var words: some View {
+        Text(text).lettering(size).lineSpacing((size * 0.15).rounded()).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var more: some View {
+        Button { isOpen.toggle() } label: {
+            Text(isOpen && !opensAside ? "Less" : "More").lettering(size - 1, .bold)
+                .foregroundStyle(opensAside ? theme.heroText : theme.ink)
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+        }
+        .buttonStyle(.press)
+        // Room for a finger, but not in the layout, because there is little of it over artwork.
+        .padding(.vertical, opensAside ? -9 : 0)
+        .accessibilityLabel(isOpen && !opensAside ? "Show less of the description" : "Show the whole description")
+        .popover(isPresented: Binding { isOpen && opensAside } set: { if !$0 { isOpen = false } }) {
+            ScrollView { words.padding(20) }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: 420)
+                .frame(maxHeight: 420)
+                .foregroundStyle(theme.text)
+                .environment(\.theme, theme)
+                .presentationBackground(theme.sheet.color)
+        }
+    }
+}
+
+// MARK: Library, trailer, watched
+
+struct TitleAction: Identifiable {
+    let name: String
+    let icon: Icon
+    var isOn = false
+    var hint = ""
+    let act: () -> Void
+
+    var id: Icon { icon }
+}
+
+/// An icon above a word, side by side. Very large text gets a line for each.
+struct TitleActionRow: View {
+    let actions: [TitleAction]
+    /// `nil` for a series, whose episodes have it in their menus.
+    var download: TitleDownload?
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let isLarge = textSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
+            ForEach(actions) { button($0, isLarge) }
+            if let download { TitleDownloadReader(source: download) { button($0, isLarge) } }
+        }
+    }
+
+    private func button(_ action: TitleAction, _ isLarge: Bool) -> some View {
+        let layout = isLarge ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
+        return Button(action: action.act) {
+            layout {
+                IconView(action.icon, size: 25).foregroundStyle(action.isOn ? theme.ink : theme.text)
+                Text(action.name).lettering(13, .semibold).lineLimit(2).multilineTextAlignment(isLarge ? .leading : .center).monospacedDigit()
+            }
+            .foregroundStyle(theme.text)
+            .padding(.horizontal, isLarge ? 8 : 0)
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: isLarge ? .leading : .center)
+        }
+        .buttonStyle(.press)
+        .accessibilityHint(action.hint)
+    }
+}
+
+/// The same over artwork, beside Play.
+struct TitleActionButtons: View {
+    let actions: [TitleAction]
+    var download: TitleDownload?
+    let hasNames: Bool
+
+    var body: some View {
+        ForEach(actions) { button($0) }
+        if let download { TitleDownloadReader(source: download) { button($0) } }
+    }
+
+    private func button(_ action: TitleAction) -> some View {
+        Button(action: action.act) {
+            if hasNames { Caption(action.name, action.icon, size: 23).monospacedDigit() } else { IconView(action.icon, size: 23) }
+        }
+        .buttonStyle(.theme(.hero, height: 54, padding: 16))
+        .accessibilityLabel(action.name)
+        .accessibilityHint(action.hint)
+    }
+}
+
+// MARK: While it loads
+
+/// In the place of something that is still on its way, and as large.
+struct TitleBlank: View {
+    var width: Double?
+    let height: Double
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: min(theme.smallCorner, height / 2)).fill(theme.surface)
+            .frame(maxWidth: width ?? .infinity)
+            .frame(height: height)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Four lines of text.
+struct TitleBlankText: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(0..<3, id: \.self) { _ in TitleBlank(height: 14) }
+            TitleBlank(width: 180, height: 14)
+        }
+        .padding(.vertical, 4)
+    }
+}
