@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Tests what is committed here on GitHub's Macs, so that nothing runs on yours. Needs gh, and access to the public repository
+# PPlay-tests, which gets the code without its history, plans and signing scripts. PPlay itself stays private.
+#   scripts/cloud.sh start ipad mac              the iPad and Mac tests of this branch (also: iphone)
+#   scripts/cloud.sh start ipad SkipTests        only these tests
+#   scripts/cloud.sh start shots                 pictures of Home and the player in the demo
+#   scripts/cloud.sh pictures <folder>           get them, once the run has ended
+#   scripts/cloud.sh start from=<run>            put an earlier run's pictures there again
+#   scripts/cloud.sh result                      how this branch's newest run went, with what failed
+#   scripts/cloud.sh stop                        end this branch's newest run
+# Everyone can read what is tested there, so commit no keys, links or pictures of an account.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+stop() { echo "$1" >&2; exit 1; }
+REPO="${PPLAY_CLOUD:-ej-romanus/PPlay-tests}"
+BRANCH="$(git branch --show-current)"
+[ -n "$BRANCH" ] || stop "Switch to a branch first"
+API="repos/$REPO/actions"
+
+# One commit with only the code, from nobody in particular.
+snapshot() {
+    local index
+    index="$(mktemp -d)"
+    GIT_INDEX_FILE="$index/index" git read-tree HEAD
+    GIT_INDEX_FILE="$index/index" git rm -rq --cached --ignore-unmatch docs scripts/install.py scripts/update.py scripts/test-update.py >&2
+    GIT_AUTHOR_NAME=PPlay GIT_AUTHOR_EMAIL=noreply@example.com GIT_COMMITTER_NAME=PPlay GIT_COMMITTER_EMAIL=noreply@example.com \
+        git commit-tree "$(GIT_INDEX_FILE="$index/index" git write-tree)" -m "PPlay $(git rev-parse --short HEAD)"
+    rm -rf "$index"
+}
+
+newest() { gh api -X GET "$API/workflows/test.yml/runs" -f branch="$BRANCH" -F per_page=1 --jq '.workflow_runs[0] | select(.) | [.id, .status, .conclusion // "-", .head_commit.message, .html_url] | @tsv'; }
+
+case "${1:-}" in
+start)
+    shift
+    ipad=false iphone=false mac=false shots=false from="" only=""
+    for word in "$@"; do
+        case $word in
+        ipad) ipad=true ;;
+        iphone) iphone=true ;;
+        mac) mac=true ;;
+        shots) shots=true ;;
+        from=*) from="${word#from=}" ;;
+        [A-Z]*) only="$only $word" ;;
+        *) stop "What is $word? Say ipad, iphone, mac, shots, or the name of a test" ;;
+        esac
+    done
+    [ "$ipad$iphone$mac$shots$from" != falsefalsefalsefalse ] || stop "Say ipad, iphone, mac or shots"
+    [ -z "$(git status --porcelain)" ] || echo "Changes that aren't committed won't be tested" >&2
+    code="$(snapshot)"
+    git push -q --force "https://github.com/$REPO.git" "$code:refs/heads/$BRANCH"
+    gh api -X POST "$API/workflows/test.yml/dispatches" -f ref="$BRANCH" -f "inputs[ipad]=$ipad" -f "inputs[iphone]=$iphone" \
+        -f "inputs[mac]=$mac" -f "inputs[shots]=$shots" -f "inputs[from]=$from" -f "inputs[only]=${only# }"
+    echo "Started. See how it went with: scripts/cloud.sh result" ;;
+result)
+    IFS=$'\t' read -r id status conclusion commit url < <(newest) || stop "$BRANCH has no run yet"
+    echo "$status $conclusion, $commit, $url"
+    [ "$status" = completed ] || exit 0
+    for job in $(gh api "$API/runs/$id/jobs" --jq '.jobs[] | select(.conclusion != "skipped") | .id'); do
+        gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[] | select(.annotation_level != "notice") | .message' || true
+        # Every line starts with the time.
+        gh api "$API/jobs/$job/logs" | sed -E 's/^[^ ]+Z //; s#/Users/runner/work/[^/]+/[^/]+/##g' |
+            grep -E '^RESULT|error:' | grep -v 'failed with exit code 0' | sort -u || true
+    done
+    [ "$conclusion" = success ] ;;
+pictures)
+    [ -n "${2:-}" ] || stop "Say which folder"
+    kept="$(mktemp -d)"
+    git clone -q --depth 1 --branch "pictures/$BRANCH" "https://github.com/$REPO.git" "$kept" || stop "There are no pictures of $BRANCH"
+    git -C "$kept" log -1 --format=%s
+    mkdir -p "$2" && cp -R "$kept"/shots-*/. "$2" && rm -rf "$kept" ;;
+stop)
+    IFS=$'\t' read -r id _ < <(newest) || stop "$BRANCH has no run yet"
+    gh api -X POST "$API/runs/$id/cancel" ;;
+*) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1 ;;
+esac
