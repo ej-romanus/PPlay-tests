@@ -1,0 +1,187 @@
+#include "Matroska.h"
+#include <cstdlib>
+#include <random>
+using namespace mkv;
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"%s:%d %s\n",__FILE__,__LINE__,#x); exit(1); } } while (0)
+
+static Bytes id(uint32_t v) { Bytes s; for (int i=3;i>=0;i--) if (v>>(8*i)) s+=(char)(v>>(8*i)); return s; }
+static Bytes el(uint32_t i,const Bytes &body) { return id(i)+(char)0x08+Box().u32((uint32_t)(body.size()>>8)).d.substr(1)+(char)body.size()+body; }
+static Bytes open(uint32_t i,const Bytes &body) { return id(i)+(char)0xFF+body; }   // unknown size
+static Bytes num(uint32_t v) { return Box().u32(v).d; }
+static Bytes block(int track,int tick,int flags,const Bytes &body) { return Box().u8(0x80|track).u16((unsigned)tick).u8((unsigned)flags).d+body; }
+
+int main() {
+    for (double rate : {24000./1001,25.,30000./1001,50.,60000./1001}) for (int count : {3,5,8,12,48}) {
+        std::vector<int64_t> ticks;                       // rounded to milliseconds, B-frames reordered
+        for (int i=0;i<count;i++) ticks.push_back(llround((i^1)*1000/rate));
+        double found=1e9/mkv::frameDuration(ticks,1e6);
+        CHECK(std::abs(found-rate)<rate*(count<12 ? .05 : count<48 ? .005 : .0005));
+    }
+    CHECK(std::abs(1e9/mkv::frameDuration({},1e6)-23.976)<.001 && std::abs(1e9/mkv::frameDuration({7,7},1e6)-23.976)<.001);
+    CHECK(std::abs(1e9/mkv::frameDuration({0,100,200,300},1e6)-10)<.01);
+
+    // Sizes use four of eight length bytes above, so check the plain forms too.
+    { Bytes s("\x81\x40\x02\xFF",4); Cursor c(s); bool unknown=false; CHECK(c.vint(false)==1); CHECK(c.vint(false)==2); c.vint(false,&unknown); CHECK(unknown); }
+
+    Bytes big(300,'b');
+    Bytes xiph=block(2,10,0x02,Bytes("\x02\xFF\x2D\x01",4)+big+"c"+"tail");
+    Bytes ebml=block(2,20,0x06,Bytes("\x02\x83\xBE",3)+"aaa"+"bb"+"tail");       // 3, then 3-1
+    Bytes fixed=block(2,30,0x04,Bytes("\x01",1)+"xxyy");
+    Bytes group=el(0xA0,el(0xA1,block(1,42,0,"inter"))+el(0xFB,num(1))+el(0x9B,num(7)));
+    Bytes cluster=el(0xE7,num(1000))+el(0xA3,block(1,0,0x80,"key"))+el(0xA3,xiph)+el(0xA3,ebml)+el(0xA3,fixed)+group;
+    auto read=[&](const Bytes &file,Parse expected) {
+        std::vector<Block> out; std::vector<Bytes> data; uint64_t need;
+        Parse r=walk((const uint8_t *)file.data(),file.size(),need,[&](const Block &b) {
+            out.push_back(b); for (auto &f : b.frames) data.push_back(file.substr(f.first,f.second)); return true;
+        });
+        CHECK(r==expected);
+        return std::make_pair(out,data);
+    };
+    for (bool sizeless : {false,true}) {
+        Bytes one=sizeless ? open(0x1F43B675,cluster) : el(0x1F43B675,cluster);
+        auto [blocks,data]=read(one+one,sizeless ? Parse::NeedMore : Parse::Done);     // no size, no known end
+        CHECK(blocks.size()==10); CHECK(data.size()==20);
+        CHECK(blocks[0].key && blocks[0].tick==1000 && data[0]=="key");
+        CHECK(data[1]==big && data[2]=="c" && data[3]=="tail");
+        CHECK(data[4]=="aaa" && data[5]=="bb" && data[6]=="tail");
+        CHECK(data[7]=="xx" && data[8]=="yy");
+        CHECK(!blocks[4].key && blocks[4].tick==1042 && blocks[4].duration==7 && data[9]=="inter");
+    }
+    { // A short read asks for exactly the missing part of the cluster.
+        Bytes one=el(0x1F43B675,cluster); uint64_t need=0;
+        CHECK(walk((const uint8_t *)one.data(),one.size()-3,need,[](const Block &){ return true; })==Parse::NeedMore);
+        CHECK(need==one.size());
+    }
+
+    { // Chapters: the edition that players start with, without hidden ones, in order, with the English name.
+        auto name=[](const char *text,const char *language) { return el(0x80,el(0x85,text)+el(0x437C,language)); };
+        auto atom=[](uint32_t start,const Bytes &rest) { return el(0xB6,el(0x91,num(start))+rest); };
+        Bytes other=el(0x45B9,atom(1,name("Other","eng")));
+        Bytes usual=el(0x45B9,el(0x45DB,num(1))+atom(900,name("Ende","ger")+name("End","eng"))+atom(0,name("Vorspann","ger"))+atom(500,"")
+            +atom(600,el(0x98,num(1))+name("Hidden","eng"))+atom(700,el(0x4598,num(0)))+atom(100,name("Part","eng")+atom(110,name("Inner","eng"))));
+        auto found=[](const Bytes &all) { return parseChapters((const uint8_t *)all.data(),all.size()); };
+        auto all=found(other+usual);
+        CHECK(all.size()==4 && all[0].start==0 && all[0].name=="Vorspann" && all[1].name=="Part" && all[2].name.empty() && all[3].start==900 && all[3].name=="End");
+        CHECK(found(other).size()==1 && found(el(0x45B9,el(0x45BD,num(1))+atom(1,""))).empty() && found(other+el(0x45B9,"")).size()==1);
+        CHECK(found(Bytes("\xB6\xFF\x00",3)).empty() && found("").empty());
+    }
+
+    // Keyframes the index leaves out
+    Track only; only.number=1;
+    auto look=[&](const Bytes &s,bool deep=false) { return glance((const uint8_t *)s.data(),s.size(),only,deep); };
+    Bytes sound=el(0xA3,block(2,0,0x80,"sound")), late=el(0xE7,num(1000))+sound+el(0xA3,block(1,5,0,"inter"))+el(0xA3,block(1,9,0x80,"key"));
+    for (bool sizeless : {false,true}) {
+        auto wrap=[&](const Bytes &b) { return sizeless ? open(0x1F43B675,b)+el(0x1C53BB6B,"cues") : el(0x1F43B675,b); };
+        Bytes one=wrap(el(0xE7,num(1000))+sound+el(0xA3,block(1,5,0x80,"key")));
+        Glance g=look(one);
+        CHECK(g.kind==Glance::Key && g.tick==1005 && (sizeless || g.next==one.size()));
+        CHECK((uint8_t)one[one.find((char)0xE7)+g.relative]==0xA3 && one.substr(one.find((char)0xE7)+g.relative).find("key")<20);
+        CHECK(look(wrap(late)).kind==Glance::Other && look(wrap(late),true).kind==Glance::Key && look(wrap(late),true).tick==1009);
+        CHECK(look(wrap(el(0xE7,num(1000))+group)).kind==Glance::Other);                   // refers to another picture
+        CHECK(look(wrap(el(0xE7,num(1000))+el(0xA0,el(0xA1,block(1,3,0,"key"))))).tick==1003);
+        CHECK(look(wrap(el(0xE7,num(1000))+sound)).kind==Glance::Other);                   // no picture at all
+        for (const Bytes &whole : {one,wrap(late)}) for (size_t n=0;n<whole.size();n++) {   // every short read asks for more, or already knows
+            Glance part=look(whole.substr(0,n),true), all=look(whole,true);
+            CHECK(part.kind==Glance::More ? part.need>n : part.kind==all.kind && part.tick==all.tick);
+        }
+    }
+    { // Some writers don't mark every kind of keyframe, so look at the picture: here one after an access unit marker.
+        Track film; film.number=1; film.codec="V_MPEGH/ISO/HEVC"; film.priv=Bytes(21,'\0')+"\xFF"+Bytes(4,'\0');
+        auto nal=[](int kind,const Bytes &body) { return Box().u32((uint32_t)body.size()+2).u8((unsigned)kind<<1).u8(1).d+body; };
+        auto starts=[&](const Bytes &s) { return startable(film,(const uint8_t *)s.data(),s.size(),true); };
+        const Bytes marker=nal(35,"m"), open=marker+nal(21,"picture"), inter=marker+nal(1,"picture");
+        for (int kind=0;kind<32;kind++) CHECK(starts(nal(kind,"x"))==(kind>=16 && kind<=21));
+        CHECK(starts(open)==1 && starts(inter)==0 && starts(marker)==0 && starts("")==0);
+        CHECK(startable(film,(const uint8_t *)open.data(),9,false)==-1);
+        CHECK(startable(only,(const uint8_t *)open.data(),open.size(),true)==0);
+        for (bool grouped : {false,true}) {
+            auto wrap=[&](const Bytes &picture) {
+                const Bytes b=block(1,5,0,picture);
+                return el(0x1F43B675,el(0xE7,num(1000))+sound+(grouped ? el(0xA0,el(0xA1,b)+el(0xFB,num(1))) : el(0xA3,b)));
+            };
+            auto see=[&](const Bytes &s) { return glance((const uint8_t *)s.data(),s.size(),film,true); };
+            CHECK(see(wrap(open)).kind==Glance::Key && see(wrap(open)).tick==1005 && see(wrap(inter)).kind==Glance::Other);
+            for (size_t n=0;n<wrap(open).size();n++) { Glance g=see(wrap(open).substr(0,n)); CHECK(g.kind==Glance::More ? g.need>n : g.kind==Glance::Key); }
+        }
+        film.strip=open.substr(0,6);        // the start of every picture, kept once for the whole file
+        CHECK(starts(open.substr(6))==1 && starts(inter.substr(6))==0);
+        only.codec=film.codec; only.priv=film.priv;     // for the damaged data below
+    }
+    CHECK(look(el(0x1254C367,"tags")).kind==Glance::Other && look(Bytes(64,'x')).kind==Glance::Broken);
+    {
+        Bytes fake("\x1F\x43\xB6\x75",4), junk="abc"+fake+"nonsense"+fake+Bytes("\x84\xE7\x82\xFF\xFF",5);
+        Bytes data=junk+el(0x1F43B675,el(0xBF,num(1))+cluster);
+        auto find=[&](int64_t a,int64_t b) { return findCluster((const uint8_t *)data.data(),data.size(),a,b); };
+        CHECK(find(0,5000)==junk.size() && find(1000,1000)==junk.size() && find(1001,5000)==SIZE_MAX && find(0,999)==SIZE_MAX);
+    }
+
+    Track srt; srt.type=17; srt.codec="S_TEXT/UTF8";
+    CHECK(cue(srt,"<i>Hi</i> & <font color=\"red\">you</font>\r\n\r\n5 < 6",3661.5,2)=="01:01:01.500 --> 01:01:03.500\n<i>Hi</i> &amp; you\n5 &lt; 6\n\n");
+    CHECK(cue(srt," \n",1,1).empty());
+    Track ass=srt; ass.codec="S_TEXT/ASS";
+    CHECK(cue(ass,"0,0,Default,,0,0,0,,{\\an8\\b1}One,\\Ntwo",1,1)=="00:00:01.000 --> 00:00:02.000 line:5%\nOne,\ntwo\n\n");
+    CHECK(cue(ass,"0,0,Default,,0,0,0,,{\\p1}m 0 0 l 5 5",1,1).empty());
+    // Most drawings say where they go first, and \pos starts with the same letter.
+    CHECK(cue(ass,"0,0,Default,,0,0,0,,{\\an7\\pos(100,200)\\p1}m 0 0 l 400 0{\\p0}",1,1).empty());
+    CHECK(cue(ass,"0,0,Default,,0,0,0,,{\\pos(1,2)}Sign",1,1)=="00:00:01.000 --> 00:00:02.000\nSign\n\n");
+    // A note between braces is hidden in styled subtitles, and is text in the others.
+    CHECK(cue(ass,"0,0,Default,,0,0,0,,Hello{TLC note: pun} there{",1,1)=="00:00:01.000 --> 00:00:02.000\nHello there{\n\n");
+    CHECK(cue(srt,"{sighs} Hello",1,1)=="00:00:01.000 --> 00:00:02.000\n{sighs} Hello\n\n");
+    CHECK(cue(srt,"<I>One</I><br />{\\an8}<s>two</s> <FONT size=1>three</FONT> <3",1,1)=="00:00:01.000 --> 00:00:02.000 line:5%\n<i>One</i>\ntwo three &lt;3\n\n");
+    // Whoever reads the line puts back what every packet leaves out.
+    srt.strip="- "; CHECK(cue(srt,"- Hello",1,1)=="00:00:01.000 --> 00:00:02.000\n- Hello\n\n"); srt.strip.clear();
+
+    // Dolby Digital 5.1 at 48 kHz, and Dolby Digital Plus with an independent 5.1 stream.
+    const uint8_t ac3[]={0x0B,0x77,0,0,0x1C,0x40,0xE1,0,0,0};
+    AC3 a=parseAC3(ac3,sizeof ac3);
+    CHECK(a.ok && !a.enhanced && a.rate==48000 && a.samples==1536 && a.config.size()==3);
+    Bytes eac3("\x0B\x77\x00\x1F\x3F\x80",6); eac3.resize(64,'\0');
+    a=parseAC3((const uint8_t *)eac3.data(),eac3.size());
+    CHECK(a.ok && a.enhanced && a.rate==48000 && a.samples==1536 && !a.atmos);
+
+    // Dolby Vision 8 keeps its record. Profile 7 falls back to its HDR10 base layer.
+    for (int profile : {5,7,8}) {
+        Track t; t.type=1; t.codec="V_MPEGH/ISO/HEVC"; t.width=3840; t.height=2160; t.transfer=16; t.primaries=9;
+        t.priv=Bytes("\x01\x22\x20\x00\x00\x00\x90\x00\x00\x00\x00\x00\x99",13); t.priv.resize(30,'\0');
+        t.dolby=Bytes({1,0,(char)(profile<<1),0x35,0x10});
+        CHECK(prepareVideo(t));
+        CHECK((t.entry.find("dvvC")!=Bytes::npos)==(profile==8));
+        CHECK((t.entry.find("dvcC")!=Bytes::npos)==(profile==5));
+        CHECK(t.dolbyProfile()==(profile==7 ? 0 : profile));
+        CHECK(t.codecString.compare(0,4,profile==5 ? "dvh1" : "hvc1")==0);
+    }
+    // The shape of the picture, in pixels or as a plain ratio, which is how FFmpeg writes it.
+    for (unsigned unit : {0,3,4}) {
+        Track t; t.type=1; t.codec="V_MPEG4/ISO/AVC"; t.priv=Bytes("\x01\x64\x00\x28\xFF\xE0\x00",7); t.width=1440; t.height=1080;
+        t.displayUnit=unit; t.displayWidth=unit ? 16 : 1920; t.displayHeight=unit ? 9 : 1080;
+        CHECK(prepareVideo(t));
+        CHECK((t.entry.find("pasp")!=Bytes::npos)==(unit<4));
+        CHECK((initSegment({&t}).find(Box().u32(1920u<<16).u32(1080u<<16).d)!=Bytes::npos)==(unit<4));
+    }
+    { Track t; t.type=1; t.codec="V_VP9"; t.width=t.height=16; CHECK(!prepareVideo(t)); }
+    { Track t; t.codec="A_TRUEHD"; CHECK(!prepareAudio(t,ac3,sizeof ac3)); }
+
+    // Damaged input must never read outside the buffer. Run under AddressSanitizer.
+    Bytes tracks=el(0xAE,el(0xD7,num(1))+el(0x86,"V_MPEGH/ISO/HEVC")+el(0x63A2,Bytes(40,'x'))+el(0xE0,el(0xB0,num(64))+el(0xBA,num(64))+el(0x55B0,el(0x55BA,num(16)))));
+    Bytes cues=el(0xBB,el(0xB3,num(5))+el(0xB7,el(0xF7,num(1))+el(0xF1,num(9))));
+    std::mt19937 random(7);
+    for (int i=0;i<40000;i++) {
+        for (Bytes s : {el(0x1F43B675,cluster),open(0x1F43B675,cluster),tracks,cues,eac3}) {
+            for (int k=0;k<1+(int)(random()%4);k++) s[random()%s.size()]=(char)random();
+            s.resize(1+random()%s.size());
+            std::vector<uint8_t> exact(s.begin(),s.end());
+            uint64_t need; size_t sum=0;
+            walk(exact.data(),exact.size(),need,[&](const Block &b) {
+                for (auto &f : b.frames) { CHECK(f.first+f.second<=exact.size()); for (size_t n=0;n<f.second;n++) sum+=exact[f.first+n]; }
+                return true;
+            });
+            Track t=parseTrack(exact.data(),exact.size()); prepareVideo(t);
+            t.codec="A_AAC"; prepareAudio(t,exact.data(),exact.size());
+            parseCues(exact.data(),exact.size(),1); parseAC3(exact.data(),exact.size());
+            for (bool deep : {false,true}) { Glance g=glance(exact.data(),exact.size(),only,deep); CHECK(g.kind!=Glance::More || g.need>exact.size()); }
+            findCluster(exact.data(),exact.size(),0,INT64_MAX);
+            srt.strip.clear(); cue(srt,s,1,1); cue(ass,s,1,1);
+        }
+    }
+    puts("Matroska tests passed");
+}

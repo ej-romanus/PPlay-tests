@@ -1,0 +1,222 @@
+import Foundation
+
+/// How subtitles look. Pictures can only change their size and height, and ASS keeps its own look unless the viewer wants another.
+enum SubtitleStyle: String, Codable, CaseIterable {
+    case clean, boxed, yellow, bold, soft
+
+    var name: String {
+        switch self {
+        case .clean: "Clean"
+        case .boxed: "Boxed"
+        case .yellow: "Yellow"
+        case .bold: "Bold"
+        case .soft: "Soft"
+        }
+    }
+
+    var letters: SubtitleLook.Letters {
+        switch self {
+        case .clean: .init(colour: "FFFFFF", edge: 1.8, edgeOpacity: 0.8, shadow: 1.6, shadowOpacity: 0.6, blur: 0.8, isBold: true)
+        case .yellow: .init(colour: "FFE45C", edge: 1.8, edgeOpacity: 0.8, shadow: 1.6, shadowOpacity: 0.6, blur: 0.8, isBold: true)
+        case .soft: .init(colour: "E6DDC9", edge: 1.6, edgeOpacity: 0.55, shadow: 1.2, shadowOpacity: 0.4, blur: 1.6, isBold: false)
+        case .bold: .init(colour: "FFFFFF", edge: 4, edgeOpacity: 1, shadow: 0, shadowOpacity: 0, blur: 0, isBold: true)
+        case .boxed: .init(colour: "FFFFFF", edge: 0, edgeOpacity: 1, box: 0.76, shadow: 0, shadowOpacity: 0, blur: 0, isBold: false)
+        }
+    }
+}
+
+/// What is done with subtitles that bring a look of their own, as those of anime often do.
+enum StyledSubtitles: String, Codable, CaseIterable {
+    case own, mine, plain
+
+    var name: String {
+        switch self {
+        case .own: "As they were made"
+        case .mine: "In my style"
+        case .plain: "As plain text"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .own: "Fonts, colours and places stay as the film’s makers chose them. Only the size follows yours."
+        case .mine: "What people say looks like your other subtitles. Signs and songs keep their places, but may fit less well."
+        case .plain: "Only the words are left, all in your style and in one place. Signs and songs are among them."
+        }
+    }
+}
+
+struct SubtitleLook: Codable, Equatable {
+    /// What the viewer changed about the style's letters. `nil` for what is as the style has it.
+    struct Own: Codable, Equatable {
+        /// Six digits, as all colours here.
+        var colour: String?
+        /// Of the edge, or of the box.
+        var edgeColour: String?
+        var edge: Double?
+        var box: Double?
+        var shadow: Double?
+        var spacing: Double?
+        var isBold: Bool?
+        var isSlanted: Bool?
+    }
+
+    /// The letters with everything about them. Sizes are for a picture of 720 lines.
+    struct Letters: Equatable {
+        var colour: String
+        var edgeColour = "000000"
+        var edge: Double
+        var edgeOpacity: Double
+        /// How strong the box is, or `nil` without one.
+        var box: Double?
+        var shadow: Double
+        var shadowOpacity: Double
+        var blur: Double
+        var spacing = 0.0
+        var isBold: Bool
+        var isSlanted = false
+    }
+
+    /// Where they stand, and how large they are.
+    struct Place: Codable, Equatable {
+        var scale = 1.0
+        /// From -100 at the lowest to 100 at the highest, with 0 for the usual place.
+        var up = 0
+    }
+
+    var style = SubtitleStyle.clean
+    /// `nil` for the system's own.
+    var font: String?
+    /// Of the film's ordinary white, for HDR films.
+    var brightness = 1.0
+    var sideways = Place()
+    var upright = Place()
+
+    /// From after the styles. What was kept before them has none of these.
+    var own: Own?
+    var styled: StyledSubtitles?
+
+    static let sizes = 0.5...3.0
+    static let heights = -100...100
+    static let brightnesses = 0.2...1.0
+    /// Families that every device has.
+    static let fonts = ["Avenir Next", "Helvetica Neue", "Verdana", "Georgia", "Rockwell"]
+
+    static let edges = 0.0...8.0
+    static let shadows = 0.0...6.0
+    static let spacings = -2.0...6.0
+    static let colours: [(name: String, hex: String)] = [("White", "FFFFFF"), ("Light grey", "D8D8D8"), ("Grey", "B3B3B3"), ("Yellow", "FFE45C"), ("Blue", "7CE8FF"), ("Green", "7EF2C8")]
+    static let edgeColours: [(name: String, hex: String)] = [("Black", "000000"), ("Dark blue", "14142E"), ("Dark grey", "2C2C2E"), ("Slate", "4A4A5A"), ("White", "FFFFFF")]
+
+    var letters: Letters {
+        var letters = style.letters
+        guard let own else { return letters }
+        letters.colour = own.colour ?? letters.colour
+        letters.edgeColour = own.edgeColour ?? letters.edgeColour
+        letters.edge = own.edge ?? letters.edge
+        if letters.box != nil { letters.box = own.box ?? letters.box }
+        if let shadow = own.shadow {
+            letters.shadow = shadow
+            // A style without a shadow has no strength for one either.
+            if shadow > 0, letters.shadowOpacity == 0 { letters.shadowOpacity = 0.6 }
+        }
+        letters.spacing = own.spacing ?? letters.spacing
+        letters.isBold = own.isBold ?? letters.isBold
+        letters.isSlanted = own.isSlanted ?? letters.isSlanted
+        return letters
+    }
+
+    /// Changes one thing about the letters.
+    mutating func set<Value>(_ part: WritableKeyPath<Own, Value?>, to value: Value) {
+        var changed = own ?? Own()
+        changed[keyPath: part] = value
+        own = changed
+    }
+
+    /// The style as it is, without what was changed about the one before.
+    mutating func choose(_ style: SubtitleStyle) { (self.style, own) = (style, nil) }
+
+    /// The style and the height count for these.
+    func shapes(_ kind: SubtitleKind) -> Bool { kind == .plain || kind == .styled && (styled ?? .own) != .own }
+
+    subscript(isUpright: Bool) -> Place {
+        get { isUpright ? upright : sideways }
+        set {
+            var place = newValue
+            place.scale = min(Self.sizes.upperBound, max(Self.sizes.lowerBound, (place.scale * 100).rounded() / 100))
+            place.up = min(Self.heights.upperBound, max(Self.heights.lowerBound, place.up))
+            if isUpright { upright = place } else { sideways = place }
+        }
+    }
+}
+
+extension SubtitleLook.Place {
+    /// What two lines of the second language take, in hundredths of the area's height.
+    static let second = 12
+
+    /// The first subtitles' place as mpv counts, from 0 at the top. With the screen upright the area itself is higher instead,
+    /// because they may not go onto the picture.
+    /// - Parameter covered: how much of the area something lies over, from below and in hundredths.
+    func position(isUpright: Bool, hasSecond: Bool, covered: Int = 0) -> Int {
+        rest(isUpright: isUpright, covered: covered) - (hasSecond ? Self.second : 0)
+    }
+
+    /// The second language stands below the first.
+    func rest(isUpright: Bool, covered: Int = 0) -> Int {
+        let usual = MPVSubtitleRest
+        if isUpright { return usual }
+        return min(100 - covered, up > 0 ? usual - Int((Double(up) * 0.8).rounded()) : usual + Int((Double(-up) * 0.04).rounded()))
+    }
+
+    /// The reverse, for a finger that moves the line there.
+    static func up(for rest: Double) -> Int {
+        let usual = Double(MPVSubtitleRest)
+        return Int((rest <= usual ? (usual - rest) / 0.8 : (usual - rest) / 0.04).rounded())
+    }
+
+    var sizeWords: String { scale.formatted(.percent.precision(.fractionLength(0))) }
+    var heightWords: String { up == 0 ? "Usual" : up > 0 ? "+\(up)" : "−\(-up)" }
+}
+
+extension SubtitleLook {
+    /// For the engine and for the drawing over Apple's player.
+    func engine(isUpright: Bool, hasSecond: Bool, covered: Int = 0) -> MPVSubtitleStyle {
+        let look = MPVSubtitleStyle(), place = self[isUpright]
+        look.fontFamily = font ?? ""
+        look.scale = place.scale
+        look.pos = place.position(isUpright: isUpright, hasSecond: hasSecond, covered: covered)
+        look.covered = isUpright ? 0 : covered
+        let letters = self.letters
+        look.textColorHex = "#" + letters.colour
+        look.borderColorHex = "#" + letters.edgeColour
+        (look.bold, look.italic, look.spacing, look.blur) = (letters.isBold, letters.isSlanted, letters.spacing, letters.blur)
+        (look.borderOpacity, look.borderSize) = (letters.edgeOpacity, letters.edge)
+        if let box = letters.box {
+            // The box takes the place of the edge, and what is a shadow otherwise is the room around the letters.
+            look.borderStyle = "background-box"
+            (look.backColorHex, look.backOpacity, look.shadowOffset, look.borderSize) = ("#" + letters.edgeColour, box, 6, 0)
+        } else {
+            (look.backColorHex, look.backOpacity, look.shadowOffset) = ("#000000", letters.shadowOpacity, letters.shadow)
+        }
+        look.assOverride = switch styled ?? .own {
+        case .own: "no"
+        case .mine: "force"
+        case .plain: "strip"
+        }
+        return look
+    }
+}
+
+/// What the Subtitles page of Settings keeps.
+enum SubtitleSettings {
+    static let key = "SubtitleLook"
+    static let fitsKey = "SubtitlesFitThemselves"
+    /// Files from add-ons move to where the film's own subtitles are.
+    static var fitThemselves: Bool { UserDefaults.standard.object(forKey: fitsKey) as? Bool ?? true }
+
+    static func look(in store: UserDefaults = .standard) -> SubtitleLook {
+        Saved.read(store.data(forKey: key), like: SubtitleLook()) ?? SubtitleLook()
+    }
+
+    static func keep(_ look: SubtitleLook, in store: UserDefaults = .standard) { store.set(try? JSONEncoder().encode(look), forKey: key) }
+}

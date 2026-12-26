@@ -1,0 +1,33 @@
+name: Test
+on:
+  workflow_dispatch:
+    inputs:
+      ipad: { type: boolean, default: true }
+      iphone: { type: boolean, default: false }
+      mac: { type: boolean, default: false }
+      shots: { type: boolean, default: false }
+      from: { type: string, default: '' }
+      only: { type: string, default: '' }
+permissions:
+  contents: read
+jobs:
+  turn:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env: { DEVELOPER_DIR: /Applications/Xcode_27.2.app }
+    steps:
+      - run: |
+          set +e
+          xcrun devicectl help device orientation 2>&1 | tail -15
+          xcrun devicectl help device orientation set 2>&1 | grep -v "^        " | head -60
+          id="$(xcrun simctl list devices available | grep -F "    iPad Pro 11-inch (M5) (" | sed -nE 's/.*\(([0-9A-F-]{36})\).*/\1/p' | tail -1)"
+          xcrun simctl bootstatus "$id" -b | tail -2
+          look() { echo "== $1"; xcrun simctl io "$id" screenshot /tmp/s.png 2>&1 | tail -1; sips -g pixelWidth -g pixelHeight /tmp/s.png | tail -2; xcrun simctl io "$id" enumerate 2>&1 | grep "UI Orient"; }
+          look start
+          xcrun devicectl device orientation get --device "$id" 2>&1 | tail -5
+          for word in landscapeLeft landscape-left landscapeRight; do
+              xcrun devicectl device orientation set --device "$id" "$word" 2>&1 | tail -5
+              xcrun devicectl device orientation set --device "$id" --orientation "$word" 2>&1 | tail -5
+              sleep 5; look "$word"
+          done
+          exit 0

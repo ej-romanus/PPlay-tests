@@ -1,0 +1,495 @@
+import Foundation
+import Testing
+@testable import PPlay
+
+private let best = Screen()
+private let plain = Screen(hdr: false, dolbyVision: false, decodesAV1: false)
+
+private func source(_ name: String?, _ description: String? = nil, file: String? = nil, size: Int64? = nil, kind: Source.Kind = .link,
+                    id: String = "a") -> Source {
+    Source(id: id, kind: kind, name: name, description: description, file: file, size: size)
+}
+
+private func read(_ name: String?, _ description: String? = nil, file: String? = nil, size: Int64? = nil, kind: Source.Kind = .link,
+                  on screen: Screen = best) -> SourceFacts {
+    SourceFacts(source(name, description, file: file, size: size, kind: kind), on: screen, pick: .automatic)
+}
+
+private func gigabytes(_ count: Double) -> Int64 { Int64(count * Double(1 << 30)) }
+
+struct SourceFactsTests {
+    struct Sample: CustomTestStringConvertible {
+        var name: String?, description: String?, file: String?
+        var summary: String, tags: [String]
+        var testDescription: String { file ?? description ?? name ?? "" }
+    }
+
+    static let samples: [Sample] = [
+        Sample(name: "Torrentio\n4k DV", description: "Kestrel.Station.S01.2160p.WEB-DL\nKestrel.Station.S01E02.2160p.WEB-DL.DDP5.1.Atmos.DV.HEVC-GRP.mkv\n👤 89 💾 14.2 GB ⚙️ TorrentGalaxy\n🇬🇧 / 🇮🇹",
+               summary: "4K Dolby Vision", tags: ["Dolby Vision", "Atmos"]),
+        Sample(name: "[RD+] Torrentio\n4k HDR10+", description: "Dust.Choir.2024.UHD.BluRay.2160p.DTS-HD.MA.7.1.HDR10+.x265-GRP.mkv\n👤 12 💾 58.1 GB ⚙️ 1337x",
+               summary: "4K HDR10+", tags: ["HDR10+", "7.1"]),
+        Sample(name: "[RD+] Comet 2160p", description: "📄 Dial.Tone.2023.2160p.HDR10.HEVC.DDP5.1\n📹 hevc • HDR10 • 10bit | 🔊 Dolby Digital Plus • 5.1\n⭐ WEB-DL\n👤 41 💾 9.8 GB 🔎 Comet|Zilean",
+               summary: "4K HDR10", tags: ["HDR10", "5.1"]),
+        Sample(name: "[TORRENT🧲] Comet 1080p", description: "Moth Season 2021 1080p BluRay x264 AAC5 1\nSeeders: 7\nSize: 2.1 GB\nSource: Comet|YTS",
+               summary: "1080p H.264", tags: ["H.264", "5.1"]),
+        Sample(name: "MediaFusion RD ⚡️ 1080p", description: "📂 Velocity.Sundays.S02E05.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb.mkv\n💾 3.1 GB 👤 210\n🌐 English\n🔗 TorrentGalaxy",
+               summary: "1080p H.264", tags: ["H.264", "5.1"]),
+        Sample(name: "[TB⚡] AIOStreams 2160p", description: "🎥 BluRay REMUX 🎞️ HEVC 🏷️ GRP\n📺 HDR10 | DV 🎧 Atmos | TrueHD 🔊 7.1\n📦 71.3 GB 👥 5 🔍 Knaben\n🌎 English | French",
+               summary: "4K Dolby Vision", tags: ["Dolby Vision", "Atmos"]),
+        Sample(name: "🚀 FHD", description: "🎬 Half Past Never (2020)\n🎥 WEB-DL 🎞️ AV1 ⏱️ 1h:42m\n🎧 AAC 🔊 2.0\n📦 1.9 GB 📊 2.4 Mbps",
+               summary: "1080p AV1", tags: ["AV1", "stereo"]),
+        Sample(name: "💿 HD", description: "🎬 Half Past Never\n📦 900 MB", summary: "720p", tags: ["💿 HD"]),
+        Sample(name: "Archive Direct", description: "720p, H.264", summary: "720p H.264", tags: ["H.264"]),
+        Sample(name: "Night Owl", file: "north_of_nothing_1975_576p_xvid_stereo.avi", summary: "576p XviD", tags: ["XviD", "stereo"]),
+        Sample(name: "Torrentio\nDVDRip", description: "Under Glass (1998) DVDRip XviD\n👤 3 💾 699.9 MB ⚙️ Rutor", summary: "480p XviD", tags: ["XviD"]),
+        Sample(name: "Torrentio\nHDRip", description: "Under.Glass.2019.HDRip.XviD.AC3-EVO\n👤 3 💾 1.37 GB", summary: "XviD", tags: ["XviD"]),
+        // A year, and a film called after one.
+        Sample(name: "Cloud", file: "2160.1440.2009.mkv", summary: "2160 1440 2009", tags: ["2160 1440 2009"]),
+        Sample(name: "Cloud", file: "2067.2020.1080p.BluRay.x265.mkv", summary: "1080p HEVC", tags: ["HEVC"]),
+        // A restored film.
+        Sample(name: "Torrentio\n1080p", file: "The.Glass.Regent.1979.4K.Remastered.1080p.BluRay.x264.DTS.mkv", summary: "1080p H.264", tags: ["H.264"]),
+        Sample(name: "Cloud", file: "The.Glass.Regent.1979.UHD.BluRay.1080p.DDP.5.1.x264.mkv", summary: "1080p H.264", tags: ["H.264", "5.1"]),
+        // A wide picture with fewer lines, and frames per second.
+        Sample(name: "Cloud", file: "Dust Choir (2024) 3840x1600 HLG 10-bit H.265.mp4", summary: "4K HDR", tags: ["HDR"]),
+        Sample(name: "Cloud", description: "Picture 1920 × 1080, sound 5.1", summary: "1080p", tags: ["5.1"]),
+        Sample(name: "Cloud", file: "Velocity.Sundays.1x05.1080p60.VP9.webm", summary: "1080p VP9", tags: ["VP9"]),
+        Sample(name: "Cloud", file: "Kestrel.Station.S01E04.1440p.WEB.HDR.10bit.HEVC.mkv", summary: "1440p HDR", tags: ["HDR"]),
+        // 8K, also when the add-on's own label stops at 4K, and what was made from 8K.
+        Sample(name: "Torrentio\n4k HDR", description: "Dust.Choir.2024.8K.AI.Upscale.HDR.10bit.x265-GRP\n👤 14 💾 92.1 GB ⚙️ 1337x",
+               summary: "8K upscale HDR", tags: ["Upscaled", "HDR"]),
+        Sample(name: "[RD+] Comet 2160p", description: "📄 Dust.Choir.2024.8K.Upscaled.DV.HEVC.DDP5.1", file: "Dust.Choir.2024.8K.Upscaled.DV.HEVC.DDP5.1.mkv",
+               summary: "8K upscale Dolby Vision", tags: ["Upscaled", "Dolby Vision", "5.1"]),
+        Sample(name: "Torrentio\n4k", file: "Dust.Choir.2024.4320p.WEB.AV1.mkv", summary: "8K AV1", tags: ["AV1"]),
+        Sample(name: "Torrentio\n4k", description: "Dust Choir (2024) 4320p HEVC\n👤 14", summary: "8K HEVC", tags: ["HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.2024.2160p.Upscaled.8K.HEVC.mkv", summary: "8K upscale HEVC", tags: ["Upscaled", "HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.2024.8K.upscaled.from.4K.HEVC.mkv", summary: "8K upscale HEVC", tags: ["Upscaled", "HEVC"]),
+        Sample(name: "Cloud", file: "Dust Choir 2024 7680x4320 HEVC.mp4", summary: "8K HEVC", tags: ["HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.1984.8K.Scan.2160p.HEVC.mkv", summary: "4K HEVC", tags: ["HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.1984.2160p.8K.HEVC.mkv", summary: "4K HEVC", tags: ["HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.1984.1080p.AI.Enhanced.4K.x265.mkv", summary: "4K upscale HEVC", tags: ["Upscaled", "HEVC"]),
+        Sample(name: "Cloud", file: "Dust.Choir.1984.2160p.Not.Upscaled.HEVC.mkv", summary: "4K HEVC", tags: ["HEVC"]),
+        // Said to be made plain.
+        Sample(name: "Cloud", file: "Dust.Choir.2024.2160p.WEB-DL.SDR.HEVC.EAC3.5.1.mkv", summary: "4K HEVC", tags: ["HEVC", "5.1"]),
+        Sample(name: "Cloud", file: "Dust.Choir.2024.2160p.DoVi.HDR10Plus.DDPA5.1.mkv", summary: "4K Dolby Vision", tags: ["Dolby Vision", "Atmos"]),
+        Sample(name: "Cloud", file: "Dust.Choir.2024.2160p.Dolby.Vision.TrueHD.7.1.Atmos.mkv", summary: "4K Dolby Vision", tags: ["Dolby Vision", "Atmos"]),
+        Sample(name: "WatchHub", description: "Night Owl\nSubscription", summary: "WatchHub", tags: ["WatchHub"]),
+        // None of these numbers is about speakers.
+        Sample(name: "Cloud 1080p", description: "⭐ 7.1/10 IMDb 7.1\n5.1 GB", summary: "1080p", tags: ["Cloud 1080p"]),
+        Sample(name: "Cloud", file: "فيلم.2021.1080p.x264.mkv", summary: "1080p H.264", tags: ["H.264"]),
+    ]
+
+    @Test(arguments: samples) func whatItIs(sample: Sample) {
+        let facts = read(sample.name, sample.description, file: sample.file)
+        #expect(facts.summary == sample.summary)
+        #expect(facts.tags == sample.tags)
+        #expect(!facts.isRecording && !facts.is3D && !facts.isNotReady)
+    }
+
+    @Test func nothingKnownStillHasWords() {
+        #expect(read(nil).tags == ["No details"])
+        #expect(read("", "\n \n").tags == ["No details"])
+        #expect(read(nil, file: "My_home.movie.mkv").tags == ["My home movie"])
+        #expect(read(nil, file: String(repeating: "word ", count: 40)).tags[0].count <= 49)
+        #expect(read("Play").quality == .unknown && read("Play").qualityName == "Other" && !read("Play").isHeavy)
+    }
+
+    @Test(arguments: ["Cam.2018.1080p.WEB-DL.x264.mkv", "Cam.1080p.mkv", "Kestrel.Station.S01E03.The.Cam.1080p.WEB.mkv",
+                      "Kestrel.Station.S01E03.TS.mkv", "Dust.Choir.2024.1080p.DTS.ts", "Dust.Choir.2024.1080p.DTS.m2ts",
+                      "Camera.Hearts.Scripts.2024.mkv", "The.Screener.2019.720p.mkv", "3D.Dreams.2015.1080p.mkv"])
+    func notARecording(file: String) {
+        #expect(!read("Cloud", file: file).isRecording)
+        #expect(!read("Cloud", file: file).is3D)
+        #expect(!read("Cloud", file).isRecording)
+    }
+
+    @Test(arguments: ["Dust.Choir.2024.HDCAM.1080p.x264.mkv", "Dust.Choir.2024.1080p.HD-TS.x264.mkv", "Dust Choir 2024 TELESYNC",
+                      "Dust.Choir.2024.DVDSCR.XviD.avi", "Dust.Choir.2024.TC.720p.mkv", "Dust.Choir.CAM.mkv",
+                      "Kestrel.Station.S01E03.1080p.WEB.SCREENER.mkv"])
+    func recording(file: String) { #expect(read("Cloud", file: file).isRecording) }
+
+    @Test func recordingInTheName() {
+        #expect(read("Torrentio\nCAM", "Dust Choir\n👤 900 💾 1.2 GB").isRecording)
+        #expect(read("Torrentio\nTS").isRecording)
+    }
+
+    @Test(arguments: ["Dust.Choir.2012.1080p.3D.HSBS.x264.mkv", "Dust Choir (2012) 1080p Half-SBS.mkv", "Dust.Choir.2012.BD3D.mkv"])
+    func threeD(file: String) { #expect(read(nil, file: file).is3D) }
+
+    @Test func wordsInsideWordsDoNotCount() {
+        for file in ["Dust.Choir.2024.DVDRip.mkv", "Dust.Choir.2024.HDRip.mkv", "Advent.2024.1080p.mkv", "DV.2019.1080p.mkv"] {
+            #expect(read("Cloud", file: file).picture == .plain, "\(file)")
+        }
+        #expect(read("Cloud", file: "Dust.Choir.2024.WEBDL.Atmosphere.Hevca.mkv").tags == ["Dust Choir 2024 WEBDL Atmosphere Hevca"])
+    }
+
+    @Test func sizes() {
+        #expect(read("A", "👤 1 💾 14.2 GB").size == gigabytes(14.2))
+        #expect(read("A", "Size: 2.4GB").size == gigabytes(2.4))
+        #expect(read("A", "📦 1,5 GiB").size == gigabytes(1.5))
+        #expect(read("A", "1,400 MB").size == 1400 << 20)
+        #expect(read("A", "DDP5.1 4 GB").size == gigabytes(4))
+        #expect(read("A", "💾2.1 GB / 💾30.5 GB").size == gigabytes(2.1))
+        #expect(read("A", "12 MB/s").size == nil)
+        #expect(read("A", "2.1 GB", size: 700).size == 700)
+        #expect(read("A", "2.1 GB", size: 0).size == gigabytes(2.1))
+        #expect(read("A", "99999999999999999999999 TB").size == nil)
+    }
+
+    @Test func seeders() {
+        #expect(read("A", "👤 89 💾 14.2 GB").seeders == 89)
+        #expect(read("A", "🌱 1,204").seeders == 1204)
+        #expect(read("A", "Seeders: 7\nSize: 2 GB").seeders == 7)
+        #expect(read("A", "7 seeders, 3 leechers").seeders == 7)
+        #expect(read("A", "👤 💾 14.2 GB").seeders == nil)
+        #expect(read("A", "Bad.Seeds.2019.mkv").seeders == nil)
+    }
+
+    @Test func heavyWithoutADecoder() {
+        #expect(!read("1080p AV1").isHeavy)
+        #expect(read("1080p AV1", on: plain).isHeavy)
+        #expect(read("1080p", file: "Show.S01E01.1080p.Hi10P.mkv").isHeavy)
+        #expect(read("1080p", file: "Show.S01E01.1080p.x264.10bit.mkv").isHeavy)
+        #expect(read("1080p VP9").isHeavy)
+        for name in ["2160p.H.266.VVC", "2160p.x266", "2160p.VP09"] { #expect(read("4K", file: "Film.2022.\(name).mkv").isHeavy) }
+        #expect(read("4K", file: "Film.2023.2160p.AV01.10bit.mkv", on: plain).isHeavy)
+        #expect(!read("1080p HEVC 10bit").isHeavy)
+        #expect(!read("1080p 10bit", on: plain).isHeavy)
+    }
+
+    @Test func whichPlayer() {
+        #expect(read("4K DV HEVC", file: "A.2020.2160p.DV.HEVC.mkv").usesApplePlayer)
+        #expect(read("4K HDR").usesApplePlayer)
+        #expect(!read("4K HDR", on: plain).usesApplePlayer)
+        #expect(read("1080p HEVC Atmos").usesApplePlayer)
+        #expect(!read("1080p HEVC").usesApplePlayer)
+        #expect(!read("4K HDR", file: "A.2020.2160p.HDR.ts").usesApplePlayer)
+        #expect(!read("4K HDR", kind: .page).usesApplePlayer)
+        #expect(!SourceFacts(source("4K HDR"), on: best, pick: .mpv).usesApplePlayer)
+    }
+
+    @Test func notReady() {
+        #expect(read("[RD download] Torrentio\n4k").isNotReady)
+        #expect(read("[RD⬇️] Comet 2160p").isNotReady)
+        #expect(read("🔥4K UHD", "❌ Not Ready (RD) 🔍Torrentio").isNotReady)
+        #expect(!read("[RD+] Torrentio\n4k").isNotReady)
+        #expect(!read("Direct Download 1080p").isNotReady)
+        #expect(!read("Cloud", file: "Not.Ready.2019.1080p.mkv").isNotReady)
+    }
+}
+
+struct SourceChooserTests {
+    private let taste = SourceTaste(aim: .quality)
+
+    private func sources(_ items: [Source], last: String? = nil, state: LoadState = .ready) -> Sources {
+        Sources(video: "v", groups: [Sources.Group(id: "one", addon: "Home Cloud", state: state, items: items)], last: last)
+    }
+
+    private func order(_ items: [Source], for aim: SourceAim = .quality, last: String? = nil, on screen: Screen = best) -> [String] {
+        SourceChooser.ranked(sources(items, last: last), on: screen, taste: SourceTaste(aim: aim, keepsLast: true)).map(\.id)
+    }
+
+    @Test func words() throws {
+        let choice = try #require(SourceChooser.ranked(sources([source("4K DV", "14.2 GB")]), on: best, taste: taste).first)
+        #expect(choice.summary == "4K Dolby Vision from Home Cloud")
+        #expect(choice.short == "4K Dolby Vision, 14.2 GB")
+        #expect(SourceChooser.ranked(sources([source("1080p HEVC")]), on: best, taste: taste).first?.short == "1080p HEVC")
+    }
+
+    @Test(arguments: [(640 << 20, "640 MB"), (1010 << 20, "1 GB"), (2 << 30, "2 GB"), (3 << 29, "1.5 GB"), (130 << 30, "130 GB"),
+                      (5, "1 MB")] as [(Int64, String)])
+    func sizeNames(size: Int64, name: String) {
+        #expect(SourceChooser.ranked(sources([source("4K", size: size)]), on: best, taste: taste).first?.sizeName == name)
+    }
+
+    @Test func higherQualityFirst() {
+        let items = [source("Play", id: "other"), source("480p", id: "sd"), source("1080p", id: "hd"), source("4K", id: "4k"), source("720p", id: "720")]
+        #expect(order(items) == ["4k", "hd", "720", "sd", "other"])
+    }
+
+    @Test func eightKIsAPartOnlyWhenThereIsSome() {
+        var shown = ShownSources()
+        shown.take(SourceChooser.listed(sources([source("4K", id: "4k")]), on: best, taste: taste).all, isDone: false)
+        #expect(shown.parts == [.all, .p4K, .p1080, .smaller])
+        shown.take(SourceChooser.listed(sources([source("4K", id: "4k"), source("8K", id: "8k")]), on: best, taste: taste).all, isDone: true)
+        #expect(shown.parts == [.all, .p8K, .p4K, .p1080, .smaller])
+        #expect(shown.part(.p8K).map(\.id) == ["8k"] && shown.part(.p4K).map(\.id) == ["4k"])
+    }
+
+    @Test func aReal4KStartsBeforeALargerOne() {
+        let items = [source("8K", id: "8k"), source("4K AI upscaled", id: "up"), source("4K", id: "4k"), source("1080p", id: "hd")]
+        #expect(order(items) == ["4k", "8k", "up", "hd"])
+        #expect(order(items, last: "8k").first == "8k")
+    }
+
+    @Test func hdrOnlyCountsWhereItShows() {
+        let items = [source("4K", id: "plain"), source("4K HDR", id: "hdr"), source("1080p DV", id: "low")]
+        #expect(order(items) == ["hdr", "plain", "low"])
+        #expect(order(items, on: plain) == ["plain", "hdr", "low"])
+    }
+
+    @Test func linksThenWellSharedTorrents() {
+        let items = [source("4K", "👤 1", kind: .torrent, id: "few"), source("4K", "👤 0", kind: .torrent, id: "none"),
+                     source("4K", "👤 300", kind: .torrent, id: "many"), source("4K", kind: .torrent, id: "unsaid"),
+                     source("4K", id: "link"), source("1080p", "👤 50", kind: .torrent, id: "low")]
+        #expect(order(items) == ["link", "many", "unsaid", "low", "few", "none"])
+    }
+
+    @Test func aTorrentNeedsEnoughPeopleForItsSize() {
+        let items = [source("4K", "👤 12 💾 60 GB", kind: .torrent, id: "huge"), source("4K", "👤 3 💾 9 GB", kind: .torrent, id: "few"),
+                     source("4K", "👤 0", kind: .torrent, id: "dead"), source("1080p", "👤 80 💾 3 GB", kind: .torrent, id: "hd"),
+                     source("4K", "👤 90 💾 15 GB", kind: .torrent, id: "4k")]
+        #expect(order(items) == ["4k", "hd", "huge", "few", "dead"])
+        #expect(order(Array(items.prefix(2))) == ["huge", "few"])
+    }
+
+    @Test func recordingsAnd3DLast() {
+        let items = [source("4K CAM", id: "cam"), source("1080p 3D", id: "3d"), source("480p", id: "sd")]
+        #expect(order(items) == ["sd", "cam", "3d"])
+    }
+
+    /// A long film, as its add-ons list it.
+    private let long = [source("4K DV", "47 GB", id: "47"), source("4K HDR10 TrueHD Atmos", "120 GB", id: "120"), source("4K HDR10", "18 GB", id: "18"),
+                        source("4K", "130 GB", id: "plain"), source("1080p", "9 GB", id: "hd"), source("480p", "1 GB", id: "sd")]
+
+    @Test func qualityTakesTheLargestAndCompatibilityALightOne() {
+        #expect(order(long) == ["120", "47", "18", "plain", "hd", "sd"])
+        #expect(order(long, for: .compatibility) == ["18", "hd", "47", "120", "plain", "sd"])
+    }
+
+    @Test func pictureAndSoundMakeUpForASomewhatSmallerFile() {
+        let items = [source("4K HDR10", "50 GB", id: "hdr"), source("4K DV", "46 GB", id: "dv"), source("4K HDR10 DTS-HD MA 5.1", "49 GB", id: "sound")]
+        #expect(order(items) == ["sound", "dv", "hdr"])
+        #expect(order([source("4K HDR10", "80 GB", id: "hdr"), source("4K DV Atmos", "46 GB", id: "dv")]) == ["hdr", "dv"])
+    }
+
+    @Test func theListLeadsWithBothPicks() {
+        let list = SourceChooser.listed(sources(long), on: best, taste: taste)
+        #expect(list.picks(for: .quality) == ["120", "18"] && list.picks(for: .compatibility) == ["18", "120"])
+        #expect(list.pickName("120") == "Best quality" && list.pickName("18") == "Best compatibility" && list.pickName("47") == nil)
+        let two = SourceChooser.listed(sources([source("4K", "9 GB", id: "4k"), source("720p", id: "small")]), on: best, taste: taste)
+        #expect(two.picks(for: .quality) == ["4k"] && two.pickName("4k") == "Best quality and compatibility")
+        #expect(SourceChooser.listed(sources([source("4K")]), on: best, taste: taste).picks(for: .quality).isEmpty)
+    }
+
+    @Test func onlyWhatWasPickedIsKept() {
+        let all = sources([source("4K", id: "4k"), source("1080p", id: "used")], last: "used")
+        #expect(SourceChooser.ranked(all, on: best, taste: taste).first?.id == "4k")
+        let title = UUID().uuidString
+        #expect(!KeptSources.has(title))
+        KeptSources.set(title, true)
+        #expect(KeptSources.has(title))
+        KeptSources.set(title, false)
+        #expect(!KeptSources.has(title))
+    }
+
+    @Test func heavyNeverLeadsWhileAnotherWillDo() {
+        let items = [source("4K AV1", id: "heavy"), source("720p H.264", id: "easy")]
+        #expect(order(items, on: plain) == ["easy", "heavy"])
+        #expect(order(items) == ["heavy", "easy"])
+        #expect(order([items[0]], on: plain) == ["heavy"])
+        #expect(order(items, last: "heavy", on: plain) == ["easy", "heavy"])
+        #expect(order([items[0], source("4K VP9", id: "other")], last: "other", on: plain) == ["other", "heavy"])
+    }
+
+    @Test func theOneUsedBeforeLeads() {
+        let items = [source("4K", id: "4k"), source("1080p", id: "hd"), source("720p", id: "used")]
+        #expect(order(items, last: "used") == ["used", "4k", "hd"])
+        #expect(order(items, last: "gone") == ["4k", "hd", "used"])
+        #expect(SourceChooser.ranked(sources(items, last: "used"), on: best, taste: SourceTaste(aim: .quality, keepsLast: true), without: ["used"]).map(\.id) == ["4k", "hd"])
+    }
+
+    @Test func mobileDataHasALimit() throws {
+        let items = [source("4K", "60 GB", id: "4k"), source("1080p", "30 GB", id: "remux"), source("1080p", "6 GB", id: "hd"),
+                     source("720p", "2 GB", id: "720"), source("4K", id: "unknown")]
+        func order(_ limit: DataLimit, _ items: [Source], aim: SourceAim = .quality, last: String? = nil, on screen: Screen = best) -> [String] {
+            SourceChooser.ranked(sources(items, last: last), on: screen, taste: SourceTaste(aim: aim, keepsLast: true, limit: limit)).map(\.id)
+        }
+        #expect(order(.none, items).first == "4k")
+        #expect(order(.p1080, items) == ["hd", "720", "unknown", "remux", "4k"])
+        #expect(order(.p720, items).first == "720")
+        #expect(order(.p1080, items, aim: .compatibility).first == "hd")
+        // The one from home is too large here, and the one from before isn't.
+        #expect(order(.p1080, items, last: "4k").first == "hd")
+        #expect(order(.p1080, items, last: "720").first == "720")
+        // Where nothing keeps to it, the smallest.
+        #expect(order(.p720, [items[0], items[1], items[2]]).first == "hd")
+        #expect(order(.p1080, [items[0]]) == ["4k"])
+        #expect(order(.p1080, [source("4K", id: "easy"), source("1080p AV1", id: "heavy")], on: plain).first == "heavy")
+
+        let list = SourceChooser.listed(sources(items), on: best, taste: SourceTaste(aim: .quality, limit: .p1080))
+        #expect(list.picks(for: .quality) == ["hd"] && list.pickName("hd") == "Best for mobile data" && list.pickName("4k") == nil)
+
+        let taste = SourceTaste(aim: .compatibility, limit: .p1080)
+        var all = sources([items[2]])
+        all.groups.append(Sources.Group(id: "two", addon: "Archive Direct", state: .loading, items: []))
+        let first = try #require(SourceChooser.ranked(all, on: best, taste: taste).first)
+        #expect(SourceChooser.isSettled(all, with: first, taste: taste))
+        #expect(!SourceChooser.isSettled(all, with: first, taste: SourceTaste(aim: .compatibility)))
+    }
+
+    @Test func aLinkThatStillFetchesComesLast() {
+        let items = [source("[RD download] Torrentio\n4k", id: "later"), source("[RD+] Torrentio\n720p", id: "now")]
+        #expect(order(items, last: "later") == ["now", "later"])
+    }
+
+    @Test func otherwiseTheAddonsOrder() {
+        #expect(order((0..<30).map { source("1080p", id: "\($0)") }) == (0..<30).map(String.init))
+        #expect(order([]).isEmpty)
+    }
+
+    @Test func theListHasEverything() {
+        let items = [source("Broken", kind: .unsupported, id: "no"), source("Shop", kind: .page, id: "page"), source("720p", id: "yes")]
+        #expect(order(items) == ["yes"])
+        #expect(SourceChooser.listed(sources(items), on: best, taste: taste).all.map(\.id) == ["yes", "page", "no"])
+    }
+
+    @Test func whenToStopWaiting() throws {
+        func settled(_ item: Source, for aim: SourceAim = .compatibility, last: String? = nil, state: LoadState = .loading,
+                     on screen: Screen = best) throws -> Bool {
+            let taste = SourceTaste(aim: aim, keepsLast: true)
+            var all = sources([item], last: last)
+            all.groups.append(Sources.Group(id: "two", addon: "Archive Direct", state: state, items: []))
+            let choice = try #require(SourceChooser.ranked(all, on: screen, taste: taste).first)
+            return SourceChooser.isSettled(all, with: choice, taste: taste)
+        }
+        #expect(try settled(source("4K")))
+        #expect(try !settled(source("4K", "40 GB")))
+        // Another add-on can have a larger one.
+        #expect(try !settled(source("4K"), for: .quality))
+        #expect(try settled(source("4K"), for: .quality, last: "a"))
+        #expect(try settled(source("4K"), for: .quality, state: .ready))
+        #expect(try !settled(source("1080p")))
+        #expect(try settled(source("1080p"), last: "a"))
+        #expect(try settled(source("1080p"), state: .failed))
+        #expect(try !settled(source("4K", "👤 900", kind: .torrent)))
+        #expect(try !settled(source("4K CAM")))
+        #expect(try !settled(source("4K AV1"), on: plain))
+        #expect(try !settled(source("4K AV1"), last: "a", on: plain))
+        #expect(try !settled(source("[RD download] 4K")))
+    }
+
+    @Test func whoStillHasToAnswer() {
+        var all = sources([], state: .empty)
+        #expect(SourceChooser.hasAnswered(all))
+        let more: [(String, LoadState)] = [("A", .waiting), ("B", .loading), ("B", .loading), ("C", .failed), ("D", .ready)]
+        for (at, (addon, state)) in more.enumerated() { all.groups.append(Sources.Group(id: "\(at)", addon: addon, state: state, items: [])) }
+        #expect(!SourceChooser.hasAnswered(all))
+        #expect(SourceChooser.stillAsking(all) == ["A", "B"])
+        #expect(SourceChooser.hasAnswered(Sources(video: "v", groups: [])))
+    }
+
+    @Test func quickWithManySources() {
+        let sample = SourceFactsTests.samples[0]
+        let many = sources((0..<500).map { source(sample.name, sample.description, file: "Kestrel.Station.S01E02.2160p.DV.HEVC.mkv", id: "\($0)") })
+        var count = 0
+        let time = ContinuousClock().measure { count = SourceChooser.ranked(many, on: best, taste: taste).count }
+        #expect(count == 500)
+        #expect(time < .seconds(2), "It took \(time)")
+    }
+}
+
+struct NextUpTests {
+    private func episode(_ season: Int?, _ number: Int?, watched: Bool = false, upcoming: Bool = false) -> Episode {
+        Episode(id: "\(season ?? -1):\(number ?? -1)", title: "Night Shift", season: season, episode: number, watched: watched, upcoming: upcoming)
+    }
+
+    private func next(_ videos: [Episode], last: String? = nil, progress: Double = 0) -> NextUp? {
+        NextUp.of(Title.Details(name: "Kestrel Station", shape: .poster, genres: [], cast: [], directors: [], inLibrary: false, watched: false,
+                                lastVideo: last, progress: progress, videos: videos))
+    }
+
+    @Test func filmsNeedNone() {
+        #expect(next([]) == nil)
+        #expect(next([], last: "tt1", progress: 0.4) == nil)
+        let film = next([episode(nil, nil)], last: "-1:-1", progress: 0.4)
+        #expect(film?.id == "-1:-1" && film?.label == nil && film?.short == nil && film?.isContinued == true)
+    }
+
+    @Test func words() {
+        let first = next([episode(1, 2)])
+        #expect(first?.label == "S1 E2, Night Shift" && first?.short == "S1 E2" && first?.isContinued == false)
+    }
+
+    @Test func continuesTheUnfinishedOne() {
+        let all = [episode(1, 1, watched: true), episode(1, 2), episode(1, 3)]
+        let found = next(all, last: "1:2", progress: 0.5)
+        #expect(found?.id == "1:2" && found?.isContinued == true)
+        #expect(next(all, last: "1:2", progress: 0.95)?.id == "1:3")
+        // The core moved on to it, but it wasn't started.
+        #expect(next(all, last: "1:2")?.id == "1:2" && next(all, last: "1:2")?.isContinued == false)
+    }
+
+    @Test func thenTheFirstUnwatchedAfterIt() {
+        let all = [episode(0, 1), episode(2, 1), episode(1, 3), episode(1, 2, watched: true), episode(1, 1)]
+        #expect(next(all, last: "1:2")?.id == "1:3")
+        let again = next(all, last: "1:2", progress: 0.8)
+        #expect(again?.id == "1:2" && again?.isContinued == true)
+        #expect(next(all)?.id == "1:1")
+        #expect(next([episode(1, 1), episode(1, 2, watched: true), episode(1, 3, watched: true)], last: "1:3")?.id == "1:1")
+    }
+
+    @Test func specialsNeverComeByThemselves() {
+        let all = [episode(0, 1), episode(0, 2), episode(1, 1)]
+        #expect(next(all)?.id == "1:1")
+        #expect(next(all, last: "0:1", progress: 0.4)?.id == "0:1")
+        #expect(next(all, last: "0:1", progress: 1)?.id == "1:1")
+        #expect(next(Array(all[..<2]))?.id == "0:1")
+    }
+
+    @Test func notWhatIsStillToCome() {
+        let all = [episode(1, 1, watched: true), episode(1, 2, watched: true), episode(1, 3, upcoming: true)]
+        #expect(next(all, last: "1:2", progress: 1)?.id == "1:1")
+        #expect(next(all, last: "1:3")?.id == "1:1")
+        #expect(next([all[2]])?.id == "1:3")
+    }
+
+    @Test func aFinishedLastEpisodeStartsOver() {
+        #expect(next([episode(1, 1, watched: true), episode(1, 2)], last: "1:2", progress: 0.97)?.id == "1:1")
+    }
+
+    @Test func whatFollows() {
+        func after(_ id: String, _ videos: [Episode]) -> String? {
+            Title.Details(name: "", shape: .poster, genres: [], cast: [], directors: [], inLibrary: false, watched: false, progress: 0, videos: videos)
+                .episode(after: id)?.id
+        }
+        let all = [episode(0, 1), episode(2, 1), episode(1, 2, watched: true), episode(1, 1), episode(2, 2, upcoming: true)]
+        #expect(after("1:1", all) == "1:2")         // also one that was seen before
+        #expect(after("1:2", all) == "2:1")
+        #expect(after("2:1", all) == nil)
+        #expect(after("0:1", all) == nil)
+        #expect(after("x", all) == nil)
+        #expect(after("x", ["x", "y"].map { Episode(id: $0, title: $0, watched: false, upcoming: false) }) == nil)
+    }
+
+    @Test func aSeasonCanGoOnInAnotherSeries() {
+        func details(_ videos: [Episode]) -> Title.Details {
+            Title.Details(name: "", shape: .poster, genres: [], cast: [], directors: [], inLibrary: false, watched: false, progress: 0, videos: videos)
+        }
+        let all = details([episode(1, 1), episode(1, 2), episode(0, 1)])
+        #expect(all.isLast("1:2") && !all.isLast("1:1") && !all.isLast("0:1"))
+        #expect(!details([episode(1, 1), episode(1, 2, upcoming: true)]).isLast("1:1"), "it goes on here")
+        var first = episode(1, 1)
+        #expect(details([first]).opening == nil, "it may only be announced")
+        first.released = Date(timeIntervalSinceNow: 3600)
+        #expect(details([first]).opening == nil)
+        first.released = Date(timeIntervalSinceNow: -3600)
+        #expect(details([episode(1, 2), episode(0, 1), first]).opening?.id == "1:1")
+    }
+
+    @Test func spoilersAreCovered() {
+        var one = episode(1, 2)
+        one.overview = "Who did it"
+        #expect(one.covered(true).title == "" && one.covered(true).overview == nil)
+        #expect(TitleWords.name(of: one.covered(true)) == "Episode 2" && one.covered(true).label == "S1 E2")
+        #expect(one.covered(false) == one)
+        #expect(episode(1, 2, watched: true).covered(true).title == "Night Shift")
+    }
+
+    @Test func withoutNumbersTheirOwnOrder() {
+        var all = ["x", "y", "z"].map { Episode(id: $0, title: $0, watched: false, upcoming: false) }
+        all[0].watched = true
+        #expect(next(all)?.id == "y")
+        #expect(next(all)?.label == "y")
+    }
+}

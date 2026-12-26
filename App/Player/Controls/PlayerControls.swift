@@ -1,0 +1,76 @@
+import SwiftUI
+
+/// Everything over the film while the controls show.
+struct PlayerControls<Routes: View, AtEnd: View>: View {
+    let model: PlayerModel
+    let companion: Companion
+    let about: FilmAbout
+    let layout: PlayerLayout
+    /// `nil` where the app can't change them.
+    let levels: Levels?
+    /// Those in the row, in order.
+    let buttons: [PlayerButton]
+    @Binding var panel: PlayerPanel?
+    @Binding var dragging: Bool
+    /// When the viewer last did something.
+    let touched: Date
+    let touch: () -> Void
+    let onClose: () -> Void
+    /// For the buttons that open no panel.
+    let act: (PlayerButton) -> Void
+    /// In the top bar: buttons that the system draws, such as the one for AirPlay.
+    @ViewBuilder let routes: Routes
+    /// At the end of the dock, such as the Mac's volume.
+    @ViewBuilder let atEnd: AtEnd
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        ZStack {
+            theme.scrim.gradient().allowsHitTesting(false).accessibilityHidden(true)
+            if !dragging {
+                if let levels, !layout.isCompact {
+                    BrightnessSlider(levels: levels, layout: layout, touch: touch).position(x: layout.side + (layout.isBig ? 14 : 6), y: layout.middle)
+                }
+                MiddleButtons(model: model, layout: layout, touch: touch).position(x: layout.size.width / 2, y: layout.middle)
+                    // A part that repeats is played while its bar is open, so there these come before the tap that closes it.
+                    .zIndex(panel == .moment ? 1 : 0)
+            }
+            FilmStrip(previews: companion.previews, chapters: model.chapters, layout: layout)
+            // Below the bars, so that one tap on their buttons goes from one panel to the next.
+            if let panel { BesidePanel(panel: panel) { self.panel = nil; touch() }.transition(.opacity) }
+            Group {
+                TopBar(model: model, sleep: companion.sleep, about: about, layout: layout, touched: touched, touch: touch, act: act,
+                       onMore: { panel = panel == .more ? nil : .more; touch() }, onClose: onClose) { routes }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                Dock(model: model, previews: companion.previews, skipper: companion.skipper, sleep: companion.sleep, layout: layout, buttons: buttons,
+                     panel: $panel, dragging: $dragging, touch: touch, act: act) { atEnd }
+                    .opacity(isDockCovered ? 0 : 1)
+                    .accessibilityHidden(isDockCovered)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .opacity(isBehindPanel ? 0.45 : 1)
+        }
+        .animation(Motion.quick(reduced: reducesMotion), value: panel)
+        // Larger letters would cover the film. A long press shows a button's name in large ones, and the panels grow freely.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    /// On an iPhone a panel covers most of the bars. On an iPad it is a card between them.
+    private var isBehindPanel: Bool { panel.map { !$0.showsFilm } == true && layout.panel != .card }
+    /// An iPhone has no room above the dock for the high bars, and its ends would stick out beside or below them.
+    private var isDockCovered: Bool { layout.panel != .card && (panel == .moment || panel == .colours) }
+}
+
+/// Everything that isn't in a panel or a bar. A tap closes the panel.
+private struct BesidePanel: View {
+    let panel: PlayerPanel
+    let close: () -> Void
+
+    var body: some View {
+        Button(action: close) { Color.black.opacity(panel.showsFilm ? 0 : 0.55).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .ignoresSafeArea()
+            .accessibilityLabel("Close")
+    }
+}
