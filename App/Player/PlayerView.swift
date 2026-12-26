@@ -1,0 +1,519 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct PlayerView: View {
+    let about: FilmAbout?
+    /// Where the film came from. `nil` for a link, which has no other sources and no next episode.
+    private let showing: Showing?
+    private let connect: (PlayerModel, Companion) -> Void
+
+    @State private var model: PlayerModel
+    @State private var companion: Companion
+    @State private var fingers: Fingers
+    @State private var showsControls = true
+    @State private var panel: PlayerPanel?
+    @State private var importsSubtitles = false
+    @State private var importFailed = false
+    @State private var asksForLink = false
+    /// A picture of the film, to keep or send.
+    @State private var picture: FilmPicture?
+    /// Into a field in a panel.
+    @State private var isWriting = false
+    @AppStorage(PlayerButtons.key) private var keptButtons = ""
+    @State private var subtitleLink = ""
+    /// The list of the film's other sources.
+    @State private var choosesSource = false
+    @State private var dragging = false
+    /// Where the film was when that began.
+    @State private var draggedFrom: TimeInterval?
+    /// iOS shows its list of televisions.
+    @State private var picksRoute = false
+    /// There has been a picture, so the opening screen doesn't come back.
+    @State private var hasShown = false
+    /// It was opened ahead, so there is a picture in a moment, and an opening screen would only flash.
+    @State private var isReady: Bool
+    @State private var touched = Date()
+    /// It has been paused for a while with nobody there, so it says what it is.
+    @State private var isResting = false
+    @AppStorage("ShowsPlaybackInfo") private var showsStatistics = false
+    #if os(macOS)
+    @FocusState private var focused: Bool
+    #else
+    @State private var pointer: CGPoint?
+    #endif
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.theme) private var theme
+    #if os(macOS)
+    @Environment(\.closeCover) private var dismiss
+    #else
+    @Environment(\.dismiss) private var dismiss
+    #endif
+
+    init(_ play: Showing.Play, of showing: Showing) {
+        about = showing.about
+        self.showing = showing.hasMore ? showing : nil
+        // SwiftUI makes this view again and again, and only keeps the player of the first one.
+        let model = play.model ?? .usual(play.item, wishes: showing.wishes)
+        _model = State(initialValue: model)
+        _isReady = State(initialValue: play.model != nil)
+        _companion = State(initialValue: Companion(model: model, number: play.number, showing: showing.hasMore ? showing : nil,
+                                                           sleep: showing.sleep))
+        #if os(macOS)
+        let levels: Levels? = nil
+        #else
+        let levels: Levels? = DeviceLevels()
+        #endif
+        _fingers = State(initialValue: Fingers(model: model, levels: levels, isLocked: showing.isLocked))
+        connect = { model, companion in
+            model.onVideo = { [weak companion] in
+                companion?.plays($0)
+                play.onVideo($0)
+            }
+            model.onProgress = play.onProgress
+            model.onRenew = play.onRenew
+            model.onSkip = { [weak companion] in companion?.help.skipped($0) }
+            model.mayRepeat = { [weak companion] in companion?.sleep.choice != .atEnd }
+            // The core hears about the end before the next episode starts.
+            model.onReport = { [weak companion] in
+                if companion?.isAboutFilm($0) != false { play.onReport?($0) }
+                companion?.hears($0)
+            }
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            // The next episode's player only opens it once it has a size. Nobody sees it below the black.
+            if let coming = showing?.coming?.model?.picture { PlayerSurface(picture: coming).ignoresSafeArea().accessibilityHidden(true) }
+            Color.black.ignoresSafeArea()
+            TurnedPicture(picture: isElsewhere ? nil : model.picture, turns: model.turns)
+            touchArea.ignoresSafeArea().accessibilityHidden(true)
+            if case .failed(let reason) = model.phase {
+                FilmFailure(model: model, about: film, reason: reason, hasShown: hasShown, onOtherSource: otherSource) { dismiss() }
+            } else {
+                if hasShown {
+                    PlayerSpace { layout in over(layout) }
+                } else if !isReady {
+                    FilmOpening(model: model, about: film, onOtherSource: otherSource) { dismiss() }.transition(.opacity)
+                }
+                // One can come while the film still opens. It would lie on the place that a finger moves to, and on a panel.
+                if let notice = model.notice, !isDragging, panel == nil {
+                    PlayerSpace { FilmNote(text: notice, layout: $0) }.allowsHitTesting(false).transition(.opacity)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)        // for the clock, which lies over the film
+        .statusBarHidden(!seesControls)
+        .persistentSystemOverlays(seesControls ? .automatic : .hidden)
+        #if os(macOS)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($focused)
+        .onKeyPress(phases: [.down, .repeat], action: pressed)
+        #else
+        .accessibilityAction(.magicTap) { press(.play) }
+        .defersSystemGestures(on: fingers.isLocked ? .all : [])
+        .onContinuousHover(perform: follow)
+        #endif
+        .onAppear {
+            #if os(macOS)
+            focused = true
+            PlayingNow.shared.opens(model)
+            PlayingNow.shared.press = press
+            #endif
+            connect(model, companion)
+            companion.sleep.model = model
+            model.start()
+        }
+        .onDisappear {
+            companion.close()
+            model.close()
+        }
+        .task {
+            guard isReady else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { isReady = false }
+        }
+        .task(id: touched) {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, canHide else { return }
+            show(controls: false)
+        }
+        .onChange(of: canHide) { touched = Date() }
+        .task(id: Rest(isPossible: mayRest, touched: touched)) {
+            // The film plays on at once, so nothing fades away over it.
+            isResting = false
+            guard mayRest else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { withAnimation(Motion.quick(reduced: reducesMotion)) { isResting = true } }
+        }
+        .onChange(of: dragging || fingers.isMoving || panel != nil || hasSheet, initial: true) { companion.isBusy = $1 }
+        .onChange(of: dragging) {
+            if let draggedFrom, !dragging { fingers.moved(from: draggedFrom) }
+            draggedFrom = dragging ? model.time : nil
+        }
+        .onChange(of: fingers.isLocked) { showing?.isLocked = fingers.isLocked }
+        // It has buttons that someone has to be able to press.
+        .onChange(of: companion.isAsking) { if companion.isAsking { fingers.unlock() } }
+        .onChange(of: model.showing) {
+            guard model.showing, !hasShown else { return }
+            withAnimation(Motion.quick(reduced: reducesMotion)) { hasShown = true }
+            touched = Date()
+            #if DEBUG
+            // To look at one without touching anything: `-panel picture`.
+            if let panel = UserDefaults.standard.string(forKey: "panel").flatMap(PlayerPanel.init) { self.panel = panel }
+            // And to see what comes up in a pause: `-pause YES`.
+            if UserDefaults.standard.bool(forKey: "pause"), !model.paused { model.togglePlay() }
+            #endif
+        }
+        .onChange(of: showing?.found.subtitles ?? [], initial: true) { model.offer($1) }
+        .onChange(of: Around(film: film, hasNext: showing?.next != nil), initial: true) { model.lockScreen = lockScreen }
+        .onChange(of: model.trouble) { if model.trouble != nil, PlaybackSettings.changesSource, !companion.isBusy { leaveSource() } }
+        .offers($picture)
+        .onChange(of: model.subtitles.count) { companion.help.look() }
+        .onSoundOff(of: model) { companion.help.soundIs(off: $0) }
+        .onChange(of: model.phase) {
+            if case .failed = model.phase { fingers.unlock() }
+            if model.phase == .ended, showing?.next == nil { fingers.unlock() }
+            // The question whether anyone is still there has the screen for itself.
+            if model.phase == .ended, !companion.isAsking { show(controls: true) }
+            if case .failed = model.phase { panel = nil }
+        }
+        .fileImporter(isPresented: $importsSubtitles, allowedContentTypes: Self.subtitleTypes) { result in
+            do { try model.addSubtitles(from: result.get()) } catch { importFailed = true }
+        }
+        .sheet(isPresented: $model.choosesVideo, onDismiss: {
+            // Without a video there is nothing to play.
+            if model.item.magnet?.file == nil { dismiss() }
+        }) { VideoPicker(model: model).themed().preferredColorScheme(theme.isLight ? .light : .dark) }
+        .modifier(OtherSources(showing: showing, isPresented: $choosesSource))
+        .alert("Subtitles from a link", isPresented: $asksForLink) {
+            TextField("https://", text: $subtitleLink).autocorrectionDisabled()
+                #if os(iOS)
+                .keyboardType(.URL).textInputAutocapitalization(.never)
+                #endif
+            Button("Add") { if !model.addSubtitles(at: subtitleLink) { importFailed = true }; subtitleLink = "" }
+            Button("Cancel", role: .cancel) { subtitleLink = "" }
+        }
+        .alert("That subtitle file couldn’t be opened.", isPresented: $importFailed) { Button("OK", role: .cancel) {} }
+        #if os(macOS)
+        .modifier(MacPlayer(model: model, showsControls: $showsControls, focused: $focused, touch: touch) { dismiss() })
+        #endif
+    }
+
+    private static let subtitleTypes = ["srt", "ass", "ssa", "vtt", "sub", "sup"].compactMap { UTType(filenameExtension: $0) } + [.plainText]
+
+    private var film: FilmAbout {
+        guard let about else { return FilmAbout(title: model.item.title) }
+        // A torrent's title changes with the video that is chosen in it.
+        guard model.item.magnet != nil, !model.item.keepsTitle else { return about }
+        return FilmAbout(title: model.item.title, art: about.art, poster: about.poster, source: about.source)
+    }
+
+    private var otherSource: (() -> Void)? { showing.map { showing in { showing.playAnother() } } }
+
+    /// For a stream that stalls, or one that is too large for the connection.
+    private func leaveSource() { showing?.playAnother(isSmaller: model.trouble == .slow) }
+
+    /// What the lock screen's words and buttons follow from.
+    private struct Around: Equatable {
+        var film: FilmAbout
+        var hasNext: Bool
+    }
+
+    private var lockScreen: LockScreen {
+        LockScreen(detail: film.detail, art: film.art ?? film.poster, onNext: showing?.next == nil ? nil : { [weak companion] in companion?.playNext() })
+    }
+
+    // MARK: Over the film
+
+    private func over(_ layout: PlayerLayout) -> some View {
+        ZStack {
+            if model.onTelevision { TelevisionNote(name: model.airPlayName, layout: layout) }
+            if model.buffering || !model.showing && !model.choosesVideo {
+                FilmWaiting(model: model, layout: layout, showsControls: seesControls)
+            }
+            WhileTag(companion: companion, fingers: fingers, layout: layout, showsControls: seesControls)
+            TouchNotes(fingers: fingers, model: model, layout: layout, showsControls: seesControls)
+            LoopKeeper(fingers: fingers, model: model)
+            if panel == nil { SplitLine(model: model, layout: layout, touch: touch) }
+            if seesControls, panel != .moveSubtitles { controls(layout).transition(.opacity) }
+            if isResting {
+                RestingFilm(about: film, details: showing?.details, video: showing?.title?.video, layout: layout).transition(.opacity)
+            } else if !isDragging, panel == nil {
+                if companion.upNext.card == nil, !fingers.isLocked {
+                    SkipButton(companion: companion, layout: layout, showsControls: seesControls)
+                    // Both stand in the same corner.
+                    if let trouble = model.trouble, showing != nil, model.phase == .ready {
+                        TroubleButton(trouble: trouble, layout: layout, showsControls: seesControls, action: leaveSource)
+                    } else {
+                        ReturnButton(fingers: fingers, layout: layout, showsControls: seesControls, touch: touch)
+                    }
+                }
+                UpNextCard(companion: companion, layout: layout, showsControls: seesControls) { dismiss() }.allowsHitTesting(!fingers.isLocked)
+            }
+            if fingers.isLocked { LockedScreen(fingers: fingers, layout: layout) }
+            if showsStatistics { StatisticsCard(model: model, layout: layout) }
+            PlayerPanels(model: model, companion: companion, layout: layout, open: $panel, showsStatistics: $showsStatistics,
+                         dragging: Binding(get: { isDragging }, set: { dragging = $0 }),
+                         onAddFile: { importsSubtitles = true }, onAddLink: { asksForLink = true }, buttons: row(layout), possible: possible, act: act,
+                         download: panel == .more ? download : nil, onPicture: { picture = FilmPicture(url: $0) }, fingers: fingers, isWriting: $isWriting,
+                         sourceCount: showing?.sourceCount, touch: touch)
+        }
+        .environment(\.feelsPress, true)
+        .onChange(of: covered(layout), initial: true) { model.setCovered($1) }
+        .onChange(of: panel == .tracks && !layout.tracksLeaveSubtitles) { model.coverSubtitles($1) }
+    }
+
+    /// What lies over the lower edge of the film, in hundredths of its height.
+    private func covered(_ layout: PlayerLayout) -> Int {
+        let card: PlayerLayout.Card? = switch companion.upNext.card {
+        case _ where isDragging || panel != nil || companion.showing?.next == nil: nil
+        case nil: nil
+        case .next where seesControls && layout.panel == .wide: .pill
+        default: .box
+        }
+        return layout.covered(byDock: seesControls && panel != .moveSubtitles, bar: panel == .timing, tracks: panel == .tracks, card: card)
+    }
+
+    private func controls(_ layout: PlayerLayout) -> some View {
+        PlayerControls(model: model, companion: companion, about: film, layout: layout, levels: fingers.levels, buttons: row(layout), panel: $panel,
+                       dragging: Binding(get: { isDragging }, set: { dragging = $0 }), touched: touched,
+                       touch: touch, onClose: { dismiss() }, act: act) {
+            #if os(macOS)
+            FullScreenButton()
+            #else
+            AirPlayButton(isOpen: $picksRoute).frame(width: 46, height: 46).accessibilityLabel("AirPlay")
+            #endif
+        } atEnd: {
+            #if os(macOS)
+            VolumeControl(model: model, touch: touch)
+            #endif
+        }
+    }
+
+    // MARK: Buttons
+
+    /// What this film has any use for.
+    private var possible: Set<PlayerButton> {
+        var all: Set<PlayerButton> = [.speed, .tracks, .picture, .moment, .sleep, .turn]
+        if model.chapters.count > 1 { all.insert(.chapters) }
+        if showing != nil { all.insert(.sources) }
+        if hasEpisodes { all.insert(.episodes) }
+        if showing?.next != nil { all.insert(.next) }
+        if model.smallWindow != .unavailable { all.insert(.window) }
+        #if os(iOS)
+        all.formUnion([.lock, .fill, .airplay])
+        #endif
+        return all
+    }
+
+    private func row(_ layout: PlayerLayout) -> [PlayerButton] { PlayerButtons(keptButtons).row(of: possible, most: layout.mostButtons) }
+
+    private func act(_ button: PlayerButton) {
+        switch button {
+        case .next: companion.playNext()
+        case .sources: (panel, choosesSource) = (nil, true)
+        case .fill: fingers.setFills(!model.choices.fills)
+        case .turn: model.turnPicture()
+        case .window:
+            panel = nil
+            model.toggleSmallWindow()
+        case .lock:
+            panel = nil
+            onLock?()
+        default: break
+        }
+        touch()
+    }
+
+    /// Keeps what plays on the device. `nil` for a link, and for what is on the device already.
+    private var download: (name: String, act: () -> Void)? {
+        guard let showing, showing.download != nil || showing.canDownload else { return nil }
+        if let download = showing.download { return (DownloadWords.state(download), { fingers.say(DownloadWords.state(download)) }) }
+        return ("Download it", {
+            panel = nil
+            fingers.say("Starting the download")
+            Task { fingers.say(await showing.startDownload() ?? "It downloads while you watch") }
+        })
+    }
+
+    private var canHide: Bool {
+        model.phase == .ready && !model.paused && !isDragging && panel == nil && !picksRoute && !hasSheet && !Device.readsScreenAloud
+            && !Device.menuIsOpen
+    }
+
+    private struct Rest: Equatable {
+        var isPossible: Bool
+        var touched: Date
+    }
+
+    private var mayRest: Bool {
+        model.phase == .ready && model.paused && hasShown && !isDragging && panel == nil && !hasSheet && !picksRoute && !fingers.isLocked
+            && !model.onTelevision && !isElsewhere && !companion.isAsking && !Device.readsScreenAloud && !Device.menuIsOpen
+    }
+
+    private var seesControls: Bool { showsControls && !fingers.isLocked && !isResting }
+    /// With the timeline or on the picture.
+    private var isDragging: Bool { dragging || fingers.isMoving }
+
+    /// Our own small window has the picture. Apple's leaves it here.
+    private var isElsewhere: Bool { SmallWindow.isOurs && model.smallWindow == .open }
+
+    private var hasSheet: Bool { importsSubtitles || asksForLink || choosesSource || model.choosesVideo || picture != nil }
+    private var hasEpisodes: Bool { showing?.details.map { $0.videos.count > 1 && $0.videos.contains { $0.number != nil } } ?? false }
+
+    /// The viewer did something. What happens by itself only sets `touched`.
+    private func touch() {
+        touched = Date()
+        companion.touched()
+    }
+
+    private func show(controls: Bool) { withAnimation(Motion.quick(reduced: reducesMotion)) { showsControls = controls } }
+
+    private func escape() {
+        if panel != nil {
+            panel = nil
+            return
+        }
+        #if os(macOS)
+        if MainWindow.shared.fillsScreen { return MainWindow.shared.toggleFullScreen() }
+        #endif
+        dismiss()
+    }
+
+    // MARK: Keys
+
+    private func press(_ key: FilmKey) {
+        if fingers.isLocked { return key == .close ? fingers.unlock() : fingers.offerUnlock() }
+        if case .failed = model.phase, key != .play, key != .close { return }
+        // The film stands still for that.
+        if panel == .moveSubtitles, key != .close { return }
+        switch key {
+        case .play where companion.isAsking: companion.playNext()
+        case .take: if companion.upNext.card != nil { companion.playNext() } else if companion.skipper.offer != nil { companion.skip() }
+        case .skip where companion.skipper.offer != nil: companion.skip()
+        case .next: if showing?.next != nil { companion.playNext() } else { fingers.say("No next episode") }
+        case .episodes: if hasEpisodes { panel = panel == .episodes ? nil : .episodes }
+        case .statistics: showsStatistics.toggle()
+        case .close: escape()
+        default: fingers.press(key)
+        }
+        touch()
+    }
+
+    // MARK: On the picture
+
+    #if os(macOS)
+    private var touchArea: some View {
+        ClickArea(onClick: { model.togglePlay(); touch() }, onDoubleClick: MainWindow.shared.toggleFullScreen)
+            .gesture(MagnifyGesture().onEnded { fingers.setFills($0.magnification > 1) })
+    }
+
+    private var onLock: (() -> Void)? { nil }
+
+    /// What the Playback menu has is the menu's.
+    private func pressed(_ press: KeyPress) -> KeyPress.Result {
+        guard !isWriting, press.modifiers.isDisjoint(with: [.command, .control, .option]), let key = FilmKey.of(press.key) else { return .ignored }
+        if press.phase == .down || key.repeats { self.press(key) }
+        return .handled
+    }
+    #else
+    private var touchArea: some View {
+        FilmTouches(fingers: fingers, takesKeys: !hasSheet && !importFailed && !isWriting) { touched in
+            switch touched {
+            case .somewhere: return companion.touched()
+            case .once: if !fingers.isLocked { show(controls: isResting || !showsControls) }
+            case .play: if companion.isAsking { companion.playNext() } else { fingers.togglePlay() }
+            case .more: if hasShown { panel = .more }
+            case .key(let key): return press(key)
+            }
+            touch()
+        }
+    }
+
+    private var onLock: (() -> Void)? {
+        {
+            show(controls: false)
+            fingers.lock()
+        }
+    }
+
+    /// An iPad's pointer brings the controls up, unless it only trembles.
+    private func follow(_ phase: HoverPhase) {
+        guard case .active(let place) = phase else { return pointer = nil }
+        guard let last = pointer else { return pointer = place }
+        guard hypot(place.x - last.x, place.y - last.y) >= 12 else { return }
+        pointer = place
+        guard !fingers.isLocked, !fingers.isMoving else { return }
+        if !showsControls { show(controls: true) }
+        if Date().timeIntervalSince(touched) > 0.5 { touch() }
+    }
+    #endif
+}
+
+/// The film, turned by quarters. Its subtitles turn along, for someone who watches lying down.
+private struct TurnedPicture: View {
+    let picture: PlatformView?
+    let turns: Int
+
+    var body: some View {
+        GeometryReader { area in
+            let isAcross = turns % 2 == 1, size = area.size
+            PlayerSurface(picture: picture)
+                .frame(width: isAcross ? size.height : size.width, height: isAcross ? size.width : size.height)
+                .rotationEffect(.degrees(Double(turns) * -90))
+                .position(x: size.width / 2, y: size.height / 2)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// What is different from usual for a while. By itself, so that a finger's every move doesn't draw the whole player again.
+private struct WhileTag: View {
+    let companion: Companion
+    let fingers: Fingers
+    let layout: PlayerLayout
+    let showsControls: Bool
+
+    var body: some View {
+        // A finger or a key says something at the same place.
+        if fingers.shown != nil { EmptyView() } else if companion.sleep.isFading {
+            FilmTag(text: "Good night. \(Device.taps) for 10 more minutes.", layout: layout, showsControls: showsControls).transition(.opacity)
+        } else if companion.help.isShort {
+            FilmTag(text: "Subtitles for \(companion.help.seconds) seconds", layout: layout, showsControls: showsControls).transition(.opacity)
+        }
+    }
+}
+
+/// Every other source of the film, over the player.
+private struct OtherSources: ViewModifier {
+    let showing: Showing?
+    @Binding var isPresented: Bool
+    @Environment(Core.self) private var core
+    @Environment(Stage.self) private var stage
+    @Environment(Look.self) private var look
+    @Environment(\.measures) private var measures
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            if let showing, let title = showing.title {
+                SourceSheet(title: title, video: title.video, about: showing.about)
+                    .environment(core).environment(stage).environment(look).environment(\.measures, measures)
+                    .preferredColorScheme(theme.isLight ? .light : .dark)
+            }
+        }
+    }
+}
+
+extension PlayerModel {
+    /// As the viewer has set it up.
+    @MainActor static func usual(_ item: PlayerItem, wishes: TrackWishes) -> PlayerModel {
+        let model = PlayerModel(item: item, pick: .saved, reader: { AppleFilmReader() }, wishes: wishes)
+        #if os(macOS)
+        model.setVolume(Volume.saved)
+        #endif
+        return model
+    }
+}
