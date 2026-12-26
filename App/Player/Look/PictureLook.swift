@@ -1,0 +1,240 @@
+import Foundation
+
+/// What is done to a film's picture. All but the first and the last are filled in by what the film, the screen and the device
+/// are.
+enum PicturePreset: String, Codable, CaseIterable {
+    /// The film as it was made, only sized for the screen.
+    case plain
+    /// By what kind of film it is.
+    case automatic
+    case cinema, film, filmRepair, anime, animeRepair, drawn, old, saver
+    /// The shaders that the viewer picked.
+    case own
+
+    var name: String {
+        switch self {
+        case .plain: "As it was made"
+        case .automatic: "Automatic"
+        case .cinema: "Cinema"
+        case .film: "Films"
+        case .filmRepair: "Films, poor quality"
+        case .anime: "Anime"
+        case .animeRepair: "Anime, poor quality"
+        case .drawn: "Animation"
+        case .old: "Old films"
+        case .saver: "Battery saver"
+        case .own: "My shaders"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .plain: "Only sized for the screen"
+        case .automatic: "Fits the film, the screen and the battery"
+        case .cinema: "Sharp sizing, nothing cleaned or smoothed"
+        case .film: "The most detail for films and series"
+        case .filmRepair: "Cleans off what heavy compression left"
+        case .anime: "Sharp lines, as they were drawn"
+        case .animeRepair: "Restores soft, old or compressed releases"
+        case .drawn: "Clean edges and smooth colours"
+        case .old: "For DVDs and old broadcasts"
+        case .saver: "The least work, only for small films"
+        case .own: "The ones you pick, in your order"
+        }
+    }
+
+    /// Someone who says what a film is gets more done to it.
+    var saysWhatItIs: Bool { ![.plain, .automatic, .cinema, .saver].contains(self) }
+}
+
+/// From -50 to 50 each, with 0 for the film's own.
+struct PictureColours: Codable, Equatable {
+    var brightness = 0
+    var contrast = 0
+    var saturation = 0
+    var gamma = 0
+    var hue = 0
+
+    static let range = -50...50
+
+    static let sliders: [(name: String, path: WritableKeyPath<PictureColours, Int>)] = [
+        ("Brightness", \.brightness), ("Contrast", \.contrast), ("Colour", \.saturation), ("Shadows", \.gamma), ("Tint", \.hue),
+    ]
+
+    var arePlain: Bool { self == PictureColours() }
+
+    /// For what draws over Apple's player.
+    var engine: SMPVColours {
+        SMPVColours(brightness: Float(brightness) / 100, contrast: Float(contrast) / 100, saturation: Float(saturation) / 100,
+                    gamma: Float(gamma) / 100, hue: Float(hue) / 100)
+    }
+}
+
+/// How wide the picture is for its height. The names are mpv's.
+enum PictureShape: String, Codable, CaseIterable {
+    case own = "auto", wide = "16:9", widest = "21:9", tall = "16:10", classic = "4:3"
+
+    var name: String { self == .own ? "The film’s own" : rawValue }
+
+    var ratio: Double? {
+        switch self {
+        case .own: nil
+        case .wide: 16.0 / 9
+        case .widest: 21.0 / 9
+        case .tall: 1.6
+        case .classic: 4.0 / 3
+        }
+    }
+}
+
+/// An ordinary film in HDR, while it plays.
+enum HDRLift: String, Codable, CaseIterable {
+    case off, natural, strong
+    /// Like the HDR releases that people rate best.
+    case release
+
+    var name: String {
+        switch self {
+        case .off: "Off"
+        case .natural: "Natural"
+        case .strong: "Strong"
+        case .release: "Like HDR releases"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .off: "Lights get no brighter than white."
+        case .natural: "Lights get up to twice as bright as white. All else stays as it was made."
+        case .strong: "Lights get up to three times as bright as white. All else stays as it was made."
+        case .release: "Deep blacks, strong colours, and lights that shine in dark scenes, as in the HDR releases that people rate best."
+        }
+    }
+
+    /// How many times as bright as white. What was filmed has bright spots everywhere, so those go less far.
+    func peak(isDrawn: Bool) -> Double {
+        switch self {
+        case .off: 1
+        case .natural: isDrawn ? 2 : 1.7
+        case .strong: isDrawn ? 3.2 : 2.6
+        case .release: isDrawn ? 6 : 5
+        }
+    }
+}
+
+/// How one film or series is shown.
+struct PictureLook: Codable, Equatable {
+    /// `nil` for what Settings says.
+    var preset: PicturePreset?
+    var colours = PictureColours()
+    var shape = PictureShape.own
+    var reducesNoise = false
+    /// The shaders for `.own`, or `nil` for those in Settings.
+    var shaders: [String]?
+    /// `nil` for what Settings says.
+    var lift: HDRLift?
+
+    var isPlain: Bool { self == PictureLook() }
+
+    /// The shaders that the viewer picked, if they are what counts.
+    var ownShaders: [String]? { (preset ?? PictureSettings.preset()) == .own ? shaders ?? PictureSettings.shaders : nil }
+
+    /// Whether mpv has to draw the film for it. Apple's player can do everything else.
+    var needsMPV: Bool { ownShaders.map(Shaders.needMPV) ?? false }
+
+    /// What an ordinary film gets. Low Power Mode takes away what wasn't chosen for this very film.
+    func lifted(savesPower: Bool) -> HDRLift { lift ?? (savesPower ? .off : PictureSettings.lift) }
+}
+
+/// What shaders and colours do to a film in Dolby Vision, whose picture only Apple can make.
+enum DolbyMode: String, CaseIterable {
+    /// Apple's picture stays, and only the edges change, by darkening beside them.
+    case edges
+    /// The new picture with the film's own Dolby Vision data.
+    case own
+    /// The new picture with data made afresh for it.
+    case rebuilt
+    /// The new picture in HDR.
+    case hdr
+
+    var name: String {
+        switch self {
+        case .edges: "Keep it, sharpen edges"
+        case .own: "Keep the film’s data"
+        case .rebuilt: "Make new data"
+        case .hdr: "Show it as HDR"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .edges: "Dolby Vision stays as it is. Your shaders only bring out edges."
+        case .own: "Your shaders do all they can, and the film’s own Dolby Vision data goes on top. An experiment."
+        case .rebuilt: "Your shaders do all they can, and PPlay makes new Dolby Vision data for each picture. The most work, and an experiment."
+        case .hdr: "Your shaders do all they can, and the film shows in HDR without Dolby Vision."
+        }
+    }
+}
+
+/// How HDR films are shown where mpv has them. The names are the engine's.
+enum HDRMode: String, CaseIterable {
+    case automatic = "Automatic", asIs = "Passthrough", ordinary = "SDR tone mapping"
+
+    var name: String {
+        switch self {
+        case .automatic: "Automatic"
+        case .asIs: "As HDR always"
+        case .ordinary: "As an ordinary picture"
+        }
+    }
+}
+
+/// What the Picture page of Settings keeps.
+enum PictureSettings {
+    enum Key {
+        static let preset = "PicturePreset", shaders = "OwnShaders", motion = "SmootherMotion", steps = "PictureSteps"
+        static let dolby = "DolbyShaders", easesOff = "ShadersEaseOff", secondLayer = "DolbySecondLayer", lift = "OrdinaryInHDR"
+        /// The engine reads this one.
+        static let hdr = "HDRMode30"
+    }
+
+    static func preset(in store: UserDefaults = .standard) -> PicturePreset {
+        store.string(forKey: Key.preset).flatMap(PicturePreset.init(rawValue:)) ?? .plain
+    }
+
+    /// File names, in the order they run.
+    static var shaders: [String] {
+        get { UserDefaults.standard.stringArray(forKey: Key.shaders) ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: Key.shaders) }
+    }
+
+    /// What the viewer fixed of the presets.
+    static var steps: PictureSteps {
+        get { Saved.read(UserDefaults.standard.data(forKey: Key.steps), like: PictureSteps()) ?? PictureSteps() }
+        set { UserDefaults.standard.set(newValue.areAutomatic ? nil : try? JSONEncoder().encode(newValue), forKey: Key.steps) }
+    }
+
+    static var dolby: DolbyMode { UserDefaults.standard.string(forKey: Key.dolby).flatMap(DolbyMode.init(rawValue:)) ?? .edges }
+
+    /// Lighter shaders when the device can't keep up. Off, only heat takes some away.
+    static var easesOff: Bool {
+        get { UserDefaults.standard.object(forKey: Key.easesOff) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Key.easesOff) }
+    }
+
+    /// For every ordinary film that nothing else was chosen for.
+    static var lift: HDRLift {
+        get { UserDefaults.standard.string(forKey: Key.lift).flatMap(HDRLift.init(rawValue:)) ?? .off }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: Key.lift) }
+    }
+
+    /// Whether Apple's player gets help with the second layer of Dolby Vision films from a 4K Blu-ray.
+    static var addsSecondLayer: Bool { UserDefaults.standard.object(forKey: Key.secondLayer) as? Bool ?? true }
+
+    static var smoothsMotion: Bool {
+        get { UserDefaults.standard.bool(forKey: Key.motion) }
+        set { UserDefaults.standard.set(newValue, forKey: Key.motion) }
+    }
+
+    static var hdr: HDRMode { UserDefaults.standard.string(forKey: Key.hdr).flatMap(HDRMode.init(rawValue:)) ?? .automatic }
+}
