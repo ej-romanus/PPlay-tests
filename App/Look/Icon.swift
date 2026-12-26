@@ -1,0 +1,52 @@
+import SwiftUI
+
+/// The design's icons, in Look.xcassets. They take the colour of the text around them.
+enum Icon: String, CaseIterable {
+    case airplay, back, bolt, calendar, camera, chapters, check, clock, close, cloud, code, doc, down, drop, eye, eyeoff, film, fill, gear, globe, grip, hold, home
+    case info, library, link, list, lock, moon, more, next, palette, pause, picture, pip, play, plus, puzzle, refresh, `repeat`, right, rows, saved, search
+    case skipback, skipforward, sound, speed, stats, subs, sun, turn, tv, up, updown, user
+}
+
+struct IconView: View {
+    let icon: Icon
+    /// Grows with the text beside it.
+    @ScaledMetric private var size: Double
+
+    init(_ icon: Icon, size: Double = 24) {
+        self.icon = icon
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
+
+    var body: some View {
+        Image("icon-\(icon.rawValue)").resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
+/// PPlay's mark: a P made of a stem and a play triangle, twice.
+struct Mark: View {
+    let height: Double
+    var front: Tone
+    var back: Tone
+
+    var body: some View {
+        ZStack {
+            Image("icon-markback").resizable().foregroundStyle(back)
+            Image("icon-markfront").resizable().foregroundStyle(front)
+        }
+        .frame(width: height * 1.18, height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The mark where it stands for the app. It has no name beside it, and only VoiceOver says one.
+struct Logo: View {
+    let height: Double
+    var front: Tone
+    var back: Tone
+
+    var body: some View {
+        Mark(height: height, front: front, back: back)
+            .accessibilityElement()
+            .accessibilityLabel("PPlay")
+    }
+}
