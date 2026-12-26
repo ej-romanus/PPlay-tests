@@ -1,0 +1,988 @@
+#import "SMPVEnhancedHDR.h"
+#import <Metal/Metal.h>
+#import "SMPVMetalGraph.h"
+#import "SMPVFrameStage.h"
+#import "SMPVLift.h"
+#if __has_include(<MetalFX/MetalFX.h>)
+#import <MetalFX/MetalFX.h>
+#endif
+#import "SMPVDolbyOutput.h"
+#import <QuartzCore/QuartzCore.h>
+#include <deque>
+#include "PlaybackPolicy.h"
+
+// Linear Display P3 throughout. Limit detail to the local range, never to SDR white.
+static const char *source = R"metal(
+#include <metal_stdlib>
+using namespace metal;
+struct Vertex { float4 pos [[position]]; float2 uv; };
+vertex Vertex fullscreen(uint i [[vertex_id]]) {
+    float2 uv=float2((i<<1)&2,i&2);
+    return {float4(uv*float2(2,-2)+float2(-1,1),0,1),uv};
+}
+struct Colours { float brightness, contrast, saturation, gamma, across, up; uint on; };
+// The same sums as mpv's, on the values that the film is stored in.
+float3 adjusted(float3 c, constant Colours &by) {
+    const float y=dot(c,float3(.2126,.7152,.0722));
+    const float2 d=float2((c.b-y)/1.8556,(c.r-y)/1.5748)*by.saturation;
+    const float2 t=float2(d.x*by.across-d.y*by.up,d.x*by.up+d.y*by.across);
+    const float red=y+t.y*1.5748, blue=y+t.x*1.8556;
+    c=float3(red,(y-red*.2126-blue*.0722)/.7152,blue)*by.contrast+by.brightness;
+    return pow(max(c,0.),by.gamma);
+}
+// HDR is kept as light, with 1 for 100 nits. The sums are for how bright it looks.
+float3 looks(float3 light) {
+    const float3 p=pow(max(light,0.)/100,.1593017578125);
+    return pow((.8359375+18.8515625*p)/(1+18.6875*p),78.84375);
+}
+float3 lit(float3 look) {
+    const float3 p=pow(saturate(look),1/78.84375);
+    return pow(max(p-.8359375,0.)/(18.8515625-18.6875*p),1/.1593017578125)*100;
+}
+float3 coloured(float3 c, bool hdr, constant Colours &by) { return !by.on ? c : hdr ? lit(adjusted(looks(c),by)) : adjusted(c,by); }
+fragment half4 enhance(Vertex v [[stage_in]], texture2d<float> frame [[texture(0)]],
+                       constant uint &effect [[buffer(0)]], constant Colours &by [[buffer(1)]]) {
+    constexpr sampler s(coord::normalized,address::clamp_to_edge,filter::linear);
+    float2 dx=float2(1.0/frame.get_width(),0), dy=float2(0,1.0/frame.get_height());
+    float3 c=frame.sample(s,v.uv).rgb;
+    if (effect==3) return half4(half3(coloured(c,true,by)),1);
+    // The screen gets ten bits. A fine pattern hides the step to them.
+    if (effect==5) return half4(half3(coloured(c,false,by)+(fract(52.9829189*fract(dot(floor(v.pos.xy),float2(.06711056,.00583715))))-.5)/1023),1);
+    float3 a=frame.sample(s,v.uv-dx).rgb, b=frame.sample(s,v.uv+dx).rgb;
+    float3 d=frame.sample(s,v.uv-dy).rgb, e=frame.sample(s,v.uv+dy).rgb;
+    float3 low=min(c,min(min(a,b),min(d,e))), high=max(c,max(max(a,b),max(d,e)));
+    float3 luma=float3(.229,.692,.079);
+    float y=max(dot(c,luma),0.0);
+    float contrast=dot(high-low,luma)/(.04+y);
+    float gain=effect==2 ? -.55*(1-smoothstep(.04,.36,contrast)) :
+               (effect==1 ? .95 : .48)/(1+contrast);
+    float detail=dot(c-(a+b+d+e)*.25,luma);
+    float scale=1+clamp(gain*detail/(.01+y),-.16,.16);
+    return half4(half3(coloured(clamp(c*scale,low,high),true,by)),1);
+}
+// Apple presents the video untouched. Only a small neutral shadow on the
+// darker side of edges is composited over it. Flat pixels stay transparent.
+fragment half4 edgeMask(Vertex v [[stage_in]], texture2d<float> filtered [[texture(0)]],
+                        texture2d<float> original [[texture(1)]], constant uint &effect [[buffer(0)]]) {
+    constexpr sampler s(coord::normalized,address::clamp_to_edge,filter::linear);
+    // In source-metadata mode store the signed residual in the hidden render
+    // target. Both samples use identical coordinates before resampling.
+    bool sourceMode=effect>=8;
+    uint kind=effect%8;
+    if (kind==4) return half4(0);
+    float2 dx=float2(1.0/original.get_width(),0),dy=float2(0,1.0/original.get_height());
+    float3 weights=float3(.229,.692,.079);
+    float y=max(0.,dot(original.sample(s,v.uv).rgb,weights));
+    float3 neighbours=original.sample(s,v.uv+dx).rgb+original.sample(s,v.uv-dx).rgb+
+                      original.sample(s,v.uv+dy).rgb+original.sample(s,v.uv-dy).rgb;
+    float edge=(dot(neighbours,weights)*.25-y)/(.04+y);
+    float residual=(y-dot(filtered.sample(s,v.uv).rgb,weights))/(.04+y);
+    float alpha=kind==3 ? residual*.55*smoothstep(.002,.08,abs(edge)) :
+                (kind==2 ? -edge*.12 : edge*(kind==1 ? .36 : .20));
+    if (!isfinite(alpha)) return half4(0);
+    if (sourceMode) return half4(half(clamp(-alpha*100.,-4.,4.)),0,0,1);
+    return half4(0,0,0,half(clamp(alpha,0.,.04)));
+}
+)metal";
+
+// A frame that is ready to be drawn, and the enlarged brightness that belongs to it.
+@interface SMPVPicture : NSObject
+@property(nonatomic) CVPixelBufferRef frame;
+@property(nonatomic) CMTime time;
+@property(nonatomic,strong) SMPVLarger *larger;
+@end
+@implementation SMPVPicture
+- (void)setFrame:(CVPixelBufferRef)frame {
+    if (frame) CVPixelBufferRetain(frame);
+    if (_frame) CVPixelBufferRelease(_frame);
+    _frame=frame;
+}
+- (void)dealloc { if (_frame) CVPixelBufferRelease(_frame); }
+@end
+
+@implementation SMPVEnhancedHDR {
+    AVPlayerItem *_item;
+    AVPlayerItemVideoOutput *_output, *_raw;
+    CMTime _frameTime, _rawTime;
+    CVPixelBufferRef _rawFrame;
+    double _syncDeadline;
+    id<MTLRenderPipelineState> _mask;
+    NSUInteger _modeGeneration;
+    AVPlayerLayer *_base;
+    CAMetalLayer *_surface;
+    CADisplayLink *_link;
+    id<MTLCommandQueue> _queue;
+    id<MTLRenderPipelineState> _pipeline;
+    CVMetalTextureCacheRef _cache;
+    CVPixelBufferRef _frame;
+    void (^_failure)(void);
+    BOOL _dirty;
+    void (^_asked)(CGImageRef);          // for the picture as it is drawn
+    std::deque<double> _started;    // when each frame that is not done yet began
+    double _lead, _lastPicture, _checked, _spent;
+    int _timed;
+    NSArray<NSArray<NSString *> *> *_sizes;
+    int _size;
+    playback::Adaptive _adaptive;
+    SMPVMetalGraph *_graph;
+    CGColorSpaceRef _space;
+    id _dolby;
+    AVSampleBufferDisplayLayer *_dolbyLayer;
+    void (^_dolbyFallback)(void);
+    NSUInteger _late, _waiting;
+    id<MTLTexture> _filtered, _target;
+    NSUInteger _ticket;
+    dispatch_queue_t _compiler;
+    double _lastTime, _stale, _fps;
+    // Work outside the shaders. A frame goes through it first and is drawn when it comes back.
+    SMPVFrameStage *_enlarger, *_motion;
+    NSMutableArray<SMPVPicture *> *_ready;
+    SMPVPicture *_before;
+    SMPVLarger *_larger;
+    CMTime _takenTime;
+    NSUInteger _stageTicket;
+    BOOL _stageStarting, _motionFailed, _engineFailed;
+    double _stageAsked;
+    NSString *_wantedStage;
+    id _scaler;                     // MetalFX, for one pair of sizes
+    id<MTLTexture> _scaled;
+    SMPVLift *_lifting;             // an ordinary film in HDR
+#ifdef SMPV_TEST_HDR
+    id<MTLBuffer> _pixels;
+#endif
+}
++ (NSArray<NSString *> *)effects { return @[@"Fine detail",@"Strong detail",@"Smooth grain"]; }
++ (NSString *)directory {
+#ifdef SMPV_TEST_HDR
+    return @"resources/mpv/metal";
+#else
+    return [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"mpv/metal"];
+#endif
+}
+- (instancetype)init {
+    if ((self=[super init])) { _shownIn=CGRectNull; _takenTime=kCMTimeInvalid; }
+    return self;
+}
+- (void)setEffect:(NSUInteger)effect {
+    ++_ticket; _chain=nil; _graph=nil; _filtered=nil; _status=nil; _sizes=nil;
+    _effect=effect; _dirty=YES;
+}
++ (id<MTLLibrary>)libraryOn:(id<MTLDevice>)device {
+    return [device newLibraryWithSource:[@(source) stringByAppendingString:SMPVLift.source] options:nil error:nil];
+}
+- (void)setLift:(double)lift { _lift=lift; _lifting.peak=lift; _dirty=YES; }
+- (void)setDrawn:(BOOL)drawn { if (drawn!=_drawn) _dirty=YES; _drawn=drawn; _lifting.drawn=drawn; }
+- (double)liftedTo { return _lifting ? _lifting.most : 1; }
+// The room changes with the screen's brightness, and begins to grow only once something is there that wants it. A step at a time
+// goes unseen. A paused film is drawn once more instead.
+- (void)followRoom {
+    if (!_lifting || !_room) return;
+    const double room=MAX(1.,_room()), apart=room-_lifting.room;
+    if (_base.player.rate==0) {
+        if (fabs(apart)>.02) { _lifting.room=room; _dirty=YES; }
+    } else if (_dirty) _lifting.room+=fabs(apart)<.01 ? apart : apart*.2;
+}
+- (void)setComparing:(BOOL)value { _comparing=value; _dirty=YES; }
+- (void)setColours:(SMPVColours)colours {
+    if (!memcmp(&colours,&_colours,sizeof(colours))) return;
+    _colours=colours; _dirty=YES;
+}
+// What the drawing needs of them. The powers and the turn are those of mpv.
+- (void)giveColours:(id<MTLRenderCommandEncoder>)encoder on:(BOOL)on {
+    static const SMPVColours none={};
+    const SMPVColours c=_colours;
+    const struct { float brightness, contrast, saturation, gamma, across, up; uint32_t on; } by={c.brightness,1+c.contrast,1+c.saturation,expf(-logf(8)*c.gamma),
+        cosf(c.hue*(float)M_PI),sinf(c.hue*(float)M_PI),on && memcmp(&c,&none,sizeof(c))!=0};
+    [encoder setFragmentBytes:&by length:sizeof(by) atIndex:1];
+}
+// Where the film is in what is drawn. Where it fills the view it goes past the edges.
+- (CGRect)placeOf:(CGSize)film in:(CGSize)all {
+    const CGRect whole=CGRectMake(0,0,all.width,all.height);
+    if (film.width<=0 || film.height<=0 || [_base.videoGravity isEqual:AVLayerVideoGravityResize]) return whole;
+    if (![_base.videoGravity isEqual:AVLayerVideoGravityResizeAspectFill]) return AVMakeRectWithAspectRatioInsideRect(film,whole);
+    const CGFloat by=MAX(all.width/film.width,all.height/film.height);
+    const CGSize size=CGSizeMake(film.width*by,film.height*by);
+    return CGRectMake((all.width-size.width)/2,(all.height-size.height)/2,size.width,size.height);
+}
+- (void)applyChain:(NSArray<NSString *> *)names {
+    if (names.count || _standard) [self applySizes:@[names ?: @[]]];
+}
+// What played well last time, by set, film size and rate, so the next episode starts there.
+static NSMutableDictionary<NSString *,NSNumber *> *settled(void) {
+    static NSMutableDictionary *sizes;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{ sizes=[NSMutableDictionary dictionary]; });
+    return sizes;
+}
+- (NSString *)sizeKey {
+    const CGSize size=_item.presentationSize;
+    return [NSString stringWithFormat:@"%@ %.0f %.0f %.0f",[_sizes.lastObject componentsJoinedByString:@","],size.width,size.height,_fps];
+}
+- (void)applySizes:(NSArray<NSArray<NSString *> *> *)sizes {
+    if (!_output || !sizes.count || ([_sizes isEqual:sizes] && !(_keepsSize && _size<(int)sizes.count-1))) return;
+    self.effect=0;
+    _sizes=[sizes copy];
+    // What was too much last time doesn't count for who wants all of it anyway.
+    NSNumber *known=_keepsSize ? nil : settled()[self.sizeKey];
+    [self useSize:known ? MIN(known.intValue,(int)sizes.count-1) : (int)sizes.count-1];
+}
+// The set in use keeps drawing until the next one is ready.
+- (void)useSize:(int)size {
+    _size=size;
+    NSArray *names=_sizes[size];
+    _chain=names;
+    // A network that is a shader as well, which takes over when the neural engine can't.
+    _wantedStage=_standard ? [SMPVFrameStage engineFor:names] : nil;
+    for (NSString *name in names) if (_standard && ([name isEqual:@"Apple upscaler"] || [name hasPrefix:@"Neural model"])) _wantedStage=name;
+    _status=@"Preparing Metal shaders";
+    NSUInteger ticket=++_ticket;
+    id<MTLDevice> device=_surface.device;
+    if (!_compiler) _compiler=dispatch_queue_create("app.smpv.hdr.compile",DISPATCH_QUEUE_SERIAL);
+    __weak SMPVEnhancedHDR *weakSelf=self;
+    dispatch_async(_compiler,^{
+        if (!weakSelf) return;
+        SMPVMetalGraph *graph=[[SMPVMetalGraph alloc] initWithDevice:device directory:SMPVEnhancedHDR.directory];
+        BOOL ok=[graph prepare:names];
+        dispatch_async(dispatch_get_main_queue(),^{
+            SMPVEnhancedHDR *renderer=weakSelf;
+            if (!renderer || !renderer->_output || renderer->_ticket!=ticket) return;
+            if (!ok) { renderer->_status=@"Shader compilation failed"; [renderer fail]; return; }
+            renderer->_graph=graph;
+            [renderer dropStages];
+            renderer->_dirty=YES;
+            renderer->_adaptive={}; renderer->_adaptive.cooldown=1;
+            renderer->_spent=0; renderer->_timed=0; renderer->_late=0;
+        });
+    });
+}
+// Once a second: is this set light enough for the film, and for the heat?
+- (void)weigh {
+    const double time=CACurrentMediaTime();
+    if (!_graph || !_timed || _base.player.rate==0 || time-_checked<1) return;
+    // With frames in between, each has half the time.
+    // The neural engine works on the next one while this one is drawn. The rest share the graphics chip.
+    const double drawn=_spent/_timed, beside=_enlarger.milliseconds,
+        each=[_enlarger.name hasPrefix:@"Neural engine"] ? MAX(drawn,beside) : drawn+beside, budget=(_motion ? 500 : 1000)/((_fps>0 ? _fps : 30)*MAX(1.,_base.player.rate));
+    _checked=time; _spent=0; _timed=0;
+    const BOOL hot=NSProcessInfo.processInfo.thermalState>=NSProcessInfoThermalStateSerious;
+    double usage=each/budget;
+    // Far too heavy needs no second look.
+    if (usage>1.5 && !_adaptive.cooldown && !_keepsSize) _adaptive.pressure=2;
+    // As if there were time to spare, so that all of it returns after the heat.
+    if (_keepsSize) usage=.4;
+    const int size=_adaptive.choose(_size,(int)_sizes.count-1,usage,0,hot);
+    if (size==_size) return;
+    if (size<0) {
+        _status=hot ? @"Device too warm" : @"Shaders too slow for playback";
+        if (_dolby) [self fallbackToHDR]; else [self fail];
+        return;
+    }
+    _stageNote=nil;
+    [self moveTo:size remember:!hot];
+}
+// The names in use that aren't shaders.
+- (NSString *)stageName {
+    return _engineFailed && [_wantedStage hasPrefix:@"Neural engine"] ? nil : _wantedStage;
+}
+- (void)dropStages {
+    ++_stageTicket;
+    [_enlarger stop]; [_motion stop];
+    _enlarger=_motion=nil; _stageStarting=NO; _motionFailed=NO; _stageAsked=0;
+    [_ready removeAllObjects]; _before=nil; _larger=nil;
+}
+- (BOOL)inBetween { return _standard && [_chain containsObject:@"In-between frames"]; }
+- (BOOL)usesNeuralEngine { return [_enlarger.name hasPrefix:@"Neural"]; }
+- (double)stageMilliseconds { return _enlarger.milliseconds+_motion.milliseconds; }
+- (double)frameLength { return 1/((_fps>0 ? _fps : 24)*MAX(1.,(double)_base.player.rate)); }
+// Starts what the set asks for once the size of the film is known. Until then, and after a change of size, frames
+// are drawn without it.
+- (void)startStagesFor:(CVPixelBufferRef)frame {
+    if (!_standard || _stageStarting || !_graph) return;
+    const int w=(int)CVPixelBufferGetWidth(frame), h=(int)CVPixelBufferGetHeight(frame);
+    const BOOL ten=CVPixelBufferGetPixelFormatType(frame)==kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange;
+    NSString *name=self.stageName, *motion=@"In-between frames";
+    BOOL larger=name && !(_enlarger.width==w && _enlarger.height==h), between=self.inBetween && !_motionFailed && !(_motion.width==w && _motion.height==h);
+    if (!larger && !between) return;
+    if (!larger) name=motion;
+    if (_enlarger && larger) { [_enlarger stop]; _enlarger=nil; }
+    if (_motion && between) { [_motion stop]; _motion=nil; }
+    _stageStarting=YES;
+    _stageAsked=CACurrentMediaTime();
+    const NSUInteger ticket=_stageTicket;
+    const double limit=self.frameLength*1000*(self.inBetween ? .4 : .8);
+    id<MTLDevice> device=_surface.device;
+    __weak SMPVEnhancedHDR *weakSelf=self;
+    dispatch_async(_compiler,^{
+        NSString *why=nil;
+        SMPVFrameStage *stage=[[SMPVFrameStage alloc] initWithName:name width:w height:h bits:ten ? 10 : 8 device:device limit:limit reason:&why];
+        dispatch_async(dispatch_get_main_queue(),^{
+            SMPVEnhancedHDR *me=weakSelf;
+            if (!me || !me->_output || me->_stageTicket!=ticket) return;
+            me->_stageStarting=NO;
+            if (stage) { if (larger) me->_enlarger=stage; else me->_motion=stage; return; }
+            if (!larger) { me->_motionFailed=YES; return; }
+            if ([name hasPrefix:@"Neural engine"]) { me->_engineFailed=YES; return; }
+            [me stageFailed:why];
+        });
+    });
+}
+- (void)stageFailed:(NSString *)why {
+    if ([_enlarger.name hasPrefix:@"Neural engine"]) { [_enlarger stop]; _enlarger=nil; _engineFailed=YES; return; }
+    _stageNote=why;
+    if (_size>0) [self moveTo:_size-1 remember:YES]; else [self dropStages];
+}
+- (void)moveTo:(int)size remember:(BOOL)remember {
+    const BOOL lighter=size<_size;
+    if (remember) settled()[self.sizeKey]=@(size);
+    [self useSize:size];
+    void (^said)(NSArray<NSString *> *,BOOL)=_onSize;
+    if (said) said(_chain,lighter);
+}
+- (BOOL)dolbyEnabled { return _dolby!=nil || _nativeDetail; }
+- (BOOL)sourceMetadata { return _raw!=nil; }
+- (void)enableNativeDetail {
+    [self disableDolby];
+    if (!_mask || !_output) return;
+    _nativeDetail=YES;
+    _surface.opaque=NO;
+    _surface.hidden=YES;
+    _item.appliesPerFrameHDRDisplayMetadata=YES;
+}
+- (void)enableSourceMetadataWithFallback:(void (^)(void))fallback {
+    [self disableDolby];
+    [self enableDolbyWithFallback:fallback];
+    if (!_dolby) return;
+    _raw=[[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
+        (__bridge id)kCVPixelBufferPixelFormatTypeKey:@(kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange),
+        (__bridge id)kCVPixelBufferMetalCompatibilityKey:@YES}];
+    [_item addOutput:_raw];
+    // These frames are whole, and the others only what can be seen.
+    _dolbyLayer.videoGravity=_base.videoGravity;
+    _surface.hidden=YES;
+}
+- (BOOL)dolbyReady {
+    if (@available(iOS 18.0,macOS 15.0,*))
+        return _dolbyLayer && !_dolbyLayer.hidden && _dolbyLayer.readyForDisplay;
+    return NO;
+}
+- (void)disableDolby {
+    ++_modeGeneration;
+    if (_nativeDetail || _raw) _surface.hidden=YES;
+    _nativeDetail=NO;
+    _surface.opaque=YES;
+    if (_raw) { [_item removeOutput:_raw]; _raw=nil; }
+    if (_rawFrame) { CVPixelBufferRelease(_rawFrame); _rawFrame=NULL; }
+    _syncDeadline=0;
+    [_dolbyLayer removeFromSuperlayer];
+    _dolbyLayer=nil; _dolby=nil; _dolbyFallback=nil;
+    _late=_waiting=0;
+    _dirty=YES;
+}
+// Stopping lets go of the block and of this object, both of which are still running here.
+- (void)fail {
+    void (^failure)(void)=_failure;
+    __strong SMPVEnhancedHDR *keep=self;
+    if (failure) failure();
+    (void)keep;
+}
+- (void)fallbackToHDR {
+    __strong SMPVEnhancedHDR *keep=self;
+    (void)keep;
+    void (^notify)(void)=_dolbyFallback;
+    [self disableDolby];
+    if (notify) notify();
+}
+- (void)enableDolbyWithFallback:(void (^)(void))fallback {
+    if (_dolby || _nativeDetail) [self disableDolby];
+    _dolbyFallback=[fallback copy];
+    if (@available(iOS 18.0,macOS 15.0,*)) {
+        if (_surface && _surface.superlayer) {
+            _dolby=[[SMPVDolbyOutput alloc] initWithDevice:_surface.device fps:_fps];
+            if (_dolby) {
+                _dolbyLayer=[(SMPVDolbyOutput *)_dolby layer];
+                _dolbyLayer.bounds=_surface.bounds; _dolbyLayer.position=_surface.position; _dolbyLayer.affineTransform=_surface.affineTransform;
+                        [_surface.superlayer insertSublayer:_dolbyLayer above:_surface];
+                self.shownIn=_shownIn;
+                _dirty=YES;
+                return;
+            }
+        }
+    }
+    [self fallbackToHDR];
+}
+// What this covers of the film. The rest shows Apple's own picture underneath.
+- (void)setShownIn:(CGRect)rect {
+    _shownIn=rect;
+    for (CALayer *layer in self.layers) {
+        if (CGRectIsNull(rect)) { layer.mask=nil; continue; }
+        CALayer *mask=layer.mask;
+        if (!mask) { mask=[CALayer layer]; mask.backgroundColor=CGColorGetConstantColor(kCGColorBlack); layer.mask=mask; }
+        mask.frame=[layer convertRect:rect fromLayer:layer.superlayer];
+    }
+}
+- (CGFloat)scale { return _surface.contentsScale; }
+- (void)setScale:(CGFloat)scale {
+    if (!_surface || fabs(scale-_surface.contentsScale)<.001) return;
+    _surface.contentsScale=scale;
+    [self resize];
+}
+- (NSArray<CALayer *> *)layers { return _dolbyLayer ? @[_surface,_dolbyLayer] : _surface ? @[_surface] : @[]; }
+- (BOOL)settled { return _displaying && (!_chain || _graph) && !_status; }
+- (void)followScreen:(double)fastest {
+    const double rate=playback::screenRate(_fps*(self.inBetween ? 2 : 1)*MAX(1.,(double)_base.player.rate),fastest,false);
+    if (rate<24 || !_link) return;
+    const float most=(float)MAX(rate,60.);
+    const CAFrameRateRange range=CAFrameRateRangeMake((float)MIN(rate,48.),most,(float)rate);
+    if (!CAFrameRateRangeIsEqualToRange(_link.preferredFrameRateRange,range)) _link.preferredFrameRateRange=range;
+}
+- (void)resize {
+    // The film can be turned, so copy the parts of the frame instead of the frame.
+    for (CALayer *layer in self.layers) {
+        layer.bounds=CGRectMake(0,0,_base.bounds.size.width,_base.bounds.size.height);
+        layer.position=_base.position;
+        layer.affineTransform=_base.affineTransform;
+    }
+    if (_raw) _dolbyLayer.videoGravity=_base.videoGravity;
+    CGSize size=_base.bounds.size;
+    _surface.drawableSize=CGSizeMake(round(size.width*_surface.contentsScale),round(size.height*_surface.contentsScale));
+    self.shownIn=_shownIn;
+    _dirty=YES;
+}
+- (BOOL)startAbove:(AVPlayerLayer *)layer scale:(CGFloat)scale failure:(void (^)(void))failure {
+    if (@available(iOS 16.0,macOS 13.0,*)) {
+        id<MTLDevice> device=MTLCreateSystemDefaultDevice();
+        if (!device || !layer.player.currentItem || !layer.superlayer || _output) return NO;
+        id<MTLLibrary> library=[SMPVEnhancedHDR libraryOn:device];
+        if (!library) return NO;
+        MTLRenderPipelineDescriptor *desc=[MTLRenderPipelineDescriptor new];
+        desc.vertexFunction=[library newFunctionWithName:@"fullscreen"];
+        desc.fragmentFunction=[library newFunctionWithName:@"enhance"];
+        desc.colorAttachments[0].pixelFormat=_standard ? MTLPixelFormatBGR10A2Unorm : MTLPixelFormatRGBA16Float;
+        _pipeline=[device newRenderPipelineStateWithDescriptor:desc error:nil];
+        desc.fragmentFunction=[library newFunctionWithName:@"edgeMask"];
+        _mask=[device newRenderPipelineStateWithDescriptor:desc error:nil];
+        _queue=[device newCommandQueue];
+        if (!_queue || !_pipeline || !_mask || CVMetalTextureCacheCreate(NULL,NULL,device,NULL,&_cache)) return NO;
+        if (_standard && _lift>1) _lifting=[[SMPVLift alloc] initWithDevice:device library:library];
+        _lifting.peak=_lift;
+        _lifting.converts=_converts;
+        _lifting.drawn=_drawn;
+        const BOOL wide=!_standard || _lifting;
+        _base=layer;
+        _item=layer.player.currentItem;
+        _failure=[failure copy];
+        _surface=[CAMetalLayer layer];
+        _surface.device=device;
+#ifdef SMPV_TEST_HDR
+        _surface.framebufferOnly=NO;
+#endif
+        _surface.pixelFormat=wide ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGR10A2Unorm;
+        _surface.contentsScale=scale;
+        _surface.wantsExtendedDynamicRangeContent=wide;
+        // AVFoundation's linear output maps reference white to 100 nits.
+        // Ask Core Animation to roll highlights into the available display headroom.
+        if (!_standard) _surface.EDRMetadata=[CAEDRMetadata HDR10MetadataWithDisplayInfo:nil contentInfo:nil opticalOutputScale:100];
+        // What an HDR release says of itself, so that the system treats this the same.
+        if (_lifting.converts) _surface.EDRMetadata=[CAEDRMetadata HDR10MetadataWithMinLuminance:.0001 maxLuminance:1000 opticalOutputScale:100];
+        // An ordinary film brings its own with the first frame.
+        CGColorSpaceRef space=CGColorSpaceCreateWithName(wide ? kCGColorSpaceExtendedLinearDisplayP3 : kCGColorSpaceITUR_709);
+        _surface.colorspace=space;
+        CGColorSpaceRelease(space);
+        _surface.hidden=YES;
+        [self resize];
+        [layer.superlayer insertSublayer:_surface above:layer];
+        // More bits than the film has would come out slightly brighter.
+        if (_standard) _output=[[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
+            (__bridge id)kCVPixelBufferPixelFormatTypeKey:@(_bits>8 ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange),
+            (__bridge id)kCVPixelBufferMetalCompatibilityKey:@YES}];
+        else _output=[[AVPlayerItemVideoOutput alloc] initWithOutputSettings:@{
+            (__bridge NSString *)kCVPixelBufferPixelFormatTypeKey:@(kCVPixelFormatType_64RGBAHalf),
+            (__bridge NSString *)kCVPixelBufferMetalCompatibilityKey:@YES,
+            AVVideoAllowWideColorKey:@YES,
+            AVVideoColorPropertiesKey:@{AVVideoColorPrimariesKey:AVVideoColorPrimaries_P3_D65,
+                AVVideoTransferFunctionKey:AVVideoTransferFunction_Linear,
+                AVVideoYCbCrMatrixKey:AVVideoYCbCrMatrix_ITU_R_2020}}];
+        [_item addOutput:_output];
+        _lastTime=CMTimeGetSeconds(_item.currentTime);
+        #if TARGET_OS_IPHONE
+        _link=[CADisplayLink displayLinkWithTarget:self selector:@selector(draw:)];
+#else
+        _link=[self.view displayLinkWithTarget:self selector:@selector(draw:)];
+        if (!_link) return NO;
+#endif
+        [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+        return YES;
+    }
+    return NO;
+}
+#ifdef SMPV_TEST_HDR
+// The colour in the middle of the picture, as the screen gets it.
+- (BOOL)shows:(const double *)colour within:(double)limit {
+    if (_surface.hidden || !_pixels || !_standard) return NO;
+    const uint32_t dot=((const uint32_t *)_pixels.contents)[200];
+    const double seen[]={((dot>>20)&1023)/1023.,((dot>>10)&1023)/1023.,(dot&1023)/1023.};
+    for (int i=0;i<3;i++) if (fabs(seen[i]-colour[i])>limit) {
+        fprintf(stderr,"Saw %.4f %.4f %.4f\n",seen[0],seen[1],seen[2]); return NO;
+    }
+    return YES;
+}
+- (BOOL)verifiedMask {
+    if (_surface.hidden || !_nativeDetail || !_pixels) return NO;
+    auto data=(__fp16 *)_pixels.contents;
+    int clear=0, shaded=0;
+    for (int i=0;i<400;i++) {
+        if (data[i*4]!=0 || data[i*4+1]!=0 || data[i*4+2]!=0 || data[i*4+3]>.0401 || data[i*4+3]<0) return NO;
+        if (data[i*4+3]==0) clear++; else shaded++;
+    }
+    return clear>200 && shaded>0;
+}
+- (BOOL)verifiedHighlight {
+    auto data=(__fp16 *)_pixels.contents;
+    for (int i=0;i<400;i++) if (data[i*4]>1 && data[i*4+1]>1 && data[i*4+2]>1) return YES;
+    return NO;
+}
+#endif
+- (BOOL)takePicture:(void (^)(CGImageRef))done {
+    if (!_standard || !_displaying || !_graph || !_frame || _asked) return NO;
+    _asked=[done copy];
+    _dirty=YES;
+    return YES;
+}
+// The picture once more, beside the one for the screen, whose own dots nobody may read.
+- (id<MTLBuffer>)copyOf:(id<MTLTexture>)frame at:(CGSize)size command:(id<MTLCommandBuffer>)command {
+    const NSUInteger w=(NSUInteger)MAX(1,llround(size.width)), h=(NSUInteger)MAX(1,llround(size.height)), row=w*4;
+    if (w>16384 || h>16384) return nil;
+    MTLTextureDescriptor *desc=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGR10A2Unorm width:w height:h mipmapped:NO];
+    desc.usage=MTLTextureUsageRenderTarget; desc.storageMode=MTLStorageModePrivate;
+    id<MTLTexture> copy=[_queue.device newTextureWithDescriptor:desc];
+    id<MTLBuffer> dots=[_queue.device newBufferWithLength:row*h options:MTLResourceStorageModeShared];
+    if (!copy || !dots) return nil;
+    MTLRenderPassDescriptor *pass=[MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture=copy;
+    pass.colorAttachments[0].loadAction=MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction=MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> encoder=[command renderCommandEncoderWithDescriptor:pass];
+    const uint32_t effect=5;
+    [encoder setRenderPipelineState:_pipeline];
+    [encoder setFragmentTexture:frame atIndex:0];
+    [encoder setFragmentBytes:&effect length:sizeof(effect) atIndex:0];
+    [self giveColours:encoder on:!_comparing];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    id<MTLBlitCommandEncoder> blit=[command blitCommandEncoder];
+    [blit copyFromTexture:copy sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0) sourceSize:MTLSizeMake(w,h,1)
+                 toBuffer:dots destinationOffset:0 destinationBytesPerRow:row destinationBytesPerImage:row*h];
+    [blit endEncoding];
+    return dots;
+}
+// What the screen shows, in the colours of an ordinary PNG.
+static CGImageRef PictureFrom(id<MTLBuffer> dots,size_t w,size_t h,CGColorSpaceRef space) {
+    CFMutableDataRef data=CFDataCreateMutable(NULL,(CFIndex)(w*h*4));
+    CFDataSetLength(data,(CFIndex)(w*h*4));
+    const uint32_t *from=(const uint32_t *)dots.contents;
+    uint8_t *to=CFDataGetMutableBytePtr(data);
+    // Blue is lowest, ten bits each.
+    for (size_t i=0;i<w*h;i++) for (int c=0;c<4;c++) to[i*4+c]=c==3 ? 255 : (uint8_t)(((from[i]>>(20-10*c)&1023)*255+511)/1023);
+    CGDataProviderRef provider=CGDataProviderCreateWithCFData(data);
+    CFRelease(data);
+    CGImageRef shown=CGImageCreate(w,h,8,32,w*4,space,(CGBitmapInfo)kCGImageAlphaNoneSkipLast|kCGBitmapByteOrder32Big,provider,NULL,false,kCGRenderingIntentDefault);
+    CGDataProviderRelease(provider);
+    CGColorSpaceRef usual=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef page=CGBitmapContextCreate(NULL,w,h,8,0,usual,(CGBitmapInfo)kCGImageAlphaNoneSkipLast|kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(usual);
+    CGImageRef picture=NULL;
+    if (page && shown) { CGContextDrawImage(page,CGRectMake(0,0,w,h),shown); picture=CGBitmapContextCreateImage(page); }
+    CGContextRelease(page); CGImageRelease(shown);
+    return picture;
+}
+
+- (void)stop {
+    if (auto asked=_asked) { _asked=nil; asked(NULL); }
+    [self dropStages];
+    [self disableDolby];
+    self.effect=0;
+    [_link invalidate]; _link=nil;
+    if (_output) [_item removeOutput:_output];
+    [_surface removeFromSuperlayer];
+    _displaying=NO; _surface=nil; _base=nil; _output=nil; _item=nil; _failure=nil; _onSize=nil; _target=nil; _scaler=nil; _scaled=nil; _lifting=nil; _room=nil;
+    if (_space) { CGColorSpaceRelease(_space); _space=NULL; }
+    if (_frame) { CVPixelBufferRelease(_frame); _frame=NULL; }
+    if (_cache) { CFRelease(_cache); _cache=NULL; }
+}
+// Nil where MetalFX has nothing to do or isn't there. Then the usual sizing follows.
+- (id)scalerFrom:(NSUInteger)w by:(NSUInteger)h to:(CGSize)size {
+#if __has_include(<MetalFX/MetalFX.h>)
+    if (@available(iOS 16.0,macOS 13.0,*)) {
+        const NSUInteger width=llround(size.width), height=llround(size.height);
+        if (width<=w || height<=h || !NSClassFromString(@"MTLFXSpatialScalerDescriptor")) return nil;
+        id<MTLFXSpatialScaler> known=_scaler;
+        if (known && known.inputWidth==w && known.inputHeight==h && known.outputWidth==width && known.outputHeight==height) return known;
+        MTLFXSpatialScalerDescriptor *d=[MTLFXSpatialScalerDescriptor new];
+        d.inputWidth=w; d.inputHeight=h; d.outputWidth=width; d.outputHeight=height;
+        d.colorTextureFormat=d.outputTextureFormat=MTLPixelFormatRGBA16Float;
+        d.colorProcessingMode=MTLFXSpatialScalerColorProcessingModePerceptual;
+        if (![MTLFXSpatialScalerDescriptor supportsDevice:_surface.device]) return nil;
+        return _scaler=[d newSpatialScalerWithDevice:_surface.device];
+    }
+#endif
+    return nil;
+}
+- (id<MTLTexture>)scale:(id<MTLTexture>)frame with:(id)fx on:(id<MTLCommandBuffer>)command {
+#if __has_include(<MetalFX/MetalFX.h>)
+    if (@available(iOS 16.0,macOS 13.0,*)) {
+        id<MTLFXSpatialScaler> scaler=fx;
+        _scaled=[self texture:_scaled width:scaler.outputWidth height:scaler.outputHeight usage:MTLTextureUsageShaderRead|MTLTextureUsageShaderWrite|MTLTextureUsageRenderTarget|scaler.outputTextureUsage];
+        if (!_scaled) return nil;
+        scaler.colorTexture=frame; scaler.outputTexture=_scaled;
+        [scaler encodeToCommandBuffer:command];
+        return _scaled;
+    }
+#endif
+    return nil;
+}
+- (id<MTLTexture>)texture:(id<MTLTexture>)old width:(NSUInteger)w height:(NSUInteger)h usage:(MTLTextureUsage)usage {
+    if (old.width==w && old.height==h) return old;
+    MTLTextureDescriptor *desc=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:w height:h mipmapped:NO];
+    desc.usage=usage;
+    desc.storageMode=MTLStorageModePrivate;
+    return [_surface.device newTextureWithDescriptor:desc];
+}
+// The next frame that is due, looked for early by as long as drawing takes, so that it is on time when done.
+- (void)takeFrame:(CMTime)time {
+    if (!_ready) _ready=[NSMutableArray array];
+    // Frames that are still being worked on hold back the next.
+    if (!_enlarger.busy && !_motion.busy && _ready.count<2 && [_output hasNewPixelBufferForItemTime:time]) {
+        CMTime pts=kCMTimeInvalid;
+        CVPixelBufferRef next=[_output copyPixelBufferForItemTime:time itemTimeForDisplay:&pts];
+        if (next) {
+            const double length=_fps>0 ? 1/_fps : .04, gap=CMTimeGetSeconds(CMTimeSubtract(pts,_takenTime));
+            if (_base.player.rate>0 && _frame && gap>length*1.6 && gap<1) _drops+=(NSUInteger)round(gap/length)-1;
+            _takenTime=pts;
+            SMPVPicture *picture=[SMPVPicture new];
+            picture.frame=next; picture.time=pts;
+            CVPixelBufferRelease(next);
+            [self startStagesFor:next];
+            SMPVPicture *before=_before;
+            _before=_motion ? picture : nil;
+            const BOOL smooth=_motion && before && _base.player.rate>0 && gap>length*.6 && gap<length*1.5 &&
+                CVPixelBufferGetWidth(before.frame)==CVPixelBufferGetWidth(next) && ![SMPVEnhancedHDR cutFrom:before.frame to:next];
+            if (!smooth) [self finish:@[picture]];
+            else {
+                __weak SMPVEnhancedHDR *weakSelf=self;
+                const NSUInteger ticket=_stageTicket;
+                [_motion between:before.frame time:before.time and:next time:pts done:^(CVPixelBufferRef middle) {
+                    SMPVEnhancedHDR *me=weakSelf;
+                    if (!me || me->_stageTicket!=ticket) return;
+                    if (!middle) { me->_motionFailed=YES; [me->_motion stop]; me->_motion=nil; [me finish:@[picture]]; return; }
+                    SMPVPicture *half=[SMPVPicture new];
+                    half.frame=middle; half.time=CMTimeMultiplyByFloat64(CMTimeAdd(before.time,pts),.5);
+                    me->_made++;
+                    // Too slow for its own good: then the film as it is.
+                    if (me->_motion.milliseconds>me.frameLength*1000*.6) me->_motionFailed=YES;
+                    [me finish:@[half,picture]];
+                    if (me->_motionFailed) { [me->_motion stop]; me->_motion=nil; }
+                }];
+            }
+        }
+    }
+    if (_ready.count) {
+        SMPVPicture *picture=_ready.firstObject;
+        [_ready removeObjectAtIndex:0];
+        if (_frame) CVPixelBufferRelease(_frame);
+        _frame=CVPixelBufferRetain(picture.frame); _frameTime=picture.time; _larger=picture.larger; _dirty=YES;
+    }
+}
+// Enlarged one after another where that is asked for, then ready.
+- (void)finish:(NSArray<SMPVPicture *> *)pictures {
+    SMPVFrameStage *enlarger=_enlarger;
+    SMPVPicture *first=pictures.firstObject;
+    if (!first) return;
+    NSArray *rest=[pictures subarrayWithRange:NSMakeRange(1,pictures.count-1)];
+    if (!enlarger || enlarger.width!=(int)CVPixelBufferGetWidth(first.frame) || enlarger.height!=(int)CVPixelBufferGetHeight(first.frame)) {
+        [_ready addObject:first]; [self finish:rest];
+        return;
+    }
+    __weak SMPVEnhancedHDR *weakSelf=self;
+    const NSUInteger ticket=_stageTicket;
+    [enlarger enlarge:first.frame time:first.time done:^(SMPVLarger *larger) {
+        SMPVEnhancedHDR *me=weakSelf;
+        if (!me || me->_stageTicket!=ticket) return;
+        if (!larger) { [me->_ready addObject:first]; [me stageFailed:@"It stopped working"]; return; }
+        first.larger=larger;
+        [me->_ready addObject:first];
+        [me finish:rest];
+    }];
+}
+// Between two shots there is nothing to put in the middle. Compares brightness on a coarse grid.
++ (BOOL)cutFrom:(CVPixelBufferRef)a to:(CVPixelBufferRef)b {
+    if (!CVPixelBufferIsPlanar(a) || CVPixelBufferGetPixelFormatType(a)!=kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange || CVPixelBufferGetPixelFormatType(b)!=CVPixelBufferGetPixelFormatType(a)) return YES;
+    CVPixelBufferLockBaseAddress(a,kCVPixelBufferLock_ReadOnly); CVPixelBufferLockBaseAddress(b,kCVPixelBufferLock_ReadOnly);
+    const uint8_t *x=(const uint8_t *)CVPixelBufferGetBaseAddressOfPlane(a,0), *y=(const uint8_t *)CVPixelBufferGetBaseAddressOfPlane(b,0);
+    const size_t w=CVPixelBufferGetWidth(a), h=CVPixelBufferGetHeight(a), rx=CVPixelBufferGetBytesPerRowOfPlane(a,0), ry=CVPixelBufferGetBytesPerRowOfPlane(b,0);
+    int before[32]={}, after[32]={}, count=0;
+    for (size_t j=0;j<36;j++) for (size_t i=0;i<64;i++) {
+        const size_t px=(i*2+1)*w/128, py=(j*2+1)*h/72;
+        before[x[py*rx+px]>>3]++; after[y[py*ry+px]>>3]++; count++;
+    }
+    CVPixelBufferUnlockBaseAddress(b,kCVPixelBufferLock_ReadOnly); CVPixelBufferUnlockBaseAddress(a,kCVPixelBufferLock_ReadOnly);
+    // Movement leaves about as much of each brightness as there was. Another shot doesn't.
+    int moved=0;
+    for (int i=0;i<32;i++) moved+=abs(before[i]-after[i]);
+    return moved>count*.7;
+}
+- (BOOL)takeRawFrame:(CMTime)time {
+    if (!_rawFrame || !CMTIME_IS_NUMERIC(_frameTime) || CMTimeCompare(_rawTime,_frameTime)!=0) {
+        CMTime pts=kCMTimeInvalid;
+        CVPixelBufferRef next=[_raw copyPixelBufferForItemTime:time itemTimeForDisplay:&pts];
+        if (next) {
+            if (_rawFrame) CVPixelBufferRelease(_rawFrame);
+            _rawFrame=next; _rawTime=pts;
+        }
+    }
+    if (!_rawFrame || !CMTIME_IS_NUMERIC(_rawTime) || !CMTIME_IS_NUMERIC(_frameTime) ||
+        CMTimeCompare(_rawTime,_frameTime)!=0) {
+        if (!_syncDeadline) _syncDeadline=CACurrentMediaTime()+.35;
+        _dolbyLayer.hidden=YES;
+        if (CACurrentMediaTime()>_syncDeadline) [self fallbackToHDR];
+        return NO;
+    }
+    _syncDeadline=0;
+    return YES;
+}
+// The frame, or one plane of it, for as long as the graphics chip needs it.
+- (id<MTLTexture>)textureOf:(CVPixelBufferRef)buffer format:(MTLPixelFormat)format plane:(size_t)plane keep:(NSMutableArray *)held {
+    CVMetalTextureRef made=NULL;
+    const BOOL planar=CVPixelBufferIsPlanar(buffer);
+    if (CVMetalTextureCacheCreateTextureFromImage(NULL,_cache,buffer,NULL,format,
+        planar ? CVPixelBufferGetWidthOfPlane(buffer,plane) : CVPixelBufferGetWidth(buffer),
+        planar ? CVPixelBufferGetHeightOfPlane(buffer,plane) : CVPixelBufferGetHeight(buffer),plane,&made)) return nil;
+    [held addObject:(__bridge_transfer id)made];
+    return CVMetalTextureGetTexture(made);
+}
+- (void)useColoursOf:(CVPixelBufferRef)frame {
+    NSMutableDictionary *tags=[CFBridgingRelease(CVBufferCopyAttachments(frame,kCVAttachmentMode_ShouldPropagate)) mutableCopy];
+    NSString *primaries=tags[(__bridge id)kCVImageBufferColorPrimariesKey], *matrix=tags[(__bridge id)kCVImageBufferYCbCrMatrixKey];
+    // Some frames of a film say that nobody knows its colours (2), and Apple's player fills that in on others. Always the same way here.
+    if (primaries && CVColorPrimariesGetIntegerCodePointForString((__bridge CFStringRef)primaries)==2) {
+        const BOOL old=[matrix isEqual:(__bridge id)kCVImageBufferYCbCrMatrix_ITU_R_601_4];
+        if (old || [matrix isEqual:(__bridge id)kCVImageBufferYCbCrMatrix_ITU_R_709_2]) {
+            tags[(__bridge id)kCVImageBufferColorPrimariesKey]=(__bridge id)(!old ? kCVImageBufferColorPrimaries_ITU_R_709_2
+                : CVPixelBufferGetHeight(frame)==576 ? kCVImageBufferColorPrimaries_EBU_3213 : kCVImageBufferColorPrimaries_SMPTE_C);
+            [tags removeObjectForKey:(__bridge id)kCVImageBufferCGColorSpaceKey];
+        }
+    }
+    CGColorSpaceRef space=tags ? CVImageBufferCreateColorSpaceFromAttachments((__bridge CFDictionaryRef)tags) : NULL;
+    if (space && !(_space && CFEqual(space,_space))) {
+        if (_lifting) [_lifting useColoursOf:space]; else _surface.colorspace=space;
+        if (_space) CGColorSpaceRelease(_space);
+        _space=CGColorSpaceRetain(space);
+    }
+    if (space) CGColorSpaceRelease(space);
+}
+- (void)draw:(CADisplayLink *)link {
+    // A frame between two others can only be made once the second is there.
+    const double outside=(_enlarger.milliseconds*(_motion ? 2 : 1)+_motion.milliseconds)/1000+(_motion ? self.frameLength/2+.004 : 0);
+    const double lead=_base.player.rate>0 ? _lead+outside : 0, due=link.targetTimestamp+lead;
+    CMTime time=[_output itemTimeForHostTime:due];
+    if (!CMTIME_IS_NUMERIC(time)) time=_item.currentTime;
+    double now=CMTimeGetSeconds(time);
+    // Shaders take as long to compile as they need, and until then an ordinary film has nothing drawn over it. That isn't being stuck.
+    if (_standard && !_graph) _stale=0;
+    else if (isfinite(now) && isfinite(_lastTime)) _stale+=MIN(.1,fabs(now-_lastTime));
+    _lastTime=now;
+    if (@available(iOS 18.0,macOS 15.0,*)) {
+        if (_dolby && _waiting && _dolbyLayer.readyForDisplay) [self showDolby];
+    }
+    const double oldest=_started.empty() ? 0 : _started.front();
+    if (_dolby && ((oldest && CACurrentMediaTime()-oldest>.35) ||
+        (_waiting && CACurrentMediaTime()-_lastPicture>.35) ||
+        _dolbyLayer.status==AVQueuedSampleBufferRenderingStatusFailed)) [self fallbackToHDR];
+    if (_nativeDetail && _stale>MAX(.08,2./MAX(1.,_fps))) _surface.hidden=YES;
+    if (_stale>2) { [self fail]; return; }
+    if (NSProcessInfo.processInfo.thermalState==NSProcessInfoThermalStateCritical && (_graph || _dolby)) {
+        _status=@"Device too warm";
+        if (_dolby) [self fallbackToHDR]; else { [self fail]; return; }
+    }
+    // One can be drawn while the next waits its turn. More would only add delay.
+    if (_started.size()>=2 || _surface.drawableSize.width<1 || _surface.drawableSize.height<1) return;
+    [self takeFrame:time];
+    [self followRoom];
+    if (!_frame || !_dirty) return;
+    if (_raw && ![self takeRawFrame:time]) return;
+    // Without its shaders an ordinary film looks as Apple shows it. Wait for them.
+    if (_standard && !_graph) return;
+    NSMutableArray *held=[NSMutableArray array];
+    const OSType format=CVPixelBufferGetPixelFormatType(_frame);
+    id<MTLTexture> frame=nil, chroma=nil;
+    if (_standard) {
+        const BOOL ten=format==kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange;
+        frame=[self textureOf:_frame format:ten ? MTLPixelFormatR16Unorm : MTLPixelFormatR8Unorm plane:0 keep:held];
+        chroma=[self textureOf:_frame format:ten ? MTLPixelFormatRG16Unorm : MTLPixelFormatRG8Unorm plane:1 keep:held];
+        if (!frame || !chroma) { [self fail]; return; }
+        [self useColoursOf:_frame];
+    } else if (format!=kCVPixelFormatType_64RGBAHalf || !(frame=[self textureOf:_frame format:MTLPixelFormatRGBA16Float plane:0 keep:held])) { [self fail]; return; }
+    id<MTLTexture> linear=frame;
+    // Under a Dolby Vision picture nothing of the surface shows. Only until that one is ready.
+    const BOOL seen=!_dolby || (!_raw && _dolbyLayer.hidden);
+    id<CAMetalDrawable> drawable=seen ? [_surface nextDrawable] : nil;
+    if (seen && !drawable) return;
+    const CGSize full=_surface.drawableSize;
+    const NSUInteger width=seen ? drawable.texture.width : (NSUInteger)full.width, height=seen ? drawable.texture.height : (NSUInteger)full.height;
+    if (_dolby) {
+        _target=[self texture:_target width:width height:height usage:MTLTextureUsageShaderRead|MTLTextureUsageRenderTarget];
+        if (!_target) { [self fallbackToHDR]; return; }
+    }
+    id<MTLTexture> target=_dolby ? _target : drawable.texture;
+    MTLRenderPassDescriptor *pass=[MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture=target;
+    pass.colorAttachments[0].loadAction=MTLLoadActionClear;
+    NSUInteger mode=_modeGeneration;
+    pass.colorAttachments[0].clearColor=MTLClearColorMake(0,0,0,_nativeDetail ? 0 : 1);
+    pass.colorAttachments[0].storeAction=MTLStoreActionStore;
+    id<MTLCommandBuffer> command=[_queue commandBuffer];
+
+    const CGRect rect=[self placeOf:_item.presentationSize in:CGSizeMake(width,height)];
+    SMPVMetalGraph *graph=_comparing && !_standard ? nil : _graph;
+    if (graph) {
+        // MetalFX does the sizing itself, so the shaders stop at the size of the film.
+        id fx=[_chain containsObject:@"MetalFX"] && _standard && !_comparing ? [self scalerFrom:CVPixelBufferGetWidth(_frame) by:CVPixelBufferGetHeight(_frame) to:rect.size] : nil;
+        graph.larger=_larger;
+        // Plain sizing for the moment the neural engine needs to start, or a slower chip would choke on the shader.
+        graph.waitsForLarger=!_larger && [self.stageName hasPrefix:@"Neural engine"] && (_enlarger || !_stageAsked || CACurrentMediaTime()-_stageAsked<4);
+        _filtered=[self texture:_filtered width:fx ? CVPixelBufferGetWidth(_frame) : MAX(1,llround(rect.size.width)) height:fx ? CVPixelBufferGetHeight(_frame) : MAX(1,llround(rect.size.height))
+                          usage:MTLTextureUsageShaderRead|MTLTextureUsageShaderWrite|MTLTextureUsageRenderTarget];
+        graph.bypass=_comparing;
+        const BOOL encoded=_filtered && (_standard ? [graph encodeVideo:frame chroma:chroma as:SMPVVideoOf(_frame) to:_filtered command:command] :
+            [graph encodeHDR:frame to:_filtered command:command]);
+        if (!encoded) {
+            // A smaller set may still fit in memory.
+            if (_size>0 && _sizes.count) { [self moveTo:_size-1 remember:YES]; return; }
+            _status=@"Shader stack exceeds Metal limits";
+            [self fail]; return;
+        }
+        if (_standard || graph.executedPasses) frame=_filtered;
+        if (_larger) [held addObject:_larger];
+        if (fx) frame=[self scale:_filtered with:fx on:command] ?: frame;
+    }
+    [_lifting measure:frame on:command];
+    id<MTLRenderCommandEncoder> encoder=[command renderCommandEncoderWithDescriptor:pass];
+    if (!encoder) { [self fail]; return; }
+    [encoder setViewport:(MTLViewport){rect.origin.x,rect.origin.y,rect.size.width,rect.size.height,0,1}];
+    BOOL detail=_nativeDetail || _raw;
+    if (_lifting) [_lifting prepare:encoder original:_comparing]; else [encoder setRenderPipelineState:detail ? _mask : _pipeline];
+    if (detail) [encoder setFragmentTexture:linear atIndex:1];
+    [encoder setFragmentTexture:frame atIndex:0];
+    uint32_t effect=_standard ? 5 : (_chain.count || _comparing) ? 3 : (uint32_t)_effect;
+    if (detail && (_comparing || (_chain.count && (!graph || !graph.executedPasses)))) effect=4;
+    if (_raw) effect+=8;
+    [encoder setFragmentBytes:&effect length:sizeof(effect) atIndex:0];
+    if (!detail) [self giveColours:encoder on:!_comparing];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    if (_asked) {
+        void (^asked)(CGImageRef)=_asked;
+        _asked=nil;
+        const size_t w=(size_t)MAX(1,llround(rect.size.width)), h=(size_t)MAX(1,llround(rect.size.height));
+        id<MTLBuffer> dots=_standard ? [self copyOf:frame at:rect.size command:command] : nil;
+        // A picture that is saved is an ordinary one, also of a film that shows in HDR.
+        id space=_space ? (__bridge id)_space : CFBridgingRelease(CGColorSpaceCreateWithName(kCGColorSpaceITUR_709));
+        [command addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+            CGImageRef picture=dots && buffer.status==MTLCommandBufferStatusCompleted ? PictureFrom(dots,w,h,(__bridge CGColorSpaceRef)space) : NULL;
+            dispatch_async(dispatch_get_main_queue(),^{ asked(picture); CGImageRelease(picture); });
+        }];
+    }
+    id dolby=_dolby, dolbyFrame=nil;
+    if (@available(iOS 18.0,macOS 15.0,*)) {
+        if (dolby) dolbyFrame=_raw ? [(SMPVDolbyOutput *)dolby encodeOriginal:_rawFrame linear:linear filtered:target rect:rect command:command] :
+            [(SMPVDolbyOutput *)dolby encode:target rect:CGRectIntersection(rect,CGRectMake(0,0,width,height)) command:command];
+        if (dolby && !dolbyFrame) { [self fallbackToHDR]; dolby=nil; }
+        // The HDR picture shows until the first Dolby Vision frame does.
+        if (drawable && target!=drawable.texture) {
+            pass.colorAttachments[0].texture=drawable.texture;
+            id<MTLRenderCommandEncoder> copy=[command renderCommandEncoderWithDescriptor:pass];
+            uint32_t plain=3;
+            [copy setRenderPipelineState:_pipeline];
+            [copy setFragmentTexture:target atIndex:0];
+            [copy setFragmentBytes:&plain length:sizeof(plain) atIndex:0];
+            [self giveColours:copy on:NO];
+            [copy drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [copy endEncoding];
+        }
+    }
+#ifdef SMPV_TEST_HDR
+    id<MTLBuffer> pixels=[_surface.device newBufferWithLength:4096 options:MTLResourceStorageModeShared];
+    id<MTLBlitCommandEncoder> blit=[command blitCommandEncoder];
+    [blit copyFromTexture:target sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,150,0)
+               sourceSize:MTLSizeMake(400,1,1) toBuffer:pixels destinationOffset:0
+   destinationBytesPerRow:4096 destinationBytesPerImage:4096];
+    [blit endEncoding];
+#endif
+    if (drawable) {
+        // Early frames wait for their moment, so that each is on screen for as long as it should be.
+        const double rate=_base.player.rate, early=now-CMTimeGetSeconds(_frameTime);
+        const double moment=rate>0 && early>=0 && early<.2 ? due-early/rate : 0;
+        if (moment>CACurrentMediaTime()) [command presentDrawable:drawable atTime:moment];
+        else [command presentDrawable:drawable];
+    }
+    _started.push_back(CACurrentMediaTime());
+    _dirty=mode!=_modeGeneration;
+    [command addCompletedHandler:^(id<MTLCommandBuffer> buffer){
+        [held removeAllObjects];
+        BOOL success=NO;
+        if (@available(iOS 18.0,macOS 15.0,*)) {
+            if (dolby && buffer.status==MTLCommandBufferStatusCompleted)
+                success=[(SMPVDolbyOutput *)dolby generate:dolbyFrame atTime:now];
+        }
+        dispatch_async(dispatch_get_main_queue(),^{
+            if (!self->_output) return;
+            const double began=self->_started.front(), took=CACurrentMediaTime()-began;
+            self->_started.pop_front();
+            self->_lastPicture=CACurrentMediaTime();
+            if (mode!=self->_modeGeneration) { self->_dirty=YES; return; }
+            if (buffer.status==MTLCommandBufferStatusError) {
+                if (dolby) {
+                    if (self->_dolby==dolby) [self fallbackToHDR];
+                    return;
+                }
+                [self fail]; return;
+            }
+            double spent=MAX(0.,(buffer.GPUEndTime-buffer.GPUStartTime)*1000.);
+#ifdef SMPV_TEST_HDR
+            if (getenv("SMPV_SIMULATE_SLOW") && self->_chain.count) spent=[[self->_chain componentsJoinedByString:@" "] containsString:@(getenv("SMPV_SIMULATE_SLOW"))] ? 80 : 10;
+#endif
+            self->_gpuMilliseconds=spent;
+            self->_spent+=spent; self->_timed++;
+            self->_lead+=(MIN(.1,took)-self->_lead)*.1;
+            if (@available(iOS 18.0,macOS 15.0,*)) {
+                if (dolby && dolby==self->_dolby) {
+                    double limit=1./((self->_fps>0 ? self->_fps : 30)*MAX(1.,self->_base.player.rate));
+                    self->_late=spent/1000>limit ? self->_late+1 : 0;
+                    // Lighter shaders before less than Dolby Vision.
+                    if (self->_late>=8 && self->_graph && self->_size>0 && !self->_keepsSize) { self->_late=0; [self moveTo:self->_size-1 remember:YES]; }
+                    if (!success || self->_late>=8 || ![(SMPVDolbyOutput *)dolby present:dolbyFrame]) {
+                        [self fallbackToHDR];
+                    } else if (self->_dolbyLayer.readyForDisplay) [self showDolby];
+                    else if (++self->_waiting>=8) [self fallbackToHDR];
+                }
+            }
+            if (graph && graph==self->_graph) {
+                self->_status=graph.executedPasses || self->_standard || self->_comparing ? nil : @"Inactive at this resolution";
+                [self weigh];
+                if (!self->_output) return;
+            }
+            self->_stale=0;
+            self->_surface.hidden=self->_raw!=nil || mode!=self->_modeGeneration || (self->_dolby && !self->_dolbyLayer.hidden);
+#ifdef SMPV_TEST_HDR
+            self->_pixels=pixels;
+#endif
+            self->_displaying=YES;
+        });
+    }];
+    [command commit];
+}
+- (void)showDolby {
+    _dolbyLayer.hidden=NO;
+    _surface.hidden=YES;
+    _waiting=0;
+}
+@end
