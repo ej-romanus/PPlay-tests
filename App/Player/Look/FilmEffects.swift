@@ -1,0 +1,377 @@
+import AVFoundation
+
+/// How hard the device works for a picture that is drawn over Apple's.
+struct PictureLoad: Equatable {
+    var milliseconds: Double
+    /// What there is between two pictures.
+    var limit: Double
+    var skipped: Int
+    var usesNeuralEngine: Bool
+
+    var words: String {
+        let share = milliseconds / max(1, limit), time = "\(Int(milliseconds.rounded(.up))) of \(Int(limit)) ms"
+        return (share < 0.6 ? "Running smoothly" : share < 0.95 ? "Nearly all this device can do" : "Too much for this device") + ", \(time) a picture"
+    }
+}
+
+/// Draws the shaders and colours of a film over Apple's player, and nothing for as long as nobody wants something done. The
+/// drawing itself is StremioMPV's. Main thread only.
+final class FilmEffects {
+    /// Where the picture is while nothing can be drawn over it.
+    enum Away: Equatable {
+        case television, smallWindow, background
+
+        var words: String {
+            switch self {
+            case .television: "A television gets the film itself, so shaders and colours don’t show there. With Screen Mirroring they do."
+            case .smallWindow: "In the small window iOS shows the film as it was made."
+            case .background: ""
+            }
+        }
+    }
+
+    /// Everything that decides what is drawn.
+    struct Wish: Equatable {
+        /// The lightest first, and what is wanted last.
+        var sizes: [[String]] = []
+        /// One of the engine's, for HDR.
+        var effect: UInt?
+        var colours = PictureColours()
+        var dolby: DolbyMode?
+        var keepsSize = false
+        /// A preset that has nothing for films like this one.
+        var isLeftAlone = false
+
+        var isEmpty: Bool { sizes.isEmpty && effect == nil && colours.arePlain }
+        var names: [String] { sizes.last ?? [] }
+    }
+
+    var onState: ((PictureState) -> Void)?
+    var onNotice: ((String) -> Void)?
+
+    private let film: Film
+    private let fps: Double
+    private let megabits: Double
+    private let wishes: TrackWishes?
+    private weak var surface: AppleSurface?
+    private var look: PictureLook
+    private var renderer: SMPVEnhancedHDR?
+    private(set) var away: Away?
+    /// What the renderer has, also after it gave up on it.
+    private var shown = Wish()
+    private var hasGivenUp = false
+    private var isWarm = false
+    private var retries = 0
+    private var check: Timer?
+    private var plan: DispatchWorkItem?
+    private var observers: [NSObjectProtocol] = []
+    private var told: Set<String> = []
+    private var state = PictureState.plain
+    /// Where the drawn part begins, from 0 to 1, while the viewer compares.
+    var split: Double? { didSet { if split != oldValue { cut() } } }
+    var showsOriginal = false { didSet { renderer?.comparing = showsOriginal } }
+
+    init(film: Film, fps: Double, megabits: Double, look: PictureLook, wishes: TrackWishes?, on surface: AppleSurface) {
+        (self.film, self.fps, self.megabits, self.look, self.wishes, self.surface) = (film, fps, megabits, look, wishes, surface)
+        SMPVMetalGraph.shaderDirectory = Shaders.folder.path(percentEncoded: false)
+        observers.append(NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.isWarm, ProcessInfo.processInfo.thermalState == .nominal || ProcessInfo.processInfo.thermalState == .fair else { return }
+            self.isWarm = false
+            self.again()
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
+        })
+    }
+
+    func stop() {
+        end()
+        plan?.cancel()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        (onState, onNotice) = (nil, nil)
+    }
+
+    func set(_ look: PictureLook) {
+        self.look = look
+        refresh()
+    }
+
+    func set(away: Away?) {
+        guard away != self.away else { return }
+        self.away = away
+        shown = Wish()
+        refresh()
+    }
+
+    /// The view has another size. Its layers follow at once, and what is drawn a moment later.
+    func placed(from old: CGRect) {
+        guard let surface else { return }
+        if let renderer, let scale {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            renderer.scale = scale
+            renderer.resize()
+            cut()
+            for layer in renderer.layers { layer.followTurn(of: surface, from: old) }
+            CATransaction.commit()
+        }
+        plan?.cancel()
+        let next = DispatchWorkItem { [weak self] in self?.refresh() }
+        plan = next
+        DispatchQueue.main.asyncAfter(deadline: .now() + (renderer == nil && shown.isEmpty ? 0 : 0.5), execute: next)
+    }
+
+    func speedChanged() { renderer?.followScreen(PictureDisplay.rate) }
+
+    var isDrawing: Bool { renderer?.displaying == true }
+
+    /// The picture with everything that is done to it. False where only Apple's player has one.
+    func takePicture(_ done: @escaping (CGImage?) -> Void) -> Bool { renderer?.takePicture(done) ?? false }
+
+    var load: PictureLoad? {
+        guard let renderer, renderer.displaying else { return nil }
+        let speed = max(1, Double(surface?.video.player?.rate ?? 1))
+        // The neural engine works on the next picture while the graphics chip draws this one, so the slower of them counts.
+        let drawn = renderer.gpuMilliseconds, beside = renderer.stageMilliseconds
+        return PictureLoad(milliseconds: renderer.usesNeuralEngine ? max(drawn, beside) : drawn + beside,
+                           limit: 1000 / (fps > 0 ? fps : 24) / speed / (renderer.inBetween ? 2 : 1), skipped: Int(renderer.drops), usesNeuralEngine: renderer.usesNeuralEngine)
+    }
+
+    /// For the statistics.
+    var words: String? {
+        guard let renderer, renderer.displaying else { return nil }
+        let names = (renderer.chain ?? []).map(Shaders.name)
+        if names.isEmpty { return shown.effect.map { SMPVEnhancedHDR.effects().indices.contains(Int($0)) ? SMPVEnhancedHDR.effects()[Int($0)] : "Colours" } ?? "Sharp sizing" }
+        return names.joined(separator: ", ")
+    }
+
+    var dolbyWords: String? {
+        guard film.dolbyProfile > 0, let renderer, renderer.displaying else { return nil }
+        if renderer.nativeDetail { return DolbyMode.edges.name }
+        if renderer.sourceMetadata { return DolbyMode.own.name }
+        return renderer.dolbyEnabled ? DolbyMode.rebuilt.name : DolbyMode.hdr.name
+    }
+
+    // MARK: What is wanted
+
+    /// Settings can have changed too.
+    func refresh() {
+        plan?.cancel()
+        guard let surface, surface.pixelScale != nil, surface.bounds.width > 1 else { return }
+        let next = wish(on: surface.picture(for: CGSize(width: film.width, height: film.height)).size)
+        if let away {
+            end()
+            shown = Wish()
+            return report(next.isEmpty || away == .background ? .plain : .elsewhere(away.words))
+        }
+        guard next != shown else { return }
+        hasGivenUp = false
+        retries = 0
+        show(next)
+    }
+
+    func wish(on size: CGSize) -> Wish {
+        let preset = look.preset ?? PictureSettings.preset(), noise = look.reducesNoise ? ["Anime4K_Denoise_Bilateral_Mode.glsl"] : []
+        var wish = Wish(colours: look.colours, keepsSize: !PictureSettings.easesOff)
+        let betweens = PictureSettings.smoothsMotion && !film.isHDR && SMPVFrameStage.can(Shaders.betweenPictures, width: Int32(film.width), height: Int32(film.height), bits: Int32(film.bits))
+        if let files = look.ownShaders {
+            let effects = SMPVEnhancedHDR.effects() ?? [], use = usable(files.filter { !effects.contains($0) })
+            if film.isHDR, use.isEmpty { wish.effect = files.lazy.compactMap { effects.firstIndex(of: $0) }.first.map(UInt.init) }
+            wish.sizes = use.isEmpty ? [] : ShaderSet.ladder(use).map { (betweens ? [Shaders.betweenPictures] : []) + noise + $0 }
+        } else if PicturePlan.mayTouch(film) {
+            wish.sizes = planned(preset, size, betweens: betweens).map { (names: [String]) in
+                let first = names.first == Shaders.betweenPictures ? 1 : 0
+                return Array(names.prefix(first)) + noise + names.dropFirst(first)
+            }
+        } else {
+            wish.isLeftAlone = preset != .plain
+        }
+        if wish.sizes.isEmpty, !noise.isEmpty { wish.sizes = [noise] }
+        if film.isHDR, wish.sizes.isEmpty, wish.effect == nil, !wish.colours.arePlain { wish.effect = UInt(SMPVEnhancedHDR.effects().count) }
+        // Colours of an ordinary film are changed while it is drawn, whatever else is done to it.
+        if !film.isHDR, wish.sizes.isEmpty, !wish.colours.arePlain { wish.sizes = [[]] }
+        if film.dolbyProfile > 0, !wish.isEmpty {
+            let mode = PictureSettings.dolby
+            wish.dolby = !wish.colours.arePlain && mode != .hdr ? .rebuilt : mode
+        }
+        return wish
+    }
+
+    private func planned(_ preset: PicturePreset, _ size: CGSize, betweens: Bool) -> [[String]] {
+        let wish = wishes?.now, scale = scale ?? 1
+        let source = PicturePlan.Source(width: film.width, height: film.height, bits: film.bits, fps: fps > 0 ? fps : 24, megabits: megabits,
+                                        kind: wish?.isAnime == true ? .anime : wish?.isDrawn == true ? .drawn : .film, hdr: film.isHDR,
+                                        dense: film.codec == .hevc || film.codec == .av1)
+        var display = PictureDisplay.now
+        (display.width, display.height) = (size.width * scale, size.height * scale)
+        display.hasExtras = true
+        if SMPVFrameStage.can("Neural engine ArtCNN_C4F32", width: Int32(film.width), height: Int32(film.height), bits: Int32(film.bits)) { display.neural = SMPVFrameStage.engineSpeed }
+        var steps = PictureSettings.steps
+        if let luma = steps.luma, luma == .apple || luma == .model,
+           !SMPVFrameStage.can(luma == .apple ? "Apple upscaler" : "Neural model", width: Int32(film.width), height: Int32(film.height), bits: Int32(film.bits)) { steps.luma = nil }
+        let plan = PicturePlan.make(preset, for: source, on: display, steps: steps, fillsIn: betweens)
+        let ladder = plan.ladder.map(\.shaders)
+        if ladder.last?.isEmpty == false { return ladder }
+        // Apple enlarges a little softly. Drawing it here is sharper, and only worth the work where it shows.
+        return PicturePlan.enlarges(source, display) > 1.25 && !display.savesPower && preset != .saver ? [[]] : []
+    }
+
+    /// Without those that are gone or can't be drawn here, and says so once.
+    private func usable(_ files: [String]) -> [String] {
+        files.filter { file in
+            guard let problem = Shaders.problem(file) else { return true }
+            if told.insert(file).inserted { onNotice?("\(Shaders.name(file)) isn’t used. \(problem.words)") }
+            return false
+        }
+    }
+
+    // MARK: Drawing
+
+    private var scale: CGFloat? { surface?.pixelScale.map { $0 * MPVConfigManager.shared().renderScaleFactor } }
+
+    private func show(_ wish: Wish) {
+        // Another way to treat Dolby Vision begins afresh.
+        if wish.dolby != shown.dolby || wish.isEmpty { end() }
+        shown = wish
+        guard !wish.isEmpty else { return report(wish.isLeftAlone ? .leftAlone(hdr: film.isHDR) : .plain) }
+        guard renderer != nil || begin() else { return }
+        guard let renderer else { return }
+        renderer.keepsSize = wish.keepsSize
+        renderer.colours = wish.colours.engine
+        if let effect = wish.effect { renderer.effect = effect } else { renderer.applySizes(wish.sizes) }
+        if let dolby = wish.dolby { use(dolby) }
+        renderer.comparing = showsOriginal
+        cut()
+        report(wish.names.isEmpty && wish.effect == nil ? .plain : .preparing(wish.names))
+        watch()
+    }
+
+    private func begin() -> Bool {
+        guard let surface, let scale else { return false }
+        let next = SMPVEnhancedHDR()
+        next.standard = !film.isHDR
+        next.bits = Int32(film.bits)
+        next.fps = fps
+        #if os(macOS)
+        next.view = surface
+        #endif
+        guard next.start(above: surface.video, scale: scale, failure: { [weak self] in self?.failed() }) else {
+            hasGivenUp = true
+            report(.stopped("Shaders can’t be drawn on this device."))
+            return false
+        }
+        next.onSize = { [weak self] names, _ in
+            guard let self else { return }
+            let names = names ?? []
+            self.report(names == self.shown.names ? .working(names) : .lighter(names))
+        }
+        renderer = next
+        speedChanged()
+        return true
+    }
+
+    private func end() {
+        check?.invalidate()
+        check = nil
+        renderer?.stop()
+        renderer = nil
+    }
+
+    private func use(_ mode: DolbyMode) {
+        guard let renderer, !renderer.dolbyEnabled else { return }
+        switch mode {
+        case .hdr: break
+        case .edges: renderer.enableNativeDetail()
+        case .own:
+            renderer.enableSourceMetadata { [weak self] in
+                self?.renderer?.enableNativeDetail()
+                self?.onNotice?("The film’s Dolby Vision data can’t be used here, so only its edges are sharper.")
+            }
+        case .rebuilt:
+            renderer.enableDolby { [weak self] in self?.onNotice?("Dolby Vision can’t be made for this here. The film shows in HDR.") }
+        }
+    }
+
+    /// The renderer says when it changes to a lighter set, but not when the first one is there.
+    private func watch() {
+        check?.invalidate()
+        check = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self, let renderer = self.renderer else { return timer.invalidate() }
+            // HDR shaders can have nothing to do for a film of this size.
+            if renderer.status == "Inactive at this resolution" {
+                timer.invalidate()
+                return self.report(.working([]))
+            }
+            guard renderer.settled else { return }
+            timer.invalidate()
+            self.speedChanged()
+            guard case .preparing = self.state else { return }
+            let names = renderer.chain ?? []
+            self.report(self.shown.effect != nil || names == self.shown.names ? .working(self.shown.effect == nil ? names : [self.words ?? ""]) : .lighter(names))
+        }
+    }
+
+    /// It stops by itself when it can't go on, and the film goes on without it.
+    private func failed() {
+        let status = renderer?.status, hadShaders = !(renderer?.chain ?? []).isEmpty, names = shown.names
+        end()
+        hasGivenUp = true
+        isWarm = status == "Device too warm"
+        if status == nil, retries < 3 {
+            // No pictures came for a while, for example because the film was moved. That passes.
+            retries += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2 * Double(retries)) { [weak self] in
+                guard let self, self.hasGivenUp, self.away == nil else { return }
+                self.again()
+            }
+            return
+        }
+        // Whoever wants it anyway is told when even that isn't possible.
+        if !isWarm && !shown.keepsSize && !["Shader compilation failed", "Shader stack exceeds Metal limits"].contains(status) {
+            report(.tooMuch)
+            if hadShaders { onNotice?("This was too much work for this device, so the film plays as it was made. Under Picture you can keep it on anyway.") }
+            return
+        }
+        let words = isWarm ? "Shaders are off while this device cools down."
+            : status == "Shader compilation failed" ? "One of these shaders doesn’t work, so the film plays without them."
+            : status == "Shader stack exceeds Metal limits" ? "Together these shaders need more memory than there is for this film."
+            : "This device can’t draw these shaders for this film at all, so it plays as it was made."
+        report(.stopped(words))
+        if hadShaders { onNotice?(words) }
+        if status == "Shader compilation failed" { findBroken(names) }
+    }
+
+    /// Only a full translation finds every mistake.
+    private func findBroken(_ names: [String]) {
+        let paths = names.filter { Shaders.isShader(name: $0) }.map { ($0, Shaders.path($0)) }
+        Task.detached { [weak self] in
+            for (name, path) in paths {
+                guard let problem = SMPVMetalGraph.problem(with: path, directory: SMPVEnhancedHDR.directory(), needsMPV: nil) else { continue }
+                let words = "\(Shaders.name(name)) doesn’t work. \(problem)"
+                return await MainActor.run { [weak self] in self?.report(.stopped(words)) }
+            }
+        }
+    }
+
+    private func again() {
+        hasGivenUp = false
+        let wish = shown
+        shown = Wish()
+        show(wish)
+    }
+
+    private func cut() {
+        guard let renderer, let surface else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let all = surface.bounds
+        renderer.shownIn = split.map { CGRect(x: all.width * $0, y: 0, width: all.width * (1 - $0), height: all.height) } ?? .null
+        CATransaction.commit()
+    }
+
+    private func report(_ next: PictureState) {
+        state = next
+        onState?(next)
+    }
+}
