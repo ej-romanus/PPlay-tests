@@ -1,0 +1,878 @@
+import Foundation
+import Testing
+@testable import PPlay
+
+/// Stands in for a player, so nothing is opened or heard.
+class StandIn: PlayerBackend {
+    weak var delegate: PlayerBackendDelegate?
+    let view = PlatformView()
+    var opened: [(place: TimeInterval, choices: PlayerChoices)] = []
+    var link: URL?
+    var seeks: [TimeInterval] = []
+    var closed = false
+    var waits = false
+    var knowsTracks = false
+    var volumes: [Double] = [], speeds: [Double] = [], steps: [Int] = []
+    var fades: [Double] = []
+    var reachesTelevision = false
+    var reopensForTelevision = true
+    var chosenSubtitles: [Int] = []
+    var addedSubtitles: [String] = []
+
+    func open(_ item: PlayerItem, at start: TimeInterval, with choices: PlayerChoices) {
+        opened.append((start, choices))
+        link = item.url
+    }
+    func close() { closed = true }
+    func play() { say(.paused(false)) }
+    func pause() { say(.paused(true)) }
+    func seek(to place: TimeInterval, exact: Bool) { seeks.append(place) }
+    func step(_ way: Int) { steps.append(way) }
+    func setSpeed(_ speed: Double) { speeds.append(speed) }
+    func setVolume(_ volume: Double) { volumes.append(volume) }
+    func fade(to part: Double) { fades.append(part) }
+    func setFills(_ fills: Bool) {}
+    func selectAudio(_ id: Int) {}
+    func selectSubtitles(_ id: Int) { chosenSubtitles.append(id) }
+    func addSubtitles(_ subtitles: [PlayerItem.Subtitle]) { addedSubtitles += subtitles.map(\.title) }
+    var pictures: [PictureLook] = [], sounds: [SoundLook] = [], seconds: [Int] = []
+    var film: Film?
+    var playsSound = true
+    var pictureLoad: PictureLoad?
+    func setPicture(_ look: PictureLook) { pictures.append(look) }
+    var settingsChanges = 0
+    func pictureSettingsChanged() { settingsChanges += 1 }
+    func setSound(_ look: SoundLook) { sounds.append(look) }
+    func canPlay(_ look: SoundLook) -> Bool { playsSound }
+    var covers: [Int] = []
+    var hidden: [Bool] = []
+    func hideSubtitles(_ hidden: Bool) { self.hidden.append(hidden) }
+    func setCovered(_ part: Int) { covers.append(part) }
+    func selectSecondSubtitles(_ id: Int) { seconds.append(id) }
+    var delays: [Double] = []
+    func setSubtitleDelay(_ delay: Double) { delays.append(delay) }
+    /// When the lines of the film's own subtitles begin.
+    var ownLines: [Double] = []
+    var knowsLinesAhead = true
+    func canLearnLines(of id: Int) -> Bool { !ownLines.isEmpty }
+    func learnLines(of id: Int, _ tell: @escaping ([Double]) -> Void) { tell(ownLines) }
+    func setSmallWindow(open: Bool) {}
+    func requestInfo() {}
+
+    func say(_ event: PlayerEvent) { delegate?.backend(self, event) }
+}
+
+/// Like a player that isn't ready yet.
+final class QuietStandIn: StandIn {
+    override func play() {}
+    override func pause() {}
+}
+
+/// Stands in for reading the start of a film. The test says what it finds.
+final class StandInReader: FilmReader {
+    private var answer: ((FilmAnswer) -> Void)?
+    var firstHangs = false
+    var trusts = false
+    var reads = 0
+    var picks: [PlayerPick] = []
+    var stopped = false
+
+    func read(_ item: PlayerItem, at start: TimeInterval, pick: PlayerPick, answer: @escaping (FilmAnswer) -> Void) {
+        reads += 1
+        picks.append(pick)
+        self.answer = answer
+    }
+
+    func stop() {
+        stopped = true
+        answer = nil
+    }
+
+    func say(_ found: FilmAnswer) {
+        let answer = self.answer
+        self.answer = nil
+        answer?(found)
+    }
+}
+
+@Suite @MainActor struct PlayerModelTests {
+    private let item = PlayerItem(url: URL(string: "https://example.com/a.mkv")!, title: "A", start: 60)
+
+    /// The sheet with the tracks can open while the viewer still moves the lines, and either is enough to hide them.
+    @Test func subtitlesHideWhileSomethingCoversThem() {
+        let (model, player) = playing()
+        model.coverSubtitles(true)
+        model.moveSubtitles(true)
+        model.coverSubtitles(false)
+        model.moveSubtitles(false)
+        #expect(player.hidden == [true, true, true, false])
+    }
+
+    private func playing() -> (PlayerModel, StandIn) {
+        let player = StandIn()
+        let model = PlayerModel(item: item, mpv: { player })
+        model.start()
+        player.say(.ready)
+        player.say(.time(60, duration: 100, buffered: 80))
+        return (model, player)
+    }
+
+    @Test func repeatsAndTellsNobodyThatItEnded() async throws {
+        let (model, player) = playing()
+        defer { model.close() }
+        var ends = 0
+        model.onReport = { if $0 == .ended { ends += 1 } }
+        model.setRepeats(true)
+        // Anywhere else it would be a lost connection.
+        player.say(.time(99, duration: 100, buffered: 100))
+        player.say(.ended)
+        // It starts over only once the player has said that it stopped.
+        for _ in 1...200 where player.seeks.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(ends == 0 && player.seeks.last == 0 && model.phase == .ready)
+        model.setRepeats(false)
+        model.seek(to: 99)
+        player.say(.ended)
+        #expect(ends == 1)
+    }
+
+    @Test func theSleepTimerComesBeforeRepeating() {
+        let (model, player) = playing()
+        defer { model.close() }
+        var ends = 0
+        model.onReport = { if $0 == .ended { ends += 1 } }
+        model.setRepeats(true)
+        model.mayRepeat = { false }
+        player.say(.time(99, duration: 100, buffered: 100))
+        player.say(.ended)
+        #expect(ends == 1 && model.phase == .ended)
+    }
+
+    @Test func fourTurnsAreNone() {
+        let (model, _) = playing()
+        defer { model.close() }
+        model.turnPicture()
+        #expect(model.turns == 1)
+        for _ in 1...3 { model.turnPicture() }
+        #expect(model.turns == 0)
+    }
+
+    @Test func opensWhereItStopped() {
+        let (model, player) = playing()
+        defer { model.close() }
+        #expect(player.opened.map(\.place) == [60])
+        #expect(model.phase == .ready)
+        #expect(model.duration == 100)
+        #expect(!model.showing)
+        player.say(.picture)
+        #expect(model.showing)
+    }
+
+    // MARK: Links that run out
+
+    /// Counts how often a new link was asked for.
+    private final class Links { var asked = 0 }
+
+    private func renewing(_ fresh: PlayerItem?) -> (PlayerModel, StandIn, Links) {
+        let (model, player) = playing()
+        let links = Links()
+        model.onRenew = {
+            links.asked += 1
+            return fresh
+        }
+        return (model, player, links)
+    }
+
+    private func wait(until done: () -> Bool) async throws {
+        for _ in 0..<300 where !done() { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func aLinkThatRanOutIsReplacedAtTheSamePlace() async throws {
+        let new = PlayerItem(url: URL(string: "https://example.com/new.mkv")!, title: "Other words", headers: ["Referer": "x"], start: 5)
+        let (model, player, links) = renewing(new)
+        defer { model.close() }
+        var failures = 0
+        model.onReport = { if $0 == .failed { failures += 1 } }
+        player.say(.picture)
+        player.say(.time(80, duration: 100, buffered: 80))
+        player.say(.decodesSlowly)
+        #expect(model.notice != nil)
+        player.say(.notice("Something else"))
+        player.say(.failed("Gone"))
+        #expect(model.phase == .opening)
+        try await wait { player.opened.count == 2 }
+        // It says that once for a film.
+        player.say(.decodesSlowly)
+        #expect(model.notice == "Something else")
+        #expect(player.link == new.url && player.opened.last?.place == 80)
+        #expect(model.item.title == "A" && model.item.headers == new.headers)
+        #expect(failures == 0 && links.asked == 1)
+        // The new one doesn't work either, so it isn't the link.
+        player.say(.ready)
+        player.say(.picture)
+        player.say(.failed("Gone"))
+        try await wait { model.phase == .failed("Gone") }
+        #expect(model.phase == .failed("Gone"))
+        #expect(failures == 1 && links.asked == 1)
+    }
+
+    @Test func aLinkThatNeverPlayedIsLeftToTheNextSource() {
+        let (model, player, links) = renewing(nil)
+        defer { model.close() }
+        player.say(.failed("Gone"))
+        #expect(model.phase == .failed("Gone") && links.asked == 0)
+    }
+
+    @Test func withoutANewLinkTheOldOneIsTriedAgain() async throws {
+        let (model, player, links) = renewing(nil)
+        defer { model.close() }
+        player.say(.picture)
+        player.say(.failed("Gone"))
+        try await wait { model.phase == .failed("Gone") }
+        #expect(model.phase == .failed("Gone") && links.asked == 1)
+        model.retry()
+        try await wait { player.opened.count == 2 }
+        #expect(player.opened.count == 2 && player.link == item.url)
+    }
+
+    @Test func outOfSightItWaitsForTheViewer() async throws {
+        let (model, player, links) = renewing(PlayerItem(url: URL(string: "https://example.com/new.mkv")!, title: "A"))
+        defer { model.close() }
+        player.say(.picture)
+        model.pause()
+        model.left()
+        player.say(.failed("Gone"))
+        #expect(model.phase == .failed("Gone") && links.asked == 0)
+        model.returned()
+        try await wait { player.opened.count == 2 }
+        #expect(links.asked == 1 && player.opened.last?.choices.playing == false)
+    }
+
+    @Test func subtitlesStayMovedInTheNextEpisode() async throws {
+        let name = "PlayerModelTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        func opens(_ label: TrackLabel) -> (PlayerModel, StandIn) {
+            let player = StandIn()
+            let model = PlayerModel(item: item, mpv: { player }, wishes: TrackWishes(title: "tt1", store: store))
+            model.start()
+            player.say(.ready)
+            player.say(.tracks(audio: [], subtitles: [PlayerTrack(id: 1, name: "English", selected: true, label: label)]))
+            return (model, player)
+        }
+        let label = TrackLabel(language: "en", title: "One", isAdded: true, addon: "Subs")
+        let (first, _) = opens(label)
+        first.setSubtitleDelay(1)
+        first.setSubtitleDelay(1.5)
+        first.close()
+        #expect(KeptTracks.of("tt1", in: store).delay?.seconds == 1.5)
+
+        let (other, _) = opens(TrackLabel(language: "en"))
+        #expect(other.choices.subtitleDelay == 0, "the film's own don't need it")
+        other.close()
+        let (second, player) = opens(TrackLabel(language: "en", title: "Two", isAdded: true, addon: "Subs"))
+        #expect(second.choices.subtitleDelay == 1.5 && player.delays == [1.5])
+        player.say(.tracks(audio: [], subtitles: [PlayerTrack(id: 2, name: "French", selected: true, label: TrackLabel(language: "fr"))]))
+        #expect(second.choices.subtitleDelay == 0)
+        second.setSubtitleDelay(0)
+        second.close()
+        #expect(KeptTracks.of("tt1", in: store).delay == nil)
+    }
+
+    @Test func neverSeeksPastTheEnds() {
+        let (model, player) = playing()
+        defer { model.close() }
+        model.seek(to: 500)
+        model.seek(to: -5)
+        #expect(player.seeks == [100, 0])
+    }
+
+    @Test func playsAgainFromTheStart() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.time(99, duration: 100, buffered: 100))
+        player.say(.paused(true))
+        player.say(.ended)
+        #expect(model.phase == .ended)
+        #expect(model.time == 100)
+        model.togglePlay()
+        #expect(player.seeks == [0])
+        #expect(model.phase == .ready)
+    }
+
+    @Test func aFilmThatEndedDoesNotStartByItselfAfterADragBack() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.time(99, duration: 100, buffered: 100))
+        player.say(.ended)      // mpv says this first
+        player.say(.paused(true))
+        model.seek(to: 50)
+        #expect(model.phase == .ready)
+        #expect(model.paused)
+        #expect(!model.choices.playing)
+    }
+
+    @Test func aChannelThatEndedGetsANewConnection() {
+        let player = StandIn()
+        let model = PlayerModel(item: PlayerItem(url: item.url, title: "A", start: 0), mpv: { player })
+        model.start()
+        defer { model.close() }
+        player.say(.ready)
+        player.say(.time(30, duration: 0, buffered: 30))
+        player.say(.ended)
+        #expect(model.phase == .ended)
+        model.togglePlay()
+        #expect(player.seeks.isEmpty)
+        #expect(player.opened.count == 2)
+        #expect(player.opened.last?.place == 0)
+        #expect(player.opened.last?.choices.playing == true)
+    }
+
+    @Test func thePlayKeyTriesAgainAfterAFailure() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.failed("Gone"))
+        model.hold()        // such as when headphones are taken out
+        model.togglePlay()
+        #expect(model.phase == .opening)
+        #expect(!model.paused)
+        #expect(player.opened.last?.choices.playing == true)
+    }
+
+    @Test func nothingIsTriedAgainOutOfSight() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.failed("Gone"))
+        model.left()
+        model.togglePlay()
+        #expect(player.opened.count == 1)
+    }
+
+    @Test func triesAgainWhereItFailed() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.time(70, duration: 100, buffered: 80))
+        #if os(iOS)
+        #expect(UIApplication.shared.isIdleTimerDisabled)
+        #endif
+        player.say(.failed("Gone"))
+        #expect(model.phase == .failed("Gone"))
+        #if os(iOS)
+        #expect(!UIApplication.shared.isIdleTimerDisabled)      // there is nothing left to keep the screen on for
+        #endif
+        #expect(!model.serverIsUnknown)
+        model.retry()
+        #expect(model.phase == .opening)
+        #expect(player.opened.last?.place == 70)
+    }
+
+    @Test func aLostConnectionIsNotTheEnd() {
+        let (model, player) = playing()
+        defer { model.close() }
+        var saved: [TimeInterval] = []
+        model.onProgress = { place, _ in saved.append(place) }
+        player.say(.time(70, duration: 100, buffered: 70))
+        player.say(.paused(true))       // both players do that at the end
+        player.say(.ended)
+        #expect(model.phase == .opening)
+        #expect(!model.paused)
+        #expect(player.opened.last?.place == 70)
+        #expect(player.opened.last?.choices.playing == true)
+        // Once more at the same place, and it is up to the viewer.
+        player.say(.ready)
+        player.say(.time(71, duration: 100, buffered: 71))
+        player.say(.ended)
+        #expect(model.phase == .failed(PlaybackFailure.cutOff))
+        #expect(player.opened.count == 2)
+        #expect(saved.allSatisfy { $0 < 100 })
+        model.retry()
+        #expect(player.opened.last?.place == 71)
+    }
+
+    @Test func pausingWhileOpeningCounts() {
+        let player = QuietStandIn()
+        let model = PlayerModel(item: item, mpv: { player })
+        model.start()
+        defer { model.close() }
+        model.togglePlay()
+        #expect(model.paused)
+        #expect(!model.choices.playing)
+        model.togglePlay()
+        #expect(!model.paused)
+        #expect(model.choices.playing)
+    }
+
+    @Test func nothingStartsOutOfSight() {
+        let (model, mpv, reader) = reading(pick: .apple)
+        defer { model.close() }
+        model.left()
+        reader.say(.mpv)
+        #expect(mpv.opened.last?.choices.playing == false)
+        mpv.say(.ready)
+        model.returned()
+        #expect(model.choices.playing)
+        #expect(!model.paused)
+    }
+
+    @Test func playsOnReturnWhenTheAppLeftFirst() {
+        let player = StandIn()
+        let model = PlayerModel(item: item, mpv: { player })
+        defer { model.close() }
+        model.start(outOfSight: true)
+        player.say(.ready)
+        #expect(model.paused)
+        model.returned()
+        #expect(model.choices.playing)
+        #expect(!model.paused)
+    }
+
+    @Test func whatWasPausedStaysPausedOnReturn() {
+        let (model, mpv, reader) = reading(pick: .apple)
+        defer { model.close() }
+        model.pause()
+        model.left()
+        reader.say(.mpv)
+        model.returned()
+        #expect(mpv.opened.last?.choices.playing == false)
+        #expect(model.paused)
+    }
+
+    @Test func asksBeforeAnUnknownServer() {
+        let (model, player) = playing()
+        defer { model.close() }
+        player.say(.failed("Who?", unknownServer: true))
+        #expect(model.serverIsUnknown)
+        model.playFromUnknownServer()
+        #expect(!model.serverIsUnknown)
+        #expect(player.opened.last?.choices.trustsServer == true)
+    }
+
+    @Test func readsFromAnUnknownServerOnlyOnceTheViewerAgrees() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        #expect(!reader.trusts)
+        reader.say(.unknown)
+        mpv.say(.failed("Who?", unknownServer: true))
+        #expect(model.serverIsUnknown)
+        model.playFromUnknownServer()
+        #expect(reader.reads == 2)
+        #expect(reader.trusts)
+    }
+
+    /// Apple's player would have to ask that server itself, and it never trusts it.
+    @Test func aPlaylistFromAnUnknownServerIsForMPV() {
+        let (model, mpv, reader) = reading("https://example.com/list.m3u8")
+        defer { model.close() }
+        #expect(reader.reads == 1)
+        reader.say(.unknown)
+        mpv.say(.failed("Who?", unknownServer: true))
+        model.playFromUnknownServer()
+        #expect(reader.reads == 1)
+        #expect(mpv.opened.last?.choices.trustsServer == true)
+    }
+
+    @Test func addedSubtitlesComeLastAndAreShown() throws {
+        let (model, player) = playing()
+        defer { model.close() }
+        let file = FileManager.default.temporaryDirectory.appending(path: "Mine \(UUID().uuidString).srt")
+        try Data("1\n00:00:01,000 --> 00:00:02,000\nHello\n".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        player.say(.tracks(audio: [], subtitles: [PlayerTrack(id: 1, name: "English", selected: true), PlayerTrack(id: 2, name: "A file", selected: false)]))
+        try model.addSubtitles(from: file)
+        #expect(player.addedSubtitles == [file.deletingPathExtension().lastPathComponent])
+        #expect(player.chosenSubtitles == [3])
+        player.say(.failed("Oops", unknownServer: false))
+        model.retry()
+        #expect(player.opened.last?.choices.subtitles == 3)
+        #expect(player.opened.last?.choices.addedSubtitles.count == 1)
+    }
+
+    @Test func theOtherPlayerGetsTheSamePlaceAndChoices() {
+        let first = StandIn(), second = StandIn()
+        var players = [second, first]
+        let model = PlayerModel(item: item, mpv: { players.removeLast() })
+        model.start()
+        defer { model.close() }
+        first.say(.ready)
+        first.say(.time(75, duration: 100, buffered: 80))
+        model.setSpeed(1.5)
+        model.selectAudio(2)
+        model.selectSubtitles(0)
+        model.pause()
+        first.say(.handsOver)
+        #expect(first.closed)
+        #expect(model.picture === second.view)
+        #expect(second.opened.last?.place == 75)
+        #expect(second.opened.last?.choices == PlayerChoices(playing: false, speed: 1.5, audio: 2, subtitles: 0, secondSubtitles: 0))
+        first.say(.time(10, duration: 20, buffered: 20))      // too late to count
+        #expect(model.time == 75)
+    }
+
+    @Test func savesWhenPausedAndClosed() {
+        let (model, player) = playing()
+        var saved: [TimeInterval] = []
+        model.onProgress = { place, _ in saved.append(place) }
+        player.say(.paused(true))
+        model.close()
+        #expect(saved == [60, 60])
+        #expect(player.closed)
+    }
+
+    @Test func reportsWhatHappens() {
+        let player = StandIn()
+        let model = PlayerModel(item: item, mpv: { player })
+        var reports: [PlayerReport] = []
+        model.onReport = { reports.append($0) }
+        model.start()
+        player.say(.time(0, duration: 100, buffered: 0))       // not from where the film starts
+        player.say(.ready)
+        player.say(.time(60, duration: 100, buffered: 80))
+        model.seek(to: 96)
+        player.say(.time(61, duration: 100, buffered: 80))     // from before the skip
+        player.say(.time(99, duration: 100, buffered: 100))
+        player.say(.paused(true))
+        player.say(.ended)
+        model.close()
+        #expect(reports == [.paused(false), .moved(to: 60, of: 100), .moved(to: 96, of: 100), .moved(to: 96, of: 100),
+                            .paused(true), .ended])
+    }
+
+    // MARK: Choosing the player
+
+    private func reading(_ link: String = "https://example.com/a.mkv", pick: PlayerPick = .automatic, patience: Duration = .seconds(10))
+        -> (model: PlayerModel, mpv: StandIn, reader: StandInReader) {
+        let mpv = StandIn(), reader = StandInReader()
+        let model = PlayerModel(item: PlayerItem(url: URL(string: link)!, title: "A", start: 60), pick: pick, mpv: { mpv }, reader: { reader },
+                                patience: patience)
+        model.start()
+        return (model, mpv, reader)
+    }
+
+    @Test func aSilentLinkIsAskedOnceMoreAndThenSaysSo() async throws {
+        let (model, mpv, reader) = reading(patience: .milliseconds(50))
+        defer { model.close() }
+        reader.say(.silent)
+        #expect(mpv.opened.count == 2)
+        #expect(model.phase == .opening)
+        while model.phase == .opening { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(model.phase == .failed(PlaybackFailure.silent))
+        #expect(mpv.opened.count == 2)
+        mpv.say(.ready)         // it came after all
+        #expect(model.phase == .ready)
+    }
+
+    @Test func mpvGetsANewConnectionWhenOnlyItsOwnHangs() async throws {
+        let (model, mpv, reader) = reading(patience: .milliseconds(50))
+        defer { model.close() }
+        reader.say(.mpv)
+        #expect(mpv.opened.count == 1)
+        while mpv.opened.count == 1 { try await Task.sleep(for: .milliseconds(10)) }
+        // The link is known to answer, so only mpv says when it is over.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(model.phase == .opening)
+        #expect(mpv.opened.count == 2)
+    }
+
+    @Test func mpvIsLeftAloneOnceItKnowsTheFilm() async throws {
+        let (model, mpv, reader) = reading(patience: .milliseconds(50))
+        defer { model.close() }
+        reader.firstHangs = true
+        mpv.knowsTracks = true
+        reader.say(.mpv)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(mpv.opened.count == 1)
+    }
+
+    @Test func mpvAsksAgainAtOnceWhenOnlyTheSecondConnectionAnswers() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        reader.firstHangs = true
+        reader.say(.mpv)
+        #expect(mpv.opened.count == 2)
+        #expect(model.phase == .opening)
+    }
+
+    @Test func aLinkThatFailsOnceIsOpenedAgain() {
+        let (model, mpv, _) = reading("mms://example.com/list")
+        defer { model.close() }
+        mpv.say(.failed(PlaybackFailure.notOpened))
+        #expect(mpv.opened.count == 2)
+        #expect(model.phase == .opening)
+        mpv.say(.failed(PlaybackFailure.notOpened))
+        #expect(model.phase == .failed(PlaybackFailure.notOpened))
+    }
+
+    @Test func applesPlayerGetsTheFilmWhenChosen() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        #expect(mpv.waits)
+        #expect(mpv.opened.map(\.place) == [60])
+        mpv.say(.time(0, duration: 100, buffered: 0))       // mpv doesn't know yet where it starts
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        #expect(mpv.closed)
+        #expect(mpv.waits)
+        #expect(apple.opened.map(\.place) == [60])
+        #expect(model.picture === apple.view)
+        // Trying again stays with it.
+        apple.say(.failed("Gone"))
+        model.retry()
+        #expect(reader.reads == 1)
+        #expect(apple.opened.count == 2)
+    }
+
+    @Test func mpvGetsWhatItIsChosenFor() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        #expect(mpv.waits)
+        reader.say(.mpv)
+        #expect(!mpv.closed)
+        #expect(!mpv.waits)
+        #expect(mpv.opened.map(\.place) == [60])
+        model.retry()
+        #expect(reader.reads == 1)
+        #expect(!mpv.waits)
+    }
+
+    @Test func mpvOpensAgainWhenItWasRefusedWhileReading() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        mpv.say(.failed("Busy"))
+        #expect(model.phase == .opening)
+        reader.say(.mpv)
+        #expect(!mpv.waits)
+        #expect(mpv.opened.count == 2)
+        mpv.say(.failed("Gone"))
+        #expect(model.phase == .failed("Gone"))
+    }
+
+    @Test func mpvStaysOutOfTheWayOfApplesPlayer() {
+        let (model, mpv, reader) = reading(pick: .apple)
+        defer { model.close() }
+        #expect(mpv.opened.isEmpty)
+        reader.say(.mpv)
+        #expect(mpv.opened.count == 1)
+    }
+
+    @Test func mpvOpensWhatCouldNotBeRead() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        reader.say(.unknown)
+        #expect(!mpv.waits)
+        #expect(mpv.opened.count == 1)
+        mpv.say(.failed("Gone"))
+        model.retry()
+        #expect(reader.reads == 2)
+    }
+
+    // MARK: AirPlay
+
+    @Test func applesPlayerTakesOverForATelevision() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        reader.say(.mpv)
+        mpv.say(.ready)
+        mpv.say(.time(75, duration: 100, buffered: 80))
+        model.setAirPlay("Living Room")
+        #expect(reader.picks == [.automatic, .apple])
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        #expect(apple.opened.last?.place == 75)
+        #expect(apple.opened.last?.choices.airPlays == true)
+        #expect(model.notice == nil)
+        apple.say(.television(true))
+        #expect(model.onTelevision)
+        // Back on this device the film stays where it is.
+        apple.say(.television(false))
+        model.setAirPlay(nil)
+        #expect(!model.onTelevision)
+        #expect(apple.opened.count == 1)
+    }
+
+    @Test func saysWhenOnlyTheSoundCanGo() {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        model.setAirPlay("Living Room")
+        reader.say(.mpv)
+        #expect(model.notice?.contains("Living Room") == true)
+    }
+
+    @Test(arguments: [true, false])
+    func opensAgainOnlyWhenTheTelevisionCannotReachIt(reaches: Bool) {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        let apple = StandIn()
+        apple.reachesTelevision = reaches
+        reader.say(.apple(apple))
+        apple.say(.ready)
+        model.setAirPlay("Living Room")
+        #expect(apple.opened.count == (reaches ? 1 : 2))
+        #expect(reader.reads == 1)
+    }
+
+    @Test func aFilmThatATelevisionCannotReachStays() {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        let apple = StandIn()
+        apple.reopensForTelevision = false
+        reader.say(.apple(apple))
+        apple.say(.ready)
+        model.setAirPlay("Living Room")
+        #expect(apple.opened.count == 1)
+        #expect(model.notice != nil)
+    }
+
+    @Test func anEndedFilmPlaysAgainOnTheTelevision() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        reader.say(.mpv)
+        mpv.say(.ready)
+        mpv.say(.time(99, duration: 100, buffered: 100))
+        mpv.say(.ended)
+        model.setAirPlay("Living Room")
+        #expect(reader.reads == 1)
+        model.play()
+        #expect(reader.picks == [.automatic, .apple])
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        #expect(apple.opened.last?.place == 0)
+        #expect(apple.opened.last?.choices.playing == true)
+    }
+
+    @Test func theSmallWindowStaysOpenWhenAirPlayIsChosen() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        reader.say(.mpv)
+        mpv.say(.ready)
+        mpv.say(.smallWindow(.open))
+        model.left()
+        model.setAirPlay("Living Room")
+        #expect(!mpv.closed)
+        #expect(reader.reads == 1)
+        #expect(model.choices.playing)
+        model.returned()
+        #expect(reader.picks == [.automatic, .apple])
+    }
+
+    @Test func aFilmOnItsWayToATelevisionStartsWithThePhoneLocked() {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        model.setAirPlay("Living Room")
+        model.left()
+        #expect(model.choices.playing)
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        #expect(apple.opened.last?.choices.playing == true)
+    }
+
+    @Test func aFilmThatCannotGoToTheTelevisionWaitsForTheViewer() {
+        let (model, mpv, reader) = reading()
+        defer { model.close() }
+        model.setAirPlay("Living Room")
+        model.left()
+        reader.say(.mpv)
+        #expect(mpv.opened.last?.choices.playing == false)
+        mpv.say(.ready)
+        #expect(model.paused)
+        model.returned()
+        #expect(!model.paused)
+    }
+
+    @Test func opensAgainWhenTheSystemRestartsItsMedia() {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        apple.say(.ready)
+        apple.say(.time(75, duration: 100, buffered: 80))
+        apple.say(.handsOver)
+        model.mediaRestarted()
+        #expect(reader.reads == 2)
+        let next = StandIn()
+        reader.say(.apple(next))
+        #expect(next.opened.last?.place == 75)
+    }
+
+    @Test func aPickOfMPVStays() {
+        let (model, mpv, reader) = reading(pick: .mpv)
+        defer { model.close() }
+        model.setAirPlay("Living Room")
+        #expect(reader.reads == 0)
+        #expect(mpv.opened.count == 1)
+        #expect(model.notice != nil)
+    }
+
+    @Test func choicesMadeWhileReadingCount() {
+        let (model, _, reader) = reading()
+        defer { model.close() }
+        model.setSpeed(2)
+        let apple = StandIn()
+        reader.say(.apple(apple))
+        #expect(apple.opened.last?.choices.speed == 2)
+    }
+
+    @Test func applesPlayerIsNotAskedTwice() {
+        var made: [StandIn] = []
+        let reader = StandInReader(), apple = StandIn()
+        let model = PlayerModel(item: item, mpv: { made.append(StandIn()); return made.last! }, reader: { reader })
+        model.start()
+        defer { model.close() }
+        reader.say(.apple(apple))
+        apple.say(.ready)
+        apple.say(.time(80, duration: 100, buffered: 90))
+        apple.say(.handsOver)
+        #expect(apple.closed)
+        #expect(made.last?.opened.map(\.place) == [80])
+        model.retry()
+        model.setPick(.apple)
+        #expect(reader.reads == 1)
+        #expect(made.last?.opened.count == 2)
+    }
+
+    @Test func closingWhileReadingStopsIt() {
+        let (model, mpv, reader) = reading()
+        model.close()
+        #expect(reader.stopped)
+        #expect(mpv.closed)
+        reader.say(.mpv)
+        #expect(mpv.waits)
+    }
+
+    @Test(arguments: ["mms://example.com/a", "srt://example.com/a"])
+    func mpvGetsStreamsUnread(link: String) {
+        let (model, mpv, reader) = reading(link)
+        defer { model.close() }
+        #expect(reader.reads == 0)
+        #expect(mpv.opened.count == 1)
+    }
+
+    @Test(arguments: ["https://example.com/a.m3u8", "https://example.com/a.MPD", "rtsp://example.com/a", "rtmp://example.com/a"])
+    func streamsAreReadFirst(link: String) {
+        let (model, _, reader) = reading(link)
+        defer { model.close() }
+        #expect(reader.reads == 1)
+    }
+
+    @Test func aNewPickOpensTheFilmInPlace() {
+        var made: [StandIn] = []
+        let reader = StandInReader(), apple = StandIn()
+        let model = PlayerModel(item: item, pick: .mpv, mpv: { made.append(StandIn()); return made.last! }, reader: { reader })
+        model.start()
+        defer { model.close() }
+        #expect(reader.reads == 0)
+        made[0].say(.ready)
+        made[0].say(.time(75, duration: 100, buffered: 80))
+        model.setPick(.apple)
+        reader.say(.apple(apple))
+        #expect(apple.opened.map(\.place) == [75])
+        model.setPick(.automatic)
+        #expect(reader.reads == 2)
+        let again = StandIn()
+        reader.say(.apple(again))
+        model.setPick(.apple)       // which it already has
+        #expect(reader.reads == 2)
+        #expect(!again.closed)
+        model.setPick(.mpv)
+        #expect(again.closed)
+        #expect(apple.closed)
+        #expect(made.last?.opened.map(\.place) == [75])
+    }
+}
