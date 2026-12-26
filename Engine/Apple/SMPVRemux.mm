@@ -1,0 +1,1950 @@
+#import "SMPVRemux.h"
+#import "PPRemux.h"
+#import <CoreMedia/CoreMedia.h>
+#include "Matroska.h"
+#include "Mp4Probe.h"
+#include "DolbyConvert.h"
+#include "SoundConvert.h"
+#include <arpa/inet.h>
+#include <atomic>
+#include <map>
+#include <memory>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <zlib.h>
+
+// Blocking byte-range reads. The delegate form lets a server that ignores Range be
+// cancelled at the headers instead of downloading a whole film into memory.
+@interface SMPVRangeReader : NSObject <NSURLSessionDataDelegate>
+@property(atomic,readonly) uint64_t length;
+@property(atomic,readonly,copy) NSString *failure;
+@property(atomic,readonly) CFTimeInterval heard;     // when something last arrived
+@property(atomic,readonly) CFTimeInterval lost;      // when it last gave up on the connection
+- (instancetype)initWithURL:(NSURL *)url headers:(NSDictionary<NSString *,NSString *> *)headers;
+- (NSData *)read:(uint64_t)offset count:(uint64_t)count while:(BOOL (^)(void))wanted;
+/// arrived is called with everything so far, a few times a second. This one waits when a busy server asks for a pause.
+- (NSData *)read:(uint64_t)offset count:(uint64_t)count arrived:(void (^)(NSData *))arrived while:(BOOL (^)(void))wanted;
+/// Starts fetching a part that will be read soon. Reads of it then take what has arrived, and wait for the rest.
+- (void)keep:(uint64_t)offset count:(uint64_t)count;
+/// Stops fetching the part that starts there. It won't be read after all.
+- (void)forget:(uint64_t)offset;
+@property(atomic,readonly) BOOL asking;              // an answer is still to come, or on its way
+- (void)close;
+@end
+
+@interface SMPVRangeJob : NSObject {
+@public
+    NSMutableData *data;
+    uint64_t offset, count;
+    NSInteger status;
+    double pause;               // seconds that the server asks us to stay away
+    NSURL *url;
+    BOOL done, unsupported;
+    CFTimeInterval heard;
+}
+@end
+@implementation SMPVRangeJob @end
+
+@interface SMPVRangeReader ()
+@property(atomic,readwrite) uint64_t length;
+@property(atomic,readwrite,copy) NSString *failure;
+@property(atomic,readwrite) CFTimeInterval heard, lost;
+@end
+
+@implementation SMPVRangeReader {
+    NSURL *_url, *_direct;
+    NSDictionary<NSString *,NSString *> *_headers;
+    NSURLSession *_session;
+    NSCondition *_condition;
+    NSMutableDictionary<NSNumber *,SMPVRangeJob *> *_jobs;
+    SMPVRangeJob *_kept;
+    NSURLSessionDataTask *_keeping;
+    BOOL _closed;
+    double _patience;           // seconds without data before a request counts as lost
+}
+
+// These belong to the connection, or would change which bytes come back.
+static BOOL carriesHeader(NSString *name) {
+    return ![@[@"range",@"host",@"connection",@"content-length",@"accept-encoding",@"if-range"] containsObject:name.lowercaseString];
+}
+static BOOL privateHeader(NSString *name) {
+    return [@[@"authorization",@"cookie",@"proxy-authorization"] containsObject:name.lowercaseString];
+}
+static BOOL sameOrigin(NSURL *a,NSURL *b) {
+    return a.host && [a.host caseInsensitiveCompare:b.host ?: @""]==NSOrderedSame && [a.scheme isEqual:b.scheme] && (a.port==b.port || [a.port isEqual:b.port]);
+}
+
+- (instancetype)initWithURL:(NSURL *)url headers:(NSDictionary<NSString *,NSString *> *)headers {
+    if (!(self=[super init])) return nil;
+    _url=url;
+    _headers=[headers copy];
+    _condition=[NSCondition new];
+    _jobs=[NSMutableDictionary dictionary];
+    if (url.isFileURL) {
+        NSNumber *size=nil;
+        [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+        self.length=size.unsignedLongLongValue;
+    } else {
+        NSURLSessionConfiguration *cfg=NSURLSessionConfiguration.ephemeralSessionConfiguration;
+        cfg.URLCache=nil;
+        cfg.requestCachePolicy=NSURLRequestReloadIgnoringLocalCacheData;
+        // PPlay's own torrent server says nothing until somebody sends the piece, and hangs up when it can't go on.
+        const BOOL ours=[url.host isEqual:@"127.0.0.1"];
+        cfg.timeoutIntervalForRequest=ours ? 3600 : 20;
+        _patience=ours ? 3600 : 25;
+        cfg.HTTPMaximumConnectionsPerHost=8;
+        _session=[NSURLSession sessionWithConfiguration:cfg delegate:self delegateQueue:nil];
+    }
+    return self;
+}
+
+- (NSURLSessionDataTask *)start:(SMPVRangeJob *)job {
+    // Debrid links redirect. Reuse the final address, and go back if it expires.
+    NSMutableURLRequest *request=[NSMutableURLRequest requestWithURL:_direct ?: _url];
+    for (NSString *name in _headers)
+        if (carriesHeader(name) && (!privateHeader(name) || sameOrigin(request.URL,_url)))
+            [request setValue:_headers[name] forHTTPHeaderField:name];
+    [request setValue:[NSString stringWithFormat:@"bytes=%llu-%llu",job->offset,job->offset+job->count-1] forHTTPHeaderField:@"Range"];
+    [request setValue:@"identity" forHTTPHeaderField:@"Accept-Encoding"];
+    NSURLSessionDataTask *task=[_session dataTaskWithRequest:request];
+    _jobs[@(task.taskIdentifier)]=job;
+    job->data=[NSMutableData data];
+    job->heard=CFAbsoluteTimeGetCurrent();
+    [task resume];
+    return task;
+}
+
+- (void)keep:(uint64_t)offset count:(uint64_t)count {
+    if (_url.isFileURL || !count) return;
+    [_condition lock];
+    if (!_closed && !(_kept && _kept->offset==offset)) {
+        [_keeping cancel];
+        _kept=[SMPVRangeJob new];
+        _kept->offset=offset; _kept->count=count;
+        _keeping=[self start:_kept];
+    }
+    [_condition unlock];
+}
+
+- (void)forget:(uint64_t)offset {
+    [_condition lock];
+    if (_kept && _kept->offset==offset) { [_keeping cancel]; _kept=nil; _keeping=nil; }
+    [_condition unlock];
+}
+- (BOOL)asking {
+    [_condition lock];
+    const BOOL asking=_jobs.count>0;
+    [_condition unlock];
+    return asking;
+}
+
+- (NSData *)read:(uint64_t)offset count:(uint64_t)count while:(BOOL (^)(void))wanted { return [self read:offset count:count arrived:nil while:wanted]; }
+- (NSData *)read:(uint64_t)offset count:(uint64_t)count arrived:(void (^)(NSData *))arrived while:(BOOL (^)(void))wanted {
+    if (self.length) {
+        if (offset>=self.length) return nil;
+        count=MIN(count,self.length-offset);
+    }
+    if (!count) return nil;
+    if (_url.isFileURL) {
+        NSFileHandle *file=[NSFileHandle fileHandleForReadingFromURL:_url error:nil];
+        NSData *data=[file seekToOffset:offset error:nil] ? [file readDataUpToLength:(NSUInteger)count error:nil] : nil;
+        [file closeFile];
+        if (data.length!=count) self.failure=@"The file could not be read";
+        return data.length==count ? data : nil;
+    }
+    NSMutableData *result=[NSMutableData dataWithCapacity:(NSUInteger)count];
+    double patience=arrived ? 12 : 0;            // no longer than Apple's player is given to go on
+    for (int attempt=0;attempt<4;attempt++) {
+        [_condition lock];
+        if (_closed) { [_condition unlock]; return nil; }
+        const uint64_t from=offset+result.length;
+        // Some of it may have been fetched ahead.
+        const BOOL kept=_kept && from>=_kept->offset && from<_kept->offset+_kept->count;
+        SMPVRangeJob *job=kept ? _kept : [SMPVRangeJob new];
+        NSURLSessionDataTask *task=nil;
+        if (!kept) {
+            job->offset=from;
+            job->count=count-result.length;
+            task=[self start:job];
+        }
+        const uint64_t before=result.length;
+        uint64_t used=from-job->offset;      // how far into what the job has
+        BOOL keep=YES;
+        while (true) {
+            const uint64_t have=MIN((uint64_t)job->data.length,used+count-result.length);
+            const BOOL more=have>used;
+            if (more) {
+                [result appendBytes:(const char *)job->data.bytes+used length:(NSUInteger)(have-used)];
+                used=have;
+                // Nobody else reads it, and a piece can be large.
+                if (!kept) { job->offset+=used; job->count-=used; job->data.length=0; used=0; }
+            }
+            if (result.length>=count || used>=job->count || job->done || _closed || CFAbsoluteTimeGetCurrent()-job->heard>(kept ? _patience/3 : _patience)) break;
+            [_condition unlock];
+            if (more && arrived) arrived(result);
+            keep=!wanted || wanted();
+            [_condition lock];
+            if (!keep) break;
+            if (!job->done && job->data.length<=used+(256<<10)) [_condition waitUntilDate:[NSDate dateWithTimeIntervalSinceNow:.1]];
+        }
+        const BOOL closed=_closed;
+        if (kept) {
+            // Once all of it is used, or no more comes, it only takes up memory.
+            if (_kept==job && (used>=job->count || (keep && result.length<count))) { [_keeping cancel]; _kept=nil; _keeping=nil; }
+        } else {
+            [_jobs removeObjectForKey:@(task.taskIdentifier)];
+            if (job->status==206 && job->url) _direct=job->url; else _direct=nil;
+        }
+        [_condition unlock];
+        [task cancel];
+        if (result.length>=count) return result;
+        if (closed || !keep) return nil;
+        if (job->unsupported) { self.failure=@"This server does not support seeking"; return nil; }
+        if (result.length>before) attempt=0;
+        else if (kept) attempt--;
+        else if ((job->status==429 || job->status==503) && patience>0) {
+            // Asking again at once would only make it take longer.
+            const double pause=MIN(patience,job->pause>0 ? job->pause : 2);
+            patience-=pause;
+            attempt--;
+            for (const CFTimeInterval until=CFAbsoluteTimeGetCurrent()+pause;CFAbsoluteTimeGetCurrent()<until;[NSThread sleepForTimeInterval:.1])
+                if (_closed || (wanted && !wanted())) return nil;
+        }
+        else [NSThread sleepForTimeInterval:.3*(attempt+1)];
+    }
+    self.failure=@"The stream stopped responding";
+    self.lost=CFAbsoluteTimeGetCurrent();
+    return nil;
+}
+
+- (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveResponse:(NSURLResponse *)response
+ completionHandler:(void (^)(NSURLSessionResponseDisposition))handler {
+    NSHTTPURLResponse *http=[response isKindOfClass:NSHTTPURLResponse.class] ? (NSHTTPURLResponse *)response : nil;
+    [_condition lock];
+    SMPVRangeJob *job=_jobs[@(task.taskIdentifier)];
+    BOOL valid=NO;
+    if (job) {
+        job->status=http.statusCode;
+        job->pause=[http valueForHTTPHeaderField:@"Retry-After"].doubleValue;       // 0 for one that names a time of day
+        job->url=response.URL;
+        job->heard=CFAbsoluteTimeGetCurrent();
+        unsigned long long first=0,last=0,total=0;
+        NSString *range=[http valueForHTTPHeaderField:@"Content-Range"];
+        if (http.statusCode==206 && range && sscanf(range.UTF8String,"bytes %llu-%llu/%llu",&first,&last,&total)>=2 && first==job->offset) {
+            valid=YES;
+            if (total) self.length=total;
+        } else if (http.statusCode>=200 && http.statusCode<300) job->unsupported=YES;
+    }
+    [_condition unlock];
+    handler(valid ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
+}
+
+// Sign-in details stay with the site they were given for.
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task willPerformHTTPRedirection:(NSHTTPURLResponse *)response
+        newRequest:(NSURLRequest *)request completionHandler:(void (^)(NSURLRequest *))handler {
+    NSMutableURLRequest *next=[request mutableCopy];
+    for (NSString *name in _headers)
+        if (carriesHeader(name)) [next setValue:!privateHeader(name) || sameOrigin(next.URL,_url) ? _headers[name] : nil forHTTPHeaderField:name];
+    handler(next);
+}
+
+- (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
+    [_condition lock];
+    SMPVRangeJob *job=_jobs[@(task.taskIdentifier)];
+    if (job) {
+        self.heard=job->heard=CFAbsoluteTimeGetCurrent();
+        uint64_t room=job->count-job->data.length;
+        [job->data appendData:data.length>room ? [data subdataWithRange:NSMakeRange(0,(NSUInteger)room)] : data];
+        if (job->data.length>=job->count) job->done=YES;
+        if (job->done || job==_kept) [_condition broadcast];
+    }
+    [_condition unlock];
+}
+
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
+    [_condition lock];
+    SMPVRangeJob *job=_jobs[@(task.taskIdentifier)];
+    if (job) job->done=YES;
+    [_jobs removeObjectForKey:@(task.taskIdentifier)];
+    [_condition broadcast];
+    [_condition unlock];
+}
+
+- (void)close {
+    [_condition lock];
+    _closed=YES;
+    _kept=nil; _keeping=nil;
+    [_condition broadcast];
+    [_condition unlock];
+    [_session invalidateAndCancel];
+}
+@end
+
+// One playlist entry, starting at a keyframe. Between clear and that keyframe there is no other.
+struct Piece { double start,length; mkv::Cue cue; uint64_t clear; };
+
+static NSData *Wrapped(mkv::Bytes &&b) {
+    if (b.empty()) return NSData.data;
+    auto *owned=new mkv::Bytes(std::move(b));
+    return [[NSData alloc] initWithBytesNoCopy:&(*owned)[0] length:owned->size() deallocator:^(void *,NSUInteger){ delete owned; }];
+}
+
+@interface SMPVPiece : NSObject {
+@public
+    // Parts to send in order: the picture with the chosen sound, then every sound on its own. More come until ended.
+    std::vector<std::vector<NSData *>> lanes;
+    BOOL ended, failed;
+    BOOL blind;                      // the picture has made room for others
+    NSArray<NSData *> *captions;     // WebVTT
+    NSUInteger bytes;
+    // Sound to convert waits here until the player asks for it. Usually only one track is.
+    std::vector<std::vector<sound::Packet>> packets;
+    std::vector<mkv::Bytes> sound;
+    std::vector<NSData *> converted;
+    std::vector<bool> joined;        // whether it follows on from the piece before
+}
+@end
+@implementation SMPVPiece @end
+
+// Everything in the subtitle tracks for one piece, pictures too.
+@interface SMPVLines : NSObject {
+@public
+    std::vector<std::vector<sound::Packet>> packets;   // by track, in ticks
+    std::vector<std::vector<int64_t>> durations;       // milliseconds, or -1
+    mkv::Bytes data;
+}
+@end
+@implementation SMPVLines @end
+
+static mkv::Bytes inflated(const mkv::Bytes &packed) {
+    z_stream z{};
+    if (inflateInit(&z)!=Z_OK) return {};
+    z.next_in=(Bytef *)packed.data(); z.avail_in=(uInt)packed.size();
+    mkv::Bytes whole;
+    Bytef part[16384];
+    int result;
+    do {
+        z.next_out=part; z.avail_out=sizeof part;
+        result=inflate(&z,Z_NO_FLUSH);
+        whole.append((const char *)part,sizeof part-z.avail_out);
+    } while (result==Z_OK && whole.size()<(16u<<20));       // a damaged one could go on for ever
+    inflateEnd(&z);
+    return result==Z_STREAM_END ? whole : mkv::Bytes{};
+}
+
+@interface SMPVRemux ()
+@property(atomic,readwrite) NSInteger dolbyProfile;
+@property(atomic,readwrite) BOOL matroska, interrupted, convertsDolby, searching, raised;
+@property(atomic,readwrite,copy) NSArray<PPRemuxTrack *> *audioTracks, *subtitleTracks;
+@end
+
+// A version of an audio track with sound options. There are two of each kind, because the player holds on to what it
+// has of the one it plays. A change goes into the other.
+struct Slot {
+    size_t source;                   // which of the file's own
+    bool pair;                       // mixed down to stereo
+    shape::Look look;
+    double delay=0;
+    bool filled=false;
+    unsigned turn=0;                 // which use of it this is
+    uint64_t used=0;                 // the lowest was used longest ago
+};
+
+static const uint64_t kLargestPiece=240ull<<20;
+static const NSUInteger kCacheBytes=64u<<20, kLineBytes=48u<<20, kWarmBytes=48u<<20;
+// Looking for keyframes the index leaves out has to stay worth the wait, and the download.
+// With mpv playing meanwhile, nobody waits for it.
+static const double kLongestSearch=30, kPatientSearch=600, kLongestPiece=60, kUsualPiece=20;
+static const uint64_t kLargestSearch=300ull<<20, kLargestLook=48ull<<20;
+
+// What the video itself says about its colours. The file's own label is often missing and sometimes wrong,
+// and Apple's player refuses HDR it wasn't told about.
+static void readColour(mkv::Track &t) {
+    const auto *c=(const uint8_t *)t.priv.data();
+    const size_t n=t.priv.size();
+    const bool hevc=t.codec=="V_MPEGH/ISO/HEVC";
+    if (t.packed || t.dolbyProfile()==5 || (!hevc && t.codec!="V_MPEG4/ISO/AVC") || n<(hevc ? 23 : 7)) return;
+    std::vector<const uint8_t *> sets;
+    std::vector<size_t> sizes;
+    size_t at=hevc ? 23 : 5;
+    auto take=[&](int count,bool wanted) {
+        while (count-- && at+2<=n) {
+            const size_t size=c[at]<<8|c[at+1];
+            if ((at+=2)+size>n) { at=n; return; }
+            if (wanted && size) { sets.push_back(c+at); sizes.push_back(size); }
+            at+=size;
+        }
+    };
+    if (hevc) for (int i=0;i<c[22] && at+3<=n;i++) {
+        const int kind=c[at]&63, count=c[at+1]<<8|c[at+2];
+        at+=3;
+        take(count,kind>=32 && kind<=34);
+    } else for (int i=0;i<2 && at<n;i++) {
+        const int count=c[at++]&(i ? 255 : 31);
+        take(count,true);
+    }
+    CMFormatDescriptionRef said=NULL;
+    if (sets.empty() || (hevc ? CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL,sets.size(),sets.data(),sizes.data(),(c[21]&3)+1,NULL,&said)
+                              : CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL,sets.size(),sets.data(),sizes.data(),(c[4]&3)+1,&said)) || !said) return;
+    auto value=[&](CFStringRef key) { return (CFStringRef)CMFormatDescriptionGetExtension(said,key); };
+    CFStringRef transfer=value(kCMFormatDescriptionExtension_TransferFunction), primaries=value(kCMFormatDescriptionExtension_ColorPrimaries),
+        matrix=value(kCMFormatDescriptionExtension_YCbCrMatrix);
+    const int code=transfer ? CVTransferFunctionGetIntegerCodePointForString(transfer) : 2;
+    // HLG made for older screens calls itself ordinary video. Then the label is right.
+    if (code!=2 && (t.transfer!=18 || code==16)) {
+        t.transfer=(unsigned)code;
+        if (primaries) t.primaries=(unsigned)CVColorPrimariesGetIntegerCodePointForString(primaries);
+        if (matrix) t.matrix=(unsigned)CVYCbCrMatrixGetIntegerCodePointForString(matrix);
+        CFTypeRef full=CMFormatDescriptionGetExtension(said,kCMFormatDescriptionExtension_FullRangeVideo);
+        t.range=full && CFEqual(full,kCFBooleanTrue) ? 2 : 1;
+    }
+    CFRelease(said);
+}
+
+// A subtitle file. Its lines are read when the first of them is wanted.
+struct Offered {
+    struct Line { double from,to; std::string cue; };
+    NSURL *file;
+    std::string name, language;
+    bool read=false;
+    CFTimeInterval tried=-1e9;               // when it last didn't come
+    std::vector<Line> lines;
+};
+
+@implementation SMPVRemux {
+    SMPVRangeReader *_reader;
+    dispatch_queue_t _work;                  // inspection, then the index, then opening
+    BOOL _inspected, _indexed;               // these five are only used on _work
+    NSString *_problem;
+    NSData *_cues, *_chapters;
+    BOOL _unfinished;                       // the search for keyframes ran out of time
+    uint64_t _cuesAt, _chaptersAt, _media;   // the index, the chapters, and the first thing after the track list
+    std::vector<mkv::Track> _sounds;         // every audio track, in file order
+    uint64_t _moov;                          // an MP4's header
+    double _start;
+    uint64_t _segment, _end;                 // Matroska segment payload
+    double _scale, _duration;                // nanoseconds per tick, seconds
+    mkv::Track _video, _marks;               // the second as the file has it, for telling keyframes
+    playback::Film _film;
+    std::atomic<int> _hits, _misses;         // keyframes that did and didn't start a cluster
+    std::atomic<bool> _deep;                 // look inside clusters too
+    std::string _strip;                      // for the converter, with _nalLength
+    unsigned _nalLength;
+    std::vector<mkv::Track> _audio;          // playable tracks only, then their versions with sound options
+    size_t _own;                             // how many of those are the file's own
+    std::vector<mkv::Track> _shapes;         // how each of _sounds is stored again, or no entry if it can't be
+    std::vector<Slot> _slots;                // from _audio[_own] on
+    // These four are guarded by _condition.
+    shape::Look _look;
+    double _late;
+    uint64_t _uses;
+    std::map<size_t,std::shared_ptr<const shape::Shaper>> _known;     // how loud each track was found to be
+    BOOL _travels;                           // the chosen sound is stored with the picture
+    std::vector<mkv::Track> _captions;       // text tracks only
+    std::vector<int> _captionOptions;        // file order to _captions, or -1
+    std::vector<Offered> _offered;           // subtitle files, after _captions
+    int _chosen;                             // index into _audio, or -1
+    std::vector<Piece> _pieces;
+    std::string _token, _master;
+    uint16_t _port;
+    std::atomic<bool> _closed;
+    NSCondition *_condition;
+    NSMutableDictionary<NSNumber *,SMPVPiece *> *_cache;
+    NSMutableArray<NSNumber *> *_recent;
+    std::map<size_t,int> _waiting;           // connections interested in each piece
+    NSMutableDictionary<NSNumber *,SMPVPiece *> *_making;     // still arriving
+    dispatch_queue_t _makers;
+    NSMutableIndexSet *_clients;
+    size_t _latest;                          // last piece the player asked for
+    std::map<std::pair<size_t,size_t>,std::shared_ptr<sound::Tail>> _tails;   // by track and piece
+    std::map<std::pair<size_t,size_t>,int> _converting;
+    std::vector<mkv::Track> _lines;          // every subtitle track, in file order
+    NSMutableDictionary<NSNumber *,SMPVLines *> *_said;   // by piece
+    uint64_t _attached;                      // where the fonts are, or 0
+}
+
+- (instancetype)initWithURL:(NSURL *)url headers:(NSDictionary<NSString *,NSString *> *)headers {
+    if ((self=[super init])) {
+        _reader=[[SMPVRangeReader alloc] initWithURL:url headers:headers];
+        _work=dispatch_queue_create("remux.open",dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,QOS_CLASS_USER_INITIATED,0));
+        _chosen=-1; _closed=false; _scale=1e6; _hits=_misses=0; _deep=false;
+        _condition=[NSCondition new];
+        _cache=[NSMutableDictionary dictionary];
+        _recent=[NSMutableArray array];
+        _making=[NSMutableDictionary dictionary];
+        _makers=dispatch_queue_create("remux.pieces",dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_CONCURRENT,QOS_CLASS_USER_INITIATED,0));
+        _clients=[NSMutableIndexSet indexSet];
+        _said=[NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (void)inspectOnQueue {
+    if (_inspected) return;
+    _inspected=YES;
+    @autoreleasepool { _problem=[self readTracks]; }
+    self.interrupted=_reader.failure!=nil;
+}
+
+- (void)indexOnQueue {
+    [self inspectOnQueue];
+    if (_indexed || _problem) return;
+    _indexed=YES;
+    @autoreleasepool { _problem=[self readIndex]; }
+    self.searching=NO;
+    if (_unfinished) self.interrupted=YES;
+}
+
+- (void)inspectFor:(BOOL (^)(const playback::Film &))wants completion:(void (^)(BOOL))completion {
+    dispatch_async(_work,^{
+        [self inspectOnQueue];
+        BOOL wanted=wants(self->_film);
+        playback::Film raised=self->_film;
+        raised.raised=true;
+        // Looking takes a moment, so only where it decides something.
+        if (self->_film.known() && !wanted && wants(raised)) {
+            @autoreleasepool { [self listenForHeight]; }
+            wanted=self->_film.raised;
+        }
+        dispatch_async(dispatch_get_main_queue(),^{ completion(wanted); });
+        if (self.matroska && wanted) [self indexOnQueue];
+    });
+}
+- (playback::Film)film { return _film; }
+- (double)framesPerSecond { return _video.defaultDuration ? 1e9/_video.defaultDuration : 0; }
+- (double)megabits { return _duration>60 ? _reader.length*8/_duration/1e6 : 0; }
+
+- (void)openAudio:(NSInteger)audioIndex startAt:(double)seconds completion:(void (^)(NSURL *,NSString *))completion {
+    dispatch_async(_work,^{
+        [self indexOnQueue];
+        self->_start=seconds;
+        NSString *reason=self->_problem ?: [self chooseAudio:audioIndex] ?: [self listen];
+        NSURL *playlist=reason ? nil : [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/%s/master.m3u8",self->_port,self->_token.c_str()]];
+        self.interrupted=self->_reader.failure!=nil || self->_unfinished;
+        if (reason) [self close];
+        dispatch_async(dispatch_get_main_queue(),^{ completion(playlist,reason); });
+    });
+}
+
+- (void)close {
+    if (_closed.exchange(true)) return;
+    [_reader close];
+    [_condition lock];
+    [_cache removeAllObjects];
+    [_said removeAllObjects];
+    _tails.clear();
+    // Wake connections that are idle between requests.
+    [_clients enumerateIndexesUsingBlock:^(NSUInteger fd,BOOL *stop){ shutdown((int)fd,SHUT_RDWR); }];
+    [_condition broadcast];
+    [_condition unlock];
+}
+
+- (BOOL)arriving { return CFAbsoluteTimeGetCurrent()-_reader.heard<5; }
+- (BOOL)answered { return _reader.heard>0; }
+- (BOOL)cutOff { return _reader.lost>_reader.heard && !_reader.asking; }
+
+- (NSInteger)audioOptionForIndex:(NSInteger)index {
+    const NSInteger own=[self ownIndex:index];
+    if (own<0) return -1;
+    [_condition lock];
+    const NSInteger option=(size_t)own<_own ? (NSInteger)[self versionOf:(size_t)own] : own;
+    [_condition unlock];
+    return option;
+}
+- (NSInteger)subtitleOptionForIndex:(NSInteger)index {
+    const NSInteger own=(NSInteger)_captionOptions.size();
+    if (index>=own) return index-own<(NSInteger)_offered.size() ? (NSInteger)_captions.size()+index-own : -1;
+    return index>=0 ? _captionOptions[(size_t)index] : -1;
+}
+- (void)offer:(NSURL *)file name:(NSString *)name language:(NSString *)language {
+    _offered.push_back({file,name.UTF8String ?: "",language.length ? language.UTF8String : "und"});
+}
+
+#pragma mark - Matroska
+
+// Reads one element at an absolute offset. Returns its payload, or the start of it when it is too large and cut is on.
+- (NSData *)element:(uint32_t)wanted at:(uint64_t)offset { return [self element:wanted at:offset cut:NO]; }
+- (NSData *)element:(uint32_t)wanted at:(uint64_t)offset cut:(BOOL)cut {
+    // It can be the last thing in the file, and more than there is would count as a failure.
+    NSData *head=[_reader read:offset count:_end>offset ? MIN((uint64_t)65536,_end-offset) : 65536 while:nil];
+    if (!head) return nil;
+    mkv::Cursor c((const uint8_t *)head.bytes,head.length);
+    mkv::Cursor::Element e;
+    if (!c.header(e) || e.id!=wanted || e.unknown || (e.size>(64u<<20) && !cut)) return nil;
+    e.size=MIN(e.size,(uint64_t)64<<20);
+    if (e.size<=head.length-e.data) return [head subdataWithRange:NSMakeRange(e.data,(NSUInteger)e.size)];
+    NSData *rest=[_reader read:offset+head.length count:e.size-(head.length-e.data) while:nil];
+    if (!rest) return nil;
+    NSMutableData *all=[NSMutableData dataWithData:[head subdataWithRange:NSMakeRange(e.data,head.length-e.data)]];
+    [all appendData:rest];
+    return all.length>=e.size ? all : nil;
+}
+
+// Leaves dolbyProfile set for an MP4. AVPlayer opens those itself.
+- (void)inspectMP4:(NSData *)head {
+    mp4::Header h=mp4::locate((const uint8_t *)head.bytes,head.length);
+    // Many files keep their header at the end, after the video.
+    for (int hop=0;hop<4 && h.file && !h.found && h.at<_reader.length;hop++) {
+        NSData *next=[_reader read:h.at count:262144 while:nil];
+        if (next.length<8) return;
+        const auto *p=(const uint8_t *)next.bytes;
+        if (!memcmp(p+4,"moov",4)) { _moov=h.at; [self learnMP4:p size:next.length]; return; }
+        uint64_t size=mp4::u32(p);
+        if (size==1 && next.length>=16) size=(uint64_t)mp4::u32(p+8)<<32 | mp4::u32(p+12);
+        if (size<8 || size>_reader.length) return;
+        h.at+=size;
+    }
+    if (!h.found) return;
+    _moov=h.at;
+    [self learnMP4:(const uint8_t *)head.bytes+h.at size:head.length-(size_t)h.at];
+}
+
+// p is the start of its header.
+- (void)learnMP4:(const uint8_t *)p size:(size_t)n {
+    _film=mp4::film(p,n);
+    self.dolbyProfile=mp4::dolbyProfile(p,n);
+    if (_film.known() || mp4::u32(p)<=n) return;
+    // Hours of sound stored first take up more than was read.
+    const CFTimeInterval began=CFAbsoluteTimeGetCurrent();
+    [self tracksOfMP4:^BOOL(const uint8_t *track,size_t size) {
+        const playback::Film film=mp4::film(track,size);
+        if (!film.known()) return YES;
+        self->_film=film;
+        self.dolbyProfile=film.dolby;
+        return NO;
+    } while:^BOOL{ return !self->_closed && CFAbsoluteTimeGetCurrent()-began<3; }];
+}
+
+// Hands over the start of every track in the header, which says what it is, until look answers NO.
+- (void)tracksOfMP4:(BOOL (^)(const uint8_t *p,size_t n))look while:(BOOL (^)(void))wanted {
+    NSData *box=_moov ? [_reader read:_moov count:16 while:wanted] : nil;
+    if (box.length<16) return;
+    const uint64_t end=_moov+mp4::u32((const uint8_t *)box.bytes);
+    uint64_t at=_moov+8;
+    for (int hop=0;hop<12 && at+16<=end && wanted();hop++) {
+        box=[_reader read:at count:MIN((uint64_t)32768,end-at) while:wanted];
+        const auto *p=(const uint8_t *)box.bytes;
+        size_t from=0;
+        // Small boxes come several at a time.
+        while (box.length-from>=16) {
+            const uint64_t size=mp4::u32(p+from);
+            if (size<8) return;
+            const bool cut=size>box.length-from;
+            if (cut && from) break;
+            if (!memcmp(p+from+4,"trak",4) && !look(p+from,(size_t)MIN(size,(uint64_t)(box.length-from)))) return;
+            from+=(size_t)size;
+            if (cut) break;
+        }
+        if (!from) return;
+        at+=from;
+    }
+}
+
+// Whether there is Atmos, by the first packet of each sound. Without an answer in time there is none.
+- (void)listenForHeight {
+    const CFTimeInterval began=CFAbsoluteTimeGetCurrent();
+    BOOL (^wanted)(void)=^BOOL{ return !self->_closed && CFAbsoluteTimeGetCurrent()-began<3; };
+    if (!self.matroska) {
+        [self tracksOfMP4:^BOOL(const uint8_t *p,size_t n) { return !(self->_film.raised|=mp4::raised(p,n)); } while:wanted];
+        return;
+    }
+    std::vector<bool> open(_sounds.size());
+    size_t left=0;
+    for (size_t i=0;i<_sounds.size();i++) { open[i]=!_sounds[i].packed && (_sounds[i].codec=="A_EAC3" || sound::Height::possible(_sounds[i])); left+=open[i]; }
+    if (!left) return;
+    // Fonts and the index can come before the film itself.
+    uint64_t at=_media;
+    for (int hop=0;;hop++) {
+        NSData *head=hop<8 ? [_reader read:at count:32 while:wanted] : nil;
+        mkv::Cursor c((const uint8_t *)head.bytes,head.length);
+        mkv::Cursor::Element e;
+        if (!head || !c.header(e)) return;
+        if (e.id==0x1F43B675) break;
+        if (e.unknown || e.size>_end-at) return;
+        at+=e.data+e.size;
+    }
+    auto look=[&](NSData *data) {
+        const auto *p=(const uint8_t *)data.bytes;
+        uint64_t need=0;
+        mkv::walk(p,data.length,need,[&](const mkv::Block &b) {
+            for (size_t i=0;i<self->_sounds.size();i++) if (open[i] && self->_sounds[i].number==b.track && b.complete) for (auto &f : b.frames) {
+                mkv::Track t=self->_sounds[i];
+                const mkv::Bytes packet=t.strip+mkv::bytes(p+f.first,f.second);
+                const auto *d=(const uint8_t *)packet.data();
+                bool found=false;
+                if (t.codec=="A_TRUEHD") {
+                    // Only a packet that a decoder can start with says it.
+                    if (packet.size()<22 || memcmp(d+4,"\xF8\x72\x6F\xBA",4)) continue;
+                    found=!(d[8]>>4) && d[20]>>4==4 && d[21]&0x80;
+                } else found=mkv::prepareAudio(t,d,packet.size()) && t.channelLabel.find("JOC")!=std::string::npos;
+                open[i]=false; left--;
+                if (found && !t.commentary) self->_film.raised=true;
+                break;
+            }
+            return left>0;
+        });
+        return left==0;
+    };
+    __block BOOL done=NO;
+    NSData *whole=[_reader read:at count:MIN((uint64_t)3<<20,_end-at) arrived:^(NSData *data) { done=done || look(data); } while:^BOOL{ return !done && wanted(); }];
+    if (!done && whole) look(whole);
+}
+
+- (NSString *)readTracks {
+    NSData *head=[_reader read:0 count:262144 while:nil];
+    if (!head) return _reader.failure ?: @"The stream could not be opened";
+    mkv::Cursor c((const uint8_t *)head.bytes,head.length);
+    mkv::Cursor::Element e;
+    if (!c.header(e) || e.id!=0x1A45DFA3 || e.size>head.length-c.at) {
+        [self inspectMP4:head];
+        return @"Apple can’t open this file type";
+    }
+    c.at+=(size_t)e.size;
+    if (!c.header(e) || e.id!=0x18538067) return @"Apple can’t open this file type";
+    self.matroska=YES;
+    _segment=e.data;
+    // Some servers don't say how long the file is. Then the film's own word has to do.
+    const uint64_t whole=_reader.length ?: UINT64_MAX;
+    _end=e.unknown ? _reader.length : MIN(whole,e.data+e.size);
+
+    std::map<uint32_t,uint64_t> index;
+    __block NSData *info=nil,*tracks=nil,*cues=nil,*chapters=nil;
+    auto seekHead=[&](const uint8_t *p,size_t n) {
+        mkv::Cursor(p,n).children([&](uint32_t id,const uint8_t *q,size_t m) {
+            if (id!=0x4DBB) return;
+            uint32_t target=0; uint64_t position=0;
+            mkv::Cursor(q,m).children([&](uint32_t id,const uint8_t *r,size_t k) {
+                if (id==0x53AB) target=(uint32_t)mkv::number(r,k);
+                if (id==0x53AC) position=mkv::number(r,k);
+            });
+            if (!index.count(target)) index[target]=self->_segment+position;
+        });
+    };
+    _media=_segment;
+    while (c.at<c.n) {
+        _media=c.at;
+        if (!c.header(e)) break;
+        if (e.id==0x1941A469) _attached=_media;
+        if (e.id==0x1F43B675 || e.unknown || e.size>c.n-c.at) break;
+        NSData *body=[head subdataWithRange:NSMakeRange(c.at,(NSUInteger)e.size)];
+        if (e.id==0x114D9B74) seekHead((const uint8_t *)body.bytes,body.length);
+        if (e.id==0x1549A966) info=body;
+        if (e.id==0x1654AE6B) tracks=body;
+        if (e.id==0x1C53BB6B) cues=body;
+        if (e.id==0x1043A770) chapters=body;
+        c.at+=(size_t)e.size;
+    }
+    // Some files chain to a second table at the end.
+    if (index.count(0x114D9B74) && !index.count(0x1C53BB6B)) {
+        NSData *more=[self element:0x114D9B74 at:index[0x114D9B74]];
+        seekHead((const uint8_t *)more.bytes,more.length);
+    }
+    if (!_attached && index.count(0x1941A469)) _attached=index[0x1941A469];
+    if (!info && index.count(0x1549A966)) info=[self element:0x1549A966 at:index[0x1549A966]];
+    if (!tracks && index.count(0x1654AE6B)) tracks=[self element:0x1654AE6B at:index[0x1654AE6B]];
+    if (!info || !tracks) return _reader.failure ?: @"This MKV’s track list could not be read";
+
+    double length=0;
+    mkv::Cursor((const uint8_t *)info.bytes,info.length).children([&](uint32_t id,const uint8_t *p,size_t n) {
+        if (id==0x2AD7B1 && mkv::number(p,n)) self->_scale=(double)mkv::number(p,n);
+        if (id==0x4489) length=mkv::real(p,n);
+    });
+    _duration=length*_scale/1e9;
+    if (!isfinite(_duration) || _duration<=0 || _duration>1e6) return @"This MKV has no duration";
+
+    bool found=false;
+    mkv::Cursor((const uint8_t *)tracks.bytes,tracks.length).children([&](uint32_t id,const uint8_t *p,size_t n) {
+        if (id!=0xAE) return;
+        mkv::Track t=mkv::parseTrack(p,n);
+        if (t.type==1 && !found) { self->_video=t; found=true; }
+        if (t.type==2) self->_sounds.push_back(t);
+        if (t.type==17) {
+            self->_lines.push_back(t);
+            BOOL text=mkv::textSubtitle(t);
+            self->_captionOptions.push_back(text ? (int)self->_captions.size() : -1);
+            if (text) self->_captions.push_back(t);
+        }
+    });
+    auto named=[](const std::vector<mkv::Track> &tracks) {
+        NSMutableArray<PPRemuxTrack *> *all=[NSMutableArray array];
+        for (auto &t : tracks) [all addObject:[[PPRemuxTrack alloc] initWithName:@(t.name.c_str()) ?: @"" language:@(t.language.c_str()) ?: @"" codec:@(t.codec.c_str()) ?: @""
+            usual:t.usual forced:t.forced channels:t.type==2 ? t.channels : 0]];
+        return all;
+    };
+    self.audioTracks=named(_sounds);
+    self.subtitleTracks=named(_lines);
+    readColour(_video);
+    _marks=_video;
+    if (found) {
+        using Codec=playback::Film::Codec;
+        _film.codec=_video.codec=="V_MPEGH/ISO/HEVC" ? Codec::HEVC : _video.codec=="V_MPEG4/ISO/AVC" ? Codec::H264 : _video.codec=="V_AV1" ? Codec::AV1 : Codec::Other;
+        _film.width=(int)_video.width; _film.height=(int)_video.height; _film.interlaced=_video.interlaced; _film.matroska=true;
+        mp4::readSetup(_film,(const uint8_t *)_video.priv.data(),_video.priv.size());
+        _film.light=mp4::light(_video.transfer);
+    }
+    if (found && dolby::describeAs8(_video)) {
+        self.convertsDolby=YES;
+        _nalLength=((uint8_t)_video.priv[21]&3)+1;
+        _strip.swap(_video.strip);              // converted frames are already whole
+    }
+    if (!found || !mkv::prepareVideo(_video)) return @"Apple can’t play this MKV’s video format";
+    self.dolbyProfile=_film.dolby=_video.dolbyProfile();
+    _cues=cues;
+    _cuesAt=index.count(0x1C53BB6B) ? index[0x1C53BB6B] : 0;
+    _chapters=chapters;
+    _chaptersAt=index.count(0x1043A770) ? index[0x1043A770] : 0;
+    return nil;
+}
+
+- (NSString *)readIndex {
+    if (!_cues && _cuesAt) _cues=[self element:0x1C53BB6B at:_cuesAt];
+    NSData *cues=_cues;
+    _cues=nil;
+    if (!cues && _reader.failure) return _reader.failure;
+    // A playlist entry starts at a keyframe. Very short gaps are joined.
+    std::vector<mkv::Cue> points=mkv::parseCues((const uint8_t *)cues.bytes,cues.length,_video.number);
+    if (points.empty() || points[0].time*_scale/1e9>1) {
+        // The film has to start somewhere.
+        mkv::Cue cue{}; BOOL failed=NO;
+        std::atomic<uint64_t> spent{0};
+        const CFTimeInterval began=CFAbsoluteTimeGetCurrent();
+        if (![self keyframeFrom:_media-_segment to:_end-_segment aligned:YES between:-1 and:(int64_t)(1e9/_scale)+1 reach:0 spent:spent
+                          while:^BOOL{ return !self->_closed && CFAbsoluteTimeGetCurrent()-began<8; } into:cue failed:failed])
+            return _reader.failure ?: @"This MKV has no usable seek index";
+        points.insert(points.begin(),cue);
+    }
+    for (auto &cue : points) {
+        double at=cue.time*_scale/1e9;
+        if (at>=_duration || _segment+cue.cluster>=_end) continue;
+        if (_pieces.empty() ? at>1 : at-_pieces.back().start<2.5) continue;
+        if (!_pieces.empty() && cue.cluster<_pieces.back().cue.cluster) continue;
+        _pieces.push_back({at,0,cue,cue.cluster});
+    }
+    if (_pieces.empty()) return @"This MKV has no usable seek index";
+    NSString *problem=[self fillGaps];
+    if (problem) return problem;
+
+    size_t sampled=0;
+    if (self.warms) {
+        while (sampled+1<_pieces.size() && _pieces[sampled+1].start<=self.near) sampled++;
+        [_reader keep:_segment+_pieces[sampled].cue.cluster count:MIN([self extent:sampled],kWarmBytes)];
+    }
+
+    // Dolby audio is described by its first frame. Read on only until each sound has been heard from, and
+    // where the film will start if that is known, since that has to be fetched anyway.
+    uint64_t first=_segment+_pieces[sampled].cue.cluster;
+    __block NSData *enough=nil;
+    bool tall=false;
+    for (auto &t : _sounds) tall|=sound::Height::possible(t);
+    auto heard=[&](NSData *data) {
+        std::vector<int> packets(_sounds.size());
+        int pictures=0;
+        uint64_t need=0;
+        mkv::walk((const uint8_t *)data.bytes,data.length,need,[&](const mkv::Block &b) {
+            if (!b.complete) return true;
+            pictures+=b.track==self->_video.number;
+            for (size_t i=0;i<self->_sounds.size();i++) if (self->_sounds[i].number==b.track) packets[i]+=tall ? (int)b.frames.size() : 1;
+            return true;
+        });
+        // Where the sounds overhead are is said a little after the start, and a decoder can start about ten times a second.
+        for (size_t i=0;i<packets.size();i++) if (packets[i]<(sound::Height::possible(self->_sounds[i]) ? 200 : 4)) return false;
+        return pictures>=(self->_video.defaultDuration ? 1 : 48);
+    };
+    NSData *sample=[_reader read:first count:MIN((uint64_t)(tall ? 6 : 3)<<20,_end-first) arrived:^(NSData *data) { if (!enough && heard(data)) enough=data.copy; } while:^BOOL{ return !enough; }];
+    if (!sample) sample=enough;
+    if (!sample) return _reader.failure ?: @"The stream could not be read";
+    auto &sounds=_sounds;
+    std::vector<bool> ready(sounds.size());
+    std::vector<sound::Probe> probes(sounds.size());
+    std::vector<sound::HeightProbe> heights(sounds.size());
+    bool converts=true, checked=!self.convertsDolby;
+    std::vector<int64_t> ticks;
+    uint64_t need=0;
+    const auto *bytes=(const uint8_t *)sample.bytes;
+    mkv::walk(bytes,sample.length,need,[&](const mkv::Block &b) {
+        if (!checked && b.track==self->_video.number && !b.frames.empty()) {
+            checked=true;
+            mkv::Bytes last,out;
+            converts=dolby::convertFrame(self->_strip+mkv::bytes(bytes+b.frames[0].first,b.frames[0].second),self->_nalLength,last,out) && !last.empty();
+        }
+        if (!self->_video.defaultDuration && b.track==self->_video.number) ticks.push_back(b.tick);
+        bool missing=!checked || (!self->_video.defaultDuration && ticks.size()<48);
+        for (size_t i=0;i<sounds.size();i++) {
+            if (!ready[i] && sounds[i].number==b.track && !b.frames.empty()) {
+                mkv::Bytes frame=sounds[i].strip+mkv::bytes(bytes+b.frames[0].first,b.frames[0].second);
+                if (sounds[i].firstTick<0) sounds[i].firstTick=b.tick;
+                ready[i]=true;
+                if (!mkv::prepareAudio(sounds[i],(const uint8_t *)frame.data(),frame.size())) {
+                    sounds[i].entry.clear();
+                    // Apple has no decoder for it, but mpv's library may.
+                    for (auto &f : b.frames) {
+                        if (!sound::Probe::possible(sounds[i])) break;
+                        const int found=probes[i].feed(sounds[i],sounds[i].strip+mkv::bytes(bytes+f.first,f.second));
+                        ready[i]=found!=0;
+                        if (found) break;
+                    }
+                }
+            }
+            if (!heights[i].found && sounds[i].number==b.track && b.complete) for (auto &f : b.frames) heights[i].feed(sounds[i],sounds[i].strip+mkv::bytes(bytes+f.first,f.second));
+            missing|=!ready[i] || (!heights[i].found && sound::Height::possible(sounds[i]));
+        }
+        return missing;
+    });
+    if (!_video.defaultDuration) _video.defaultDuration=mkv::frameDuration(ticks,_scale);
+    for (size_t i=0;i<sounds.size();i++) if (!ready[i] && !mkv::prepareAudio(sounds[i],nullptr,0)) sound::Probe::guess(sounds[i]);
+    for (size_t i=0;i<sounds.size();i++) if (heights[i].found>0 && sounds[i].converted && sounds[i].timescale==48000) mkv::describeHeight(sounds[i],48000);
+    if (!converts) return @"This file’s Dolby Vision could not be converted";
+    [self readShapes:sample];
+    return nil;
+}
+
+// How each sound is stored once options are on. Decoding a little of it says more than the file does.
+- (void)readShapes:(NSData *)sample {
+    _shapes.assign(_sounds.size(),{});
+    std::vector<sound::Probe> probes(_sounds.size());
+    std::vector<int> tries(_sounds.size());
+    for (size_t i=0;i<_sounds.size();i++) { _shapes[i]=_sounds[i]; _shapes[i].entry.clear(); }
+    auto finish=[&](mkv::Track &t,int rate,int channels) { if (!sound::Probe::describe(t,rate,channels,24)) t.entry.clear(); };
+    uint64_t need=0;
+    const auto *bytes=(const uint8_t *)sample.bytes;
+    mkv::walk(bytes,sample.length,need,[&](const mkv::Block &b) {
+        bool missing=false;
+        for (size_t i=0;i<self->_sounds.size();i++) {
+            const mkv::Track &t=self->_sounds[i];
+            if (t.entry.empty() || !self->_shapes[i].entry.empty() || tries[i]>8) continue;
+            if (t.converted) { finish(self->_shapes[i],(int)t.timescale,(int)(t.raised ? t.flat : t.outChannels)); continue; }
+            if (t.number==b.track && b.complete) for (auto &f : b.frames) {
+                mkv::Track heard=t;
+                const int found=probes[i].feed(heard,t.strip+mkv::bytes(bytes+f.first,f.second));
+                if (found>0) finish(self->_shapes[i],(int)heard.timescale,(int)heard.outChannels);
+                if (found || ++tries[i]>8) { tries[i]=99; break; }
+            }
+            missing|=tries[i]<=8;
+        }
+        return missing;
+    });
+    for (size_t i=0;i<_sounds.size();i++) if (!_sounds[i].entry.empty() && _shapes[i].entry.empty()) {
+        mkv::Track said=_sounds[i];
+        said.entry.clear();
+        sound::Probe::guess(said);
+        if (!said.entry.empty()) finish(_shapes[i],(int)said.timescale,(int)said.outChannels);
+    }
+}
+
+// The first keyframe at or after an offset, both from the start of the segment, or the last one up to
+// reach. aligned means an element starts exactly there. Returns NO if there is none before stop, and
+// sets failed if it can't tell.
+- (BOOL)keyframeFrom:(uint64_t)offset to:(uint64_t)stop aligned:(BOOL)aligned between:(int64_t)after and:(int64_t)before reach:(int64_t)reach
+               spent:(std::atomic<uint64_t> &)spent while:(BOOL (^)(void))wanted into:(mkv::Cue &)found failed:(BOOL &)failed {
+    NSMutableData *held=[NSMutableData data];
+    uint64_t at=offset, taken=0;             // where held begins, and what was read
+    const BOOL deep=_deep;
+    const uint64_t first=aligned ? 512<<10 : 16<<10;
+    // Inside clusters everything has to be read, so read ahead more and more.
+    auto step=[&] { return deep ? MIN(MAX(first,MAX(taken,512u<<10)),4u<<20) : first; };
+    const double unit=_scale/1e9;
+    double since=-1;
+    BOOL have=NO, counted=NO;
+    failed=YES;
+    // Reads on until held has this many bytes, or everything before stop.
+    auto fill=[&](uint64_t count) {
+        count=MIN(count,_end-_segment-at);
+        if (count<=held.length) return true;
+        while (self.waits && wanted()) usleep(50000);
+        NSData *more=wanted() ? [_reader read:_segment+at+held.length count:count-held.length while:wanted] : nil;
+        spent+=more.length;
+        taken+=more.length;
+        if (more) [held appendData:more];
+        return more!=nil;
+    };
+    auto forward=[&](uint64_t count) {
+        if (count<held.length) [held replaceBytesInRange:NSMakeRange(0,(NSUInteger)count) withBytes:NULL length:0];
+        else held.length=0;
+        at+=count;
+    };
+    while (at<stop) {
+        if (!aligned) {
+            size_t place=SIZE_MAX;
+            for (uint64_t size=512<<10;;size+=MAX(768<<10,size/2)) {
+                if (!fill(size)) return NO;
+                place=mkv::findCluster((const uint8_t *)held.bytes,held.length,after,before);
+                if (place!=SIZE_MAX) break;
+                if (at+held.length>=stop || at+held.length>=_end-_segment) { failed=NO; return NO; }
+                if (size>=kLargestLook) return NO;
+            }
+            forward(place);
+            aligned=YES;
+            continue;
+        }
+        if (held.length<(16<<10) && !fill(step())) return NO;
+        mkv::Glance g;
+        while ((g=mkv::glance((const uint8_t *)held.bytes,held.length,_marks,deep)).kind==mkv::Glance::More) {
+            // The file can end in the middle of something.
+            if (at+held.length>=_end-_segment) { failed=NO; return have; }
+            if (g.need>kLargestLook) return NO;
+            if (!fill(deep ? MAX(g.need,MIN(held.length+step(),kLargestLook)) : g.need)) return NO;
+        }
+        if (g.kind==mkv::Glance::Key && g.tick>after && g.tick<before) {
+            if (have && g.tick>reach) break;
+            found={(uint64_t)g.tick,at,g.relative};
+            if (!have && !deep) _hits++;
+            have=YES;
+            if (g.tick>=reach) break;
+        }
+        if (g.tick>=before) break;           // past the place being searched
+        // Most writers start a cluster at every keyframe. If going from one to the next often finds none
+        // for long, this one doesn't.
+        if (!deep && !have && !counted && g.tick>0) {
+            if (since<0) since=g.tick*unit;
+            else if (g.tick*unit-since>12) { counted=YES; if (++_misses*3>_hits) _deep=true; }
+        }
+        if (_deep && !deep) return NO;       // look again, inside them
+        if (g.kind==mkv::Glance::Broken || !g.next) { aligned=NO; forward(4); continue; }
+        forward(g.next);
+    }
+    failed=NO;
+    return have;
+}
+
+// An index can leave out long stretches, or be missing. Look inside the stream for keyframes there.
+- (NSString *)fillGaps {
+    static NSCache<NSString *,NSData *> *known;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{ known=[NSCache new]; known.countLimit=20; });
+    NSString *name=[NSString stringWithFormat:@"%llu %llu %.3f %llu %zu",_end,_segment,_duration,_media,_pieces.size()];
+    NSData *before=[known objectForKey:name];
+    if (before) {
+        const auto *first=(const Piece *)before.bytes;
+        _pieces.assign(first,first+before.length/sizeof(Piece));
+    }
+    const CFTimeInterval began=CFAbsoluteTimeGetCurrent();
+    std::atomic<uint64_t> spent{0}, *used=&spent;
+    __block double until=0;                  // set once the rest is extra
+    const uint64_t patient=MAX(kLargestSearch,(_end-_segment)/8);
+    BOOL (^wanted)(void)=^BOOL{
+        const CFTimeInterval now=CFAbsoluteTimeGetCurrent();
+        const BOOL yields=self.yields;
+        return !self->_closed && !self->_reader.failure && now<(until ?: began+(yields ? kPatientSearch : kLongestSearch)) &&
+            *used<(yields ? patient : kLargestSearch);
+    };
+    int workers=6;
+    uint64_t tail=_end-_segment;             // no keyframe from here to the end
+    struct Look { uint64_t from,stop; int64_t after,before,reach; size_t piece; BOOL aligned; mkv::Cue cue; BOOL found,failed; };
+    auto measure=[&] {
+        for (size_t i=0;i<_pieces.size();i++) _pieces[i].length=(i+1<_pieces.size() ? _pieces[i+1].start : _duration)-_pieces[i].start;
+    };
+    auto span=[&](size_t i) { return (i+1<_pieces.size() ? _pieces[i+1].cue.cluster : _end-_segment)-_pieces[i].cue.cluster; };
+    // After the last keyframe there may only be sound, however long that lasts.
+    auto unplayable=[&](size_t i) {
+        return span(i)>kLargestPiece || (_pieces[i].length>kLongestPiece && (i+1<_pieces.size() || tail>_pieces[i].cue.cluster));
+    };
+    auto playable=[&] { for (size_t i=0;i<_pieces.size();i++) if (unplayable(i)) return NO; return YES; };
+    // What plays next decides how soon Apple's player can start, so it gets the shortest pieces.
+    double near=0;
+    auto soon=[&](size_t i) { return _pieces[i].start<near+120 && _pieces[i].start+_pieces[i].length>near; };
+    auto usual=[&](size_t i) { return soon(i) ? kUsualPiece*.4 : kUsualPiece; };
+    // Where to look: only what can't be played as it is, or also what would be slow to start.
+    auto plan=[&](BOOL thorough) {
+        std::vector<Look> looks;
+        auto clear=[&](size_t i) { return i+1<_pieces.size() ? _pieces[i+1].clear : tail; };
+        auto wide=[&](size_t i) {
+            return (unplayable(i) || (thorough && (_pieces[i].length>usual(i) || (_pieces[i].length>5 && span(i)>kLargestPiece/3)))) &&
+                clear(i)>_pieces[i].cue.cluster;
+        };
+        // Far enough apart to need few of them, and close enough that the next keyframe is in reach.
+        for (size_t i=0;i<_pieces.size();i++) if (wide(i)) {
+            const double apart=thorough ? usual(i) : kLongestPiece*.85;
+            const uint64_t from=_pieces[i].cue.cluster, stop=clear(i);
+            const int64_t after=(int64_t)_pieces[i].cue.time, before=i+1<_pieces.size() ? (int64_t)_pieces[i+1].cue.time : (int64_t)(_duration*1e9/_scale);
+            const int count=(int)MAX(1,ceil(MAX(_pieces[i].length/apart,span(i)/(double)(kLargestPiece/(thorough ? 4 : 2))))-1);
+            // A short stretch, or what is left of one, is quicker to go through in order from the known point on.
+            const BOOL left=stop<(i+1<_pieces.size() ? _pieces[i+1].cue.cluster : _end-_segment);
+            if ((count==1 || left) && stop-from<(4<<20)) { looks.push_back({from,stop,after,before,after+(int64_t)(apart*1e9/_scale),i,YES,{},NO,YES}); continue; }
+            for (int k=1;k<=count;k++) looks.push_back({from+(uint64_t)((stop-from)*(double)k/(count+1)),stop,after,before,0,i,NO,{},NO,YES});
+        }
+        return looks;
+    };
+    measure();
+    if (playable()) return nil;              // as almost every file is
+    self.searching=YES;
+    for (int round=0;round<12 && wanted();round++) {
+        std::vector<Look> looks=plan(NO);
+        if (looks.empty()) {
+            // Everything can be played. With time left, shorter pieces are worth it: they start sooner.
+            // Someone may be waiting for it, unless mpv is playing meanwhile.
+            const CFTimeInterval now=CFAbsoluteTimeGetCurrent();
+            if (!until) until=self.yields ? MAX(began+15,now+10) : began+3;
+            if (!wanted()) break;
+            near=self.near;
+            looks=plan(YES);
+            std::stable_sort(looks.begin(),looks.end(),[&](const Look &a,const Look &b){
+                return soon(a.piece)!=soon(b.piece) ? soon(a.piece) : self->_pieces[a.piece].length>self->_pieces[b.piece].length;
+            });
+        }
+        if (looks.empty()) break;
+        std::atomic<size_t> next{0}, *turn=&next;
+        Look *all=looks.data(); const size_t count=looks.size(); const BOOL inside=_deep;
+        dispatch_group_t group=dispatch_group_create();
+        for (int worker=0;worker<workers;worker++) dispatch_group_async(group,dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+            for (size_t i;(worker<3 || !self.yields) && (i=(*turn)++)<count && wanted();) @autoreleasepool {
+                Look &look=all[i];
+                for (int go=0;go<2 && !look.found && look.failed && wanted();go++) {
+                    if (go && (inside || !self->_deep)) break;
+                    look.found=[self keyframeFrom:look.from to:look.stop aligned:look.aligned between:look.after and:look.before reach:look.reach spent:*used while:wanted into:look.cue failed:look.failed];
+                }
+            }
+        });
+        dispatch_group_wait(group,DISPATCH_TIME_FOREVER);
+        NSString *failure=_reader.failure;
+        if (failure) {
+            if (!playable() && workers==1) return failure;
+            _reader.failure=nil;
+            if (playable()) break;           // these were extra
+            workers=1;                       // some sites refuse several connections at once
+        }
+        // Later ones first, so that the places in _pieces stay right.
+        std::sort(looks.begin(),looks.end(),[](const Look &a,const Look &b){ return a.from<b.from; });
+        size_t gained=0, ruled=0;
+        for (size_t i=looks.size();i--;) {
+            const Look &look=looks[i];
+            if (look.failed) continue;
+            if (!look.found) {
+                uint64_t &clear=look.piece+1<_pieces.size() ? _pieces[look.piece+1].clear : tail;
+                if (look.from<clear) { clear=look.from; ruled++; }
+                continue;
+            }
+            Piece *after=look.piece+1<_pieces.size() ? &_pieces[look.piece+1] : nullptr;
+            if (after && after->cue.cluster==look.cue.cluster) {
+                if (look.from<after->clear) { after->clear=look.from; ruled++; }
+                continue;
+            }
+            if (after && look.cue.time>=after->cue.time) continue;
+            _pieces.insert(_pieces.begin()+(long)look.piece+1,{look.cue.time*_scale/1e9,0,look.cue,look.aligned ? look.cue.cluster : look.from});
+            gained++;
+        }
+        measure();
+        if (!gained && !ruled && !failure) break;
+        if (!inside && !playable() && (_deep || plan(NO).empty())) {
+            // None left at the start of a cluster. This writer may put them further in.
+            _deep=true;
+            for (auto &piece : _pieces) piece.clear=piece.cue.cluster;
+            tail=_end-_segment;
+        }
+    }
+    if (_closed) return @"Closed";
+    // Joining the closest ones keeps the list to what an index would have.
+    for (size_t i=1;i<_pieces.size();) {
+        if (_pieces[i].start-_pieces[i-1].start<2.5) _pieces.erase(_pieces.begin()+(long)i); else i++;
+    }
+    measure();
+    // Kept even when time ran out. The next try goes on from here.
+    [known setObject:[NSData dataWithBytes:_pieces.data() length:_pieces.size()*sizeof(Piece)] forKey:name];
+    if (playable()) return nil;
+    _unfinished=!wanted();
+    return _unfinished ? @"Finding this MKV’s jump points took too long" : @"This MKV has too few jump points";
+}
+
+- (NSString *)chooseAudio:(NSInteger)audioIndex {
+    const auto &sounds=_sounds;
+    std::string language=audioIndex>=0 && audioIndex<(NSInteger)sounds.size() ? sounds[audioIndex].language : "";
+    std::vector<size_t> kept;
+    for (size_t i=0;i<sounds.size();i++) {
+        if (sounds[i].entry.empty()) continue;
+        // Keep the playing track. If Apple cannot decode it, take the same language.
+        bool same=(NSInteger)i==audioIndex;
+        bool commentary=sounds[i].commentary || [@(sounds[i].name.c_str()) ?: @"" rangeOfString:@"comment" options:NSCaseInsensitiveSearch].length;
+        if (same || (_chosen<0 && !commentary && !language.empty() && sounds[i].language==language)) _chosen=(int)_audio.size();
+        _audio.push_back(sounds[i]);
+        mkv::Track &t=_audio.back();
+        if (t.raised && self.flat) sound::Probe::describe(t,(int)t.timescale,(int)t.flat,24);
+        if (t.raised) self.raised=YES;
+        kept.push_back(i);
+    }
+    if (_chosen<0 && !_audio.empty() && language.empty()) _chosen=0;
+    if (!sounds.empty() && _chosen<0) return @"Apple can’t play this MKV’s audio format";
+    [_condition lock];
+    _own=_audio.size();
+    for (size_t i=0;i<_own;i++) {
+        const mkv::Track &full=_shapes[kept[i]];
+        if (full.entry.empty()) continue;
+        mkv::Track two=full;
+        const bool both=full.outChannels>2 && sound::Probe::describe(two,(int)full.timescale,2,24);
+        for (int pair=0;pair<(both ? 2 : 1);pair++) for (int turn=0;turn<2;turn++) {
+            _audio.push_back(pair ? two : full);
+            _slots.push_back({i,pair!=0});
+        }
+    }
+    // The film can open with the options that are already on.
+    const size_t first=_chosen<0 ? 0 : [self versionOf:(size_t)_chosen];
+    _travels=_chosen>=0 && first==(size_t)_chosen && !_audio[first].converted;
+    if (_chosen>=0) _chosen=(int)first;
+    [_condition unlock];
+    [self writeMaster];
+    return nil;
+}
+
+#pragma mark - Sound options
+
+- (void)setSound:(shape::Look)look delay:(double)seconds {
+    [_condition lock];
+    _look=look; _late=fabs(seconds)<.001 ? 0 : seconds;
+    [_condition unlock];
+}
+
+// Which version of a track has the options as they are now. Called with the lock held.
+- (size_t)versionOf:(size_t)source {
+    const unsigned channels=[self channelsOf:source];
+    shape::Look look=_look;
+    const bool pair=look.stereo && channels>2;
+    look.stereo=pair;
+    if (!look.any() && !_late) return source;
+    size_t best=SIZE_MAX;
+    for (size_t i=0;i<_slots.size();i++) {
+        Slot &s=_slots[i];
+        if (s.source!=source || s.pair!=pair) continue;
+        if (s.filled && s.look==look && s.delay==_late) { s.used=++_uses; return _own+i; }
+        if (best==SIZE_MAX || s.used<_slots[best].used) best=i;
+    }
+    if (best==SIZE_MAX) return source;
+    Slot &s=_slots[best];
+    const size_t track=_own+best;
+    s.look=look; s.delay=_late; s.filled=true; s.turn++; s.used=++_uses;
+    for (NSDictionary<NSNumber *,SMPVPiece *> *pieces in @[_cache,_making]) for (SMPVPiece *piece in pieces.allValues) {
+        piece->bytes-=piece->converted[track].length;
+        piece->converted[track]=nil; piece->joined[track]=false;
+    }
+    for (auto i=_tails.begin();i!=_tails.end();) if (i->first.first==track) i=_tails.erase(i); else ++i;
+    return track;
+}
+
+- (unsigned)channelsOf:(size_t)source {
+    for (size_t i=0;i<_slots.size();i++) if (_slots[i].source==source) return _audio[_own+i].outChannels;
+    return 0;
+}
+
+- (NSInteger)ownIndex:(NSInteger)index {
+    if (index<0 || index>=(NSInteger)_sounds.size() || _sounds[(size_t)index].entry.empty()) return -1;
+    NSInteger option=0;
+    for (NSInteger i=0;i<index;i++) option+=!_sounds[(size_t)i].entry.empty();
+    return option;
+}
+
+- (BOOL)hasHeight:(NSInteger)index {
+    const NSInteger own=[self ownIndex:index];
+    return own>=0 && own<(NSInteger)_own && (_audio[(size_t)own].raised || _audio[(size_t)own].channelLabel.find("JOC")!=std::string::npos);
+}
+- (BOOL)canShape:(NSInteger)index { return index>=0 && index<(NSInteger)_shapes.size() && !_shapes[(size_t)index].entry.empty(); }
+
+// How much of the file a piece takes, or 0 when it has none.
+- (uint64_t)extent:(size_t)index {
+    const uint64_t from=_segment+_pieces[index].cue.cluster;
+    const uint64_t to=index+1==_pieces.size() ? _end : MIN(_end,_segment+_pieces[index+1].cue.cluster+_pieces[index+1].cue.relative+8192);
+    return to>from ? to-from : 0;
+}
+
+// Fills a piece and gives out its parts as the file arrives, so that a player needn't wait for all of it.
+- (BOOL)fill:(SMPVPiece *)built at:(size_t)index while:(BOOL (^)(void))wanted {
+    const Piece &piece=_pieces[index];
+    bool last=index+1==_pieces.size();
+    const uint64_t from=_segment+piece.cue.cluster, size=[self extent:index];
+    if (!size || size>kLargestPiece) return NO;
+    std::vector<mkv::Frame> video;
+    std::vector<std::vector<mkv::Frame>> audio(_own);
+    struct Line { size_t at,size; int64_t tick,length; };       // in ticks, or 0 when it isn't said
+    std::vector<std::vector<Line>> said(_lines.size());
+    const int64_t opens=(int64_t)piece.cue.time, closes=last ? INT64_MAX : (int64_t)_pieces[index+1].cue.time;
+    uint64_t need=0;
+    auto scan=[&](NSData *data) {
+        video.clear();
+        for (auto &a : audio) a.clear();
+        for (auto &t : said) t.clear();
+        // The first piece also keeps anything stored ahead of its keyframe.
+        bool started=index==0;
+        need=0;
+        const auto *p=(const uint8_t *)data.bytes;
+        return mkv::walk(p,data.length,need,[&](const mkv::Block &b) {
+            bool picture=b.track==self->_video.number;
+            const bool key=picture && (b.key || mkv::startable(self->_marks,p+b.at,b.left,b.complete)==1);
+            if (key) {
+                if (b.tick>=closes) return false;
+                if (b.tick>=opens) started=true;
+            }
+            if (!started || !b.complete) return true;
+            if (picture) {
+                for (auto &f : b.frames) video.push_back({f.first,f.second,b.tick,key});
+                return true;
+            }
+            for (size_t i=0;i<self->_own;i++) if (self->_audio[i].number==b.track) {
+                double step=self->_audio[i].frameSamples*1e9/self->_audio[i].timescale/self->_scale;
+                for (size_t k=0;k<b.frames.size();k++)
+                    audio[i].push_back({b.frames[k].first,b.frames[k].second,self->_audio[i].converted ? b.tick : b.tick+llround(k*step),!k});
+                return true;
+            }
+            for (size_t i=0;i<self->_lines.size();i++) if (self->_lines[i].number==b.track)
+                for (auto &f : b.frames) said[i].push_back({f.first,f.second,b.tick,b.duration>0 ? (int64_t)b.duration : 0});
+            return true;
+        });
+    };
+    // What the piece says so far, for drawing over the picture. That shows long before all of it is here.
+    size_t kept=0;
+    std::vector<std::string> text(_captions.size());
+    auto publish=[&](NSData *data,bool whole) {
+        size_t count=0;
+        for (auto &t : said) count+=t.size();
+        if (count==kept && !whole) return;
+        kept=count;
+        const auto *p=(const uint8_t *)data.bytes;
+        SMPVLines *lines=[SMPVLines new];
+        lines->packets.resize(_lines.size());
+        lines->durations.resize(_lines.size());
+        for (size_t i=0;i<_lines.size();i++) for (auto &one : said[i]) {
+            const mkv::Track &track=_lines[i];
+            const int option=_captionOptions[i];
+            mkv::Bytes line=mkv::bytes(p+one.at,one.size);
+            if (track.deflated) line=inflated(line); else line.insert(0,track.strip);
+            // A place stays taken, since those who read on count from here.
+            if (whole && option>=0 && !line.empty()) text[(size_t)option]+=mkv::cue(track,line,one.tick*_scale/1e9,one.length ? one.length*_scale/1e9 : 3);
+            lines->packets[i].push_back({lines->data.size(),line.size(),one.tick});
+            lines->durations[i].push_back(one.length ? llround(one.length*_scale/1e6) : -1);
+            lines->data+=line;
+        }
+        [self keep:lines for:index];
+    };
+    // What has been given out: pictures, and packets of each sound.
+    size_t done=0;
+    std::vector<size_t> heard(_own);
+    int64_t shown=0;
+    uint32_t sequence=(uint32_t)index<<10;
+    mkv::Bytes dolby;
+    auto give=[&](NSData *data,size_t until,bool rest) {
+        const auto *source=(const uint8_t *)data.bytes;
+        std::vector<mkv::Frame> pictures(video.begin()+(long)done,video.begin()+(long)until);
+        if (!done && !pictures.empty()) pictures.front().key=true;
+        for (auto &f : pictures) shown=MAX(shown,f.tick);
+        mkv::Bytes converted;
+        if (self.convertsDolby) {
+            size_t total=0;
+            for (auto &f : pictures) total+=f.size+64;
+            converted.reserve(total);
+            for (auto &f : pictures) {
+                mkv::Bytes frame=_strip+mkv::bytes(source+f.at,f.size);
+                f.at=converted.size();
+                if (!dolby::convertFrame(frame,_nalLength,dolby,converted)) converted+=frame;
+                f.size=converted.size()-f.at;
+            }
+        }
+        std::vector<std::vector<mkv::Frame>> sounds(_own);
+        for (size_t i=0;i<_own;i++)
+            while (heard[i]<audio[i].size() && (rest || audio[i][heard[i]].tick<=shown)) sounds[i].push_back(audio[i][heard[i]++]);
+        // A 4K part can be large. Hand the buffer over instead of copying it.
+        auto pack=[&](const std::vector<mkv::Samples> &tracks) { return Wrapped(mkv::fragment(++sequence,source,_scale,tracks)); };
+        std::vector<NSData *> parts(1+_own);
+        std::vector<mkv::Samples> both{{&_video,&pictures,self.convertsDolby ? (const uint8_t *)converted.data() : nullptr}};
+        if ([self soundTravels]) both.push_back({&_audio[(size_t)_chosen],&sounds[(size_t)_chosen]});
+        if (!pictures.empty() || !both.back().frames->empty()) parts[0]=pack(both);
+        for (size_t i=0;i<_own;i++)
+            if (!_audio[i].converted && (!sounds[i].empty() || (rest && built->lanes[1+i].empty()))) parts[1+i]=pack({{&_audio[i],&sounds[i]}});
+        done=until;
+        [_condition lock];
+        for (size_t i=0;i<parts.size();i++) if (parts[i]) { built->lanes[i].push_back(parts[i]); built->bytes+=parts[i].length; }
+        for (size_t i=0;i<_own;i++) if (_audio[i].converted || [self channelsOf:i]) for (auto &f : sounds[i]) {
+            built->packets[i].push_back({built->sound[i].size(),f.size,f.tick,!f.key});
+            built->sound[i].append((const char *)source+f.at,f.size);
+            built->bytes+=f.size;
+        }
+        [_condition broadcast];
+        [_condition unlock];
+    };
+    const double step=_video.defaultDuration/_scale;
+    uint64_t looked=0;
+    // A block would work on copies of all this.
+    auto look=[&](NSData *data) {
+        if (data.length<looked+(128<<10)) return;
+        looked=data.length;
+        if (scan(data)==mkv::Parse::Broken) return;
+        const size_t until=mkv::complete(video,done,shown,step,8);
+        if (until<=done) return;
+        give(data,until,false);
+        publish(data,false);
+    };
+    NSData *data=[_reader read:from count:size arrived:^(NSData *data){ look(data); } while:wanted];
+    if (!data) {
+        [_reader forget:from];               // or the first piece would go on loading for nobody
+        return NO;
+    }
+    for (int pass=0;;pass++) {
+        const mkv::Parse result=scan(data);
+        if (result==mkv::Parse::Stopped || result==mkv::Parse::Done) break;
+        // The final piece can end in a file that was cut short.
+        if (last && from+data.length>=_end) break;
+        if (result==mkv::Parse::Broken || pass==4 || need<=data.length || need>kLargestPiece) return NO;
+        NSData *more=[_reader read:from+data.length count:MIN(need-data.length,_end-from-data.length) while:wanted];
+        if (!more) return NO;
+        NSMutableData *longer=[data mutableCopy];
+        [longer appendData:more];
+        data=longer;
+    }
+    if (video.empty()) return NO;
+    publish(data,true);
+    give(data,video.size(),true);
+    NSMutableArray *captions=[NSMutableArray array];
+    [_condition lock];
+    for (auto &t : text) { built->bytes+=t.size(); [captions addObject:Wrapped(std::move(t))]; }
+    built->captions=captions;
+    [_condition unlock];
+    return YES;
+}
+
+// Called with the lock held, after a piece came in. Pictures go first: another sound or the small window's subtitles
+// are asked for from here to where the film has been loaded, and shouldn't cost all of that again.
+- (void)makeRoom {
+    NSUInteger total=0, blind=0;
+    // They stay for a few minutes of film at most, or there would be no room for pictures.
+    for (NSNumber *key in _recent.reverseObjectEnumerator.allObjects) {
+        SMPVPiece *piece=_cache[key];
+        if (!piece->blind || (blind+=piece->bytes)<kCacheBytes/4) continue;
+        [_cache removeObjectForKey:key];
+        [_recent removeObject:key];
+    }
+    for (SMPVPiece *p in _cache.allValues) total+=p->bytes;
+    for (size_t i=0;total>kCacheBytes && i+1<_recent.count;i++) {
+        SMPVPiece *piece=_cache[_recent[i]];
+        if (piece->blind || _waiting.count(_recent[i].unsignedLongValue)) continue;
+        NSUInteger picture=0;
+        for (NSData *part : piece->lanes[0]) picture+=part.length;
+        piece->lanes[0].clear();
+        piece->blind=YES;
+        piece->bytes-=picture; total-=picture;
+    }
+    while (total>kCacheBytes && _recent.count>1) {
+        total-=((SMPVPiece *)_cache[_recent[0]])->bytes;
+        [_cache removeObjectForKey:_recent[0]];
+        [_recent removeObjectAtIndex:0];
+    }
+}
+
+// Called with the lock held. The picture and other sounds ask for the same piece. Download it once.
+- (SMPVPiece *)claim:(size_t)index picture:(BOOL)picture {
+    NSNumber *key=@(index);
+    SMPVPiece *ready=_cache[key];
+    if (ready && !(ready->blind && picture)) { [_recent removeObject:key]; [_recent addObject:key]; return ready; }
+    if (SMPVPiece *coming=_making[key]) return coming;
+    SMPVPiece *piece=[SMPVPiece new];
+    piece->lanes.resize(1+_own);
+    piece->packets.resize(_own); piece->sound.resize(_own);
+    piece->converted.resize(_audio.size()); piece->joined.resize(_audio.size());
+    _making[key]=piece;
+    dispatch_async(_makers,^{
+        BOOL worked=NO;
+        @autoreleasepool {
+            worked=[self fill:piece at:index while:^{
+                [self->_condition lock];
+                // AVPlayer drops a piece that takes longer to arrive than to play, then
+                // asks again. Finish the download unless it has moved on, so that works.
+                const BOOL asked=!self->_closed && (self->_waiting.count(index) || self->_latest==index);
+                // Whoever comes back for it from here on needs a new one.
+                if (!asked && self->_making[key]==piece) [self->_making removeObjectForKey:key];
+                [self->_condition unlock];
+                return asked;
+            }];
+        }
+        [self->_condition lock];
+        if (self->_making[key]==piece) [self->_making removeObjectForKey:key];
+        piece->ended=YES; piece->failed=!worked;
+        if (worked && !self->_closed) {
+            self->_cache[key]=piece;
+            [self->_recent removeObject:key];
+            [self->_recent addObject:key];
+            [self makeRoom];
+        }
+        [self->_condition broadcast];
+        [self->_condition unlock];
+    });
+    return piece;
+}
+
+// Waits a moment with the lock held. NO when the connection is no longer interested.
+- (BOOL)pause:(BOOL (^)(void))wanted {
+    [_condition waitUntilDate:[NSDate dateWithTimeIntervalSinceNow:.2]];
+    [_condition unlock];
+    const BOOL keep=wanted();
+    [_condition lock];
+    return keep && !_closed;
+}
+
+// Runs with the piece claimed, and the lock held.
+- (BOOL)with:(size_t)index picture:(BOOL)picture do:(BOOL (^)(SMPVPiece *))work {
+    [_condition lock];
+    _waiting[index]++;
+    _latest=index;
+    const BOOL worked=!_closed && work([self claim:index picture:picture]);
+    if (!--_waiting[index]) _waiting.erase(index);
+    [_condition unlock];
+    return worked;
+}
+
+- (BOOL)send:(size_t)lane of:(size_t)index while:(BOOL (^)(void))wanted to:(BOOL (^)(NSData *))give {
+    return [self with:index picture:!lane do:^BOOL(SMPVPiece *piece) {
+        for (size_t sent=0;;) {
+            if (sent<piece->lanes[lane].size()) {
+                NSData *part=piece->lanes[lane][sent++];
+                [self->_condition unlock];
+                const BOOL gone=give(part);
+                [self->_condition lock];
+                if (!gone) return NO;
+            } else if (piece->ended) return !piece->failed;
+            else if (![self pause:wanted]) return NO;
+        }
+    }];
+}
+
+- (BOOL)sendCaptions:(size_t)track of:(size_t)index while:(BOOL (^)(void))wanted to:(BOOL (^)(NSData *))give {
+    if (track>=_captions.size()) {
+        NSData *lines=[self captionsOf:_offered[track-_captions.size()] at:index];
+        return give([self captionHead]) && give(lines);
+    }
+    __block NSData *found=nil;
+    return [self with:index picture:NO do:^BOOL(SMPVPiece *piece) {
+        while (!piece->ended) if (![self pause:wanted]) return NO;
+        found=piece->failed ? nil : piece->captions[track];
+        return found!=nil;
+    }] && give([self captionHead]) && give(found);
+}
+
+// What a piece of subtitles starts with. For a delay, the clock of its lines starts at another moment of the film.
+- (NSData *)captionHead {
+    const double delay=self.captionDelay;
+    const std::string head="WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:"+std::to_string(llround(MAX(0,delay)*90000))+",LOCAL:"+mkv::clock(-delay)+"\n\n";
+    return [NSData dataWithBytes:head.data() length:head.size()];
+}
+
+// The lines of a subtitle file that show during a piece.
+- (NSData *)captionsOf:(Offered &)offered at:(size_t)index {
+    std::string text;
+    const double delay=self.captionDelay, from=_pieces[index].start-delay, to=index+1==_pieces.size() ? INFINITY : _pieces[index+1].start-delay;
+    @synchronized(self) {
+        // One that didn't come may come later, but every piece would wait for it.
+        if (!offered.read && CFAbsoluteTimeGetCurrent()-offered.tried>5) {
+            NSData *data=[self contentsOf:offered.file];
+            offered.read=data!=nil;
+            offered.tried=CFAbsoluteTimeGetCurrent();
+            const auto &m=MediaBridge::get();
+            // With its styles, because those say which lines belong at the top.
+            smpv_subs *subs=data.length ? m.subs_file((const uint8_t *)data.bytes,(int64_t)data.length,offered.file.lastPathComponent.UTF8String,0,NULL,"") : NULL;
+            if (subs) {
+                m.subs_each(subs,&offered.lines,[](void *to,const char *line,int64_t start,int64_t length) {
+                    static const mkv::Track styled=[]{ mkv::Track t; t.codec="S_TEXT/ASS"; return t; }();
+                    const double from=start/1e3, lasts=length>0 ? length/1e3 : 3;
+                    std::string cue=mkv::cue(styled,std::string("0,0,,,0,0,0,,")+line,from,lasts);
+                    if (!cue.empty()) ((std::vector<Offered::Line> *)to)->push_back({from,from+lasts,std::move(cue)});
+                });
+                m.subs_close(subs);
+            }
+        }
+        // One that goes on into the next piece is in both, and AVPlayer knows it again.
+        for (auto &line : offered.lines) if (line.from<to && line.to>from) text+=line.cue;
+    }
+    return [NSData dataWithBytes:text.data() length:text.size()];
+}
+- (NSData *)contentsOf:(NSURL *)file {
+    if (file.isFileURL) return [NSData dataWithContentsOfURL:file];
+    __block NSData *found=nil;
+    dispatch_semaphore_t done=dispatch_semaphore_create(0);
+    [[NSURLSession.sharedSession dataTaskWithURL:file completionHandler:^(NSData *data,NSURLResponse *response,NSError *error) {
+        NSHTTPURLResponse *http=[response isKindOfClass:NSHTTPURLResponse.class] ? (NSHTTPURLResponse *)response : nil;
+        if (!error && http.statusCode<400) found=data;
+        dispatch_semaphore_signal(done);
+    }] resume];
+    dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,8*(int64_t)NSEC_PER_SEC));      // AVPlayer waits ten
+    return found;
+}
+
+// The usual audio track is stored with the video. A converted one isn't, so that only what is heard gets converted.
+- (BOOL)soundTravels { return _travels; }
+
+- (BOOL)sendSound:(size_t)track of:(size_t)index while:(BOOL (^)(void))wanted to:(BOOL (^)(NSData *))give {
+    if (!_audio[track].converted) return [self send:1+track of:index while:wanted to:give];
+    return [self with:index picture:NO do:^BOOL(SMPVPiece *piece) {
+        const std::pair<size_t,size_t> here{track,index}, ahead{track,index ? index-1 : SIZE_MAX};
+        // The end of the piece before joins on to this one, so let it finish.
+        while (self->_converting.count(here) || (index && (self->_making[@(index-1)] || self->_converting.count(ahead))))
+            if (![self pause:wanted]) return NO;
+        auto found=self->_tails.find(ahead);
+        std::shared_ptr<sound::Tail> before=found==self->_tails.end() ? nullptr : found->second;
+        NSData *done=piece->converted[track];
+        if (done && (piece->joined[track] || !before)) {
+            [self->_condition unlock];
+            const BOOL gone=give(done);
+            [self->_condition lock];
+            return gone;
+        }
+        self->_converting[here]=1;
+        const mkv::Track &t=self->_audio[track];
+        auto after=std::make_shared<sound::Tail>();
+        auto *whole=new mkv::Bytes;
+        const Slot *slot=track<self->_own ? nullptr : &self->_slots[track-self->_own];
+        const size_t source=slot ? slot->source : track;
+        const unsigned turn=slot ? slot->turn : 0;
+        std::shared_ptr<const shape::Shaper> known;
+        sound::Voice voice;
+        if (slot) {
+            known=self->_known[source];
+            voice={slot->look,slot->delay,(int)[self channelsOf:source],known.get()};
+        }
+        BOOL worked=[self convert:t of:piece track:source as:slot ? &voice : nullptr at:index after:before.get() into:*whole tail:*after while:wanted to:give];
+        self->_converting.erase(here);
+        if (slot && worked && after->shaper && slot->look.level) self->_known[source]=after->shaper;
+        // The options changed meanwhile, and this version now stands for others.
+        if (slot && slot->turn!=turn) { delete whole; whole=nullptr; worked=NO; }
+        if (worked && !self->_closed) {
+            done=[[NSData alloc] initWithBytesNoCopy:whole->size() ? &(*whole)[0] : nullptr length:whole->size() deallocator:^(void *,NSUInteger){ delete whole; }];
+            piece->bytes+=done.length-(piece->converted[track] ? piece->converted[track].length : 0);
+            piece->converted[track]=done;
+            piece->joined[track]=before || !index;
+            self->_tails[here]=after;
+            // Pieces are asked for in order. The ones far away can start afresh.
+            while (self->_tails.size()>24) {
+                auto far=self->_tails.begin();
+                for (auto i=self->_tails.begin();i!=self->_tails.end();++i)
+                    if (llabs((long long)i->first.second-(long long)index)>llabs((long long)far->first.second-(long long)index)) far=i;
+                self->_tails.erase(far);
+            }
+        } else delete whole;
+        [self->_condition broadcast];
+        return worked;
+    }];
+}
+
+// Called with the lock held, which it lets go of while it works.
+- (BOOL)convert:(const mkv::Track &)t of:(SMPVPiece *)piece track:(size_t)track as:(const sound::Voice *)voice at:(size_t)index after:(const sound::Tail *)before into:(mkv::Bytes &)whole
+           tail:(sound::Tail &)tail while:(BOOL (^)(void))wanted to:(BOOL (^)(NSData *))give {
+    std::unique_ptr<sound::Converter> converter;
+    sound::Converted out;
+    std::vector<sound::Packet> packets;
+    uint32_t sequence=(uint32_t)index<<10;
+    size_t used=0;
+    for (bool done=false;!done;) {
+        while (used==piece->packets[track].size() && !piece->ended) if (![self pause:wanted]) return NO;
+        if (piece->failed) return NO;
+        done=piece->ended;
+        packets.assign(piece->packets[track].begin()+(long)used,piece->packets[track].end());
+        used+=packets.size();
+        mkv::Bytes bytes;
+        if (!packets.empty()) {
+            const size_t start=packets[0].at;
+            bytes=piece->sound[track].substr(start);
+            for (auto &p : packets) p.at-=start;
+        }
+        [_condition unlock];
+        if (!converter) converter=std::make_unique<sound::Converter>(t,_scale,_pieces[index].start,before,voice);
+        bool worked=converter->ok() && converter->feed((const uint8_t *)bytes.data(),packets.data(),packets.size(),out);
+        if (worked && done) worked=converter->finish(_pieces[index].start+_pieces[index].length,index+1==_pieces.size(),out,tail);
+        // Silence would be worse than handing the film to mpv.
+        if (done && used>20 && !out.decoded) worked=false;
+        // An empty part ends the sound for some readers, so there is one only when there is nothing else.
+        if (worked && (out.frames.empty() ? done && whole.empty() : done || out.decoded)) {
+            mkv::Bytes part=mkv::fragment(++sequence,(const uint8_t *)out.data.data(),_scale,{{&t,&out.frames}});
+            whole+=part;
+            worked=give([NSData dataWithBytesNoCopy:&part[0] length:part.size() freeWhenDone:NO]);
+            out.frames.clear(); out.data.clear();
+        }
+        [_condition lock];
+        if (!worked) return NO;
+    }
+    return YES;
+}
+
+#pragma mark - Subtitles
+
+- (void)keep:(SMPVLines *)lines for:(size_t)index {
+    [_condition lock];
+    // One that is fetched again has less in it at first.
+    SMPVLines *before=_said[@(index)];
+    if (!_closed && (!before || before->data.size()<=lines->data.size())) _said[@(index)]=lines;
+    NSUInteger total=0;
+    for (SMPVLines *each in _said.allValues) total+=each->data.size();
+    while (total>kLineBytes && _said.count>1) {
+        NSNumber *far=nil;
+        for (NSNumber *key in _said) if (!far || llabs(key.longLongValue-(long long)_latest)>llabs(far.longLongValue-(long long)_latest)) far=key;
+        total-=_said[far]->data.size();
+        [_said removeObjectForKey:far];
+    }
+    [_condition unlock];
+}
+
+- (NSString *)subtitleCodec:(NSInteger)index setup:(NSData **)setup {
+    if (index<0 || index>=(NSInteger)_lines.size()) return nil;
+    const mkv::Track &t=_lines[(size_t)index];
+    if (t.packed && !t.deflated) return nil;
+    if (setup) *setup=[NSData dataWithBytes:t.priv.data() length:t.priv.size()];
+    return @(t.codec.c_str());
+}
+
+- (void)subtitlesFor:(NSInteger)index except:(NSMutableDictionary<NSNumber *,NSNumber *> *)seen add:(void (^)(NSData *,int64_t,int64_t))add {
+    if (index<0 || index>=(NSInteger)_lines.size()) return;
+    [_condition lock];
+    NSDictionary<NSNumber *,SMPVLines *> *said=_said.copy;
+    [_condition unlock];
+    for (NSNumber *key in [said.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        SMPVLines *lines=said[key];
+        const auto &packets=lines->packets[(size_t)index];
+        const size_t given=seen[key].unsignedLongValue;
+        if (packets.size()<=given) continue;
+        seen[key]=@(packets.size());
+        for (size_t i=given;i<packets.size();i++)
+            add([NSData dataWithBytes:lines->data.data()+packets[i].at length:packets[i].size],llround(packets[i].tick*_scale/1e6),lines->durations[(size_t)index][i]);
+    }
+}
+
+- (void)loadChapters:(void (^)(NSArray<PPRemuxChapter *> *))completion {
+    dispatch_async(_work,^{
+        NSMutableArray<PPRemuxChapter *> *all=[NSMutableArray array];
+        NSData *data=self->_chapters;
+        if (!data && self->_chaptersAt && !self->_closed) data=[self element:0x1043A770 at:self->_chaptersAt];
+        self->_chapters=nil;
+        for (auto &each : mkv::parseChapters((const uint8_t *)data.bytes,data.length))
+            [all addObject:[[PPRemuxChapter alloc] initWithTitle:@(each.name.c_str()) ?: @"" start:each.start/1e9]];
+        dispatch_async(dispatch_get_main_queue(),^{ completion(all); });
+    });
+}
+
+- (void)loadFonts:(void (^)(NSDictionary<NSString *,NSData *> *))completion {
+    dispatch_async(_work,^{
+        NSMutableDictionary *fonts=[NSMutableDictionary dictionary];
+        NSData *attached=self->_attached && !self->_closed ? [self element:0x1941A469 at:self->_attached cut:YES] : nil;
+        mkv::Cursor((const uint8_t *)attached.bytes,attached.length).children([&](uint32_t id,const uint8_t *p,size_t n) {
+            if (id!=0x61A7) return;
+            mkv::Bytes name,type; const uint8_t *data=nullptr; size_t size=0;
+            mkv::Cursor(p,n).children([&](uint32_t id,const uint8_t *q,size_t m) {
+                if (id==0x466E) name=mkv::bytes(q,m);
+                if (id==0x4660) type=mkv::bytes(q,m);
+                if (id==0x465C) { data=q; size=m; }
+            });
+            NSString *file=@(name.c_str()) ?: @"font";
+            // Writers give fonts all sorts of types.
+            const bool font=type.find("font")!=mkv::Bytes::npos || type.find("truetype")!=mkv::Bytes::npos || type.find("opentype")!=mkv::Bytes::npos ||
+                [@[@"ttf",@"otf",@"ttc",@"otc"] containsObject:file.pathExtension.lowercaseString];
+            if (data && size && font) fonts[file]=[NSData dataWithBytes:data length:size];
+        });
+        dispatch_async(dispatch_get_main_queue(),^{ completion(fonts); });
+    });
+}
+
+#pragma mark - Playlists
+
+static std::string quoted(std::string s) {
+    s.erase(std::remove_if(s.begin(),s.end(),[](unsigned char c){ return c=='"' || c<32; }),s.end());
+    return "\""+s+"\"";
+}
+
+- (void)writeMaster {
+    NSMutableArray<NSString *> *audioLabels=[NSMutableArray array], *subtitleLabels=[NSMutableArray array];
+    auto unique=[](std::string label,NSMutableArray<NSString *> *used) {
+        NSString *base=@(label.c_str()) ?: @"Track", *name=base;
+        for (int i=2;[used containsObject:name];i++) name=[NSString stringWithFormat:@"%@ %d",base,i];
+        [used addObject:name];
+        return std::string(name.UTF8String);
+    };
+    std::string m="#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n", codecs=_video.codecString;
+    // Open at the resume point instead of loading the beginning first.
+    if (_start>2 && _start<_duration-2) m+="#EXT-X-START:TIME-OFFSET="+std::to_string(_start)+",PRECISE=YES\n";
+    for (size_t i=0;i<_audio.size();i++) {
+        const auto &t=_audio[i];
+        std::string label=t.name.empty() ? (t.language=="und" ? "Audio" : t.language) : t.name;
+        // Names must be unique within a group.
+        label=unique(label,audioLabels);
+        m+="#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio\",NAME="+quoted(label)+",LANGUAGE="+quoted(t.language)+
+            ",CHANNELS="+quoted(t.channelLabel)+",AUTOSELECT="+(i<_own || (int)i==_chosen ? "YES" : "NO")+",DEFAULT="+((int)i==_chosen ? "YES" : "NO");
+        // One that travels with the video has no address of its own.
+        if ((int)i!=_chosen || !_travels) m+=",URI=\"a"+std::to_string(i)+".m3u8\"";
+        m+="\n";
+        if (codecs.find(t.codecString)==std::string::npos) codecs+=","+t.codecString;
+    }
+    size_t captions=0;
+    auto offer=[&](const std::string &name,const std::string &spoken) {
+        std::string language=spoken=="und" ? "Subtitles" : spoken;
+        std::string label=unique(name.empty() ? language : language+", "+name,subtitleLabels);
+        m+="#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME="+quoted(label)+",LANGUAGE="+quoted(spoken)+
+            ",AUTOSELECT=NO,DEFAULT=NO,FORCED=NO,URI=\"s"+std::to_string(captions++)+".m3u8\"\n";
+    };
+    for (auto &t : _captions) offer(t.name,t.language);
+    for (auto &file : _offered) offer(file.name,file.language);
+    // There is only one version to choose, so this decides nothing except how much AVPlayer collects
+    // before it starts. By the film's real rate it would take seconds more.
+    const uint64_t rate=MAX(100000,(uint64_t)((_end-_segment)*8/_duration)/20);
+    m+="#EXT-X-STREAM-INF:BANDWIDTH="+std::to_string(rate*2)+",AVERAGE-BANDWIDTH="+std::to_string(rate)+",CODECS="+quoted(codecs);
+    int profile=_video.dolbyProfile(), base=_video.dolbyBase(), level=_video.dolbyLevel();
+    if (profile==8 && (base==1 || base==4)) {
+        char s[40]; snprintf(s,sizeof s,"dvh1.08.%02d/%s",level,base==1 ? "db1p" : "db4h");
+        m+=",SUPPLEMENTAL-CODECS="+quoted(s);
+    }
+    if (profile==5 || base==1 || _video.transfer==16) m+=",VIDEO-RANGE=PQ";
+    else if (base==4 || _video.transfer==18) m+=",VIDEO-RANGE=HLG";
+    m+=",RESOLUTION="+std::to_string(_video.width)+"x"+std::to_string(_video.height);
+    if (_video.defaultDuration>1000000) { char s[24]; snprintf(s,sizeof s,",FRAME-RATE=%.3f",1e9/_video.defaultDuration); m+=s; }
+    if (!_audio.empty()) m+=",AUDIO=\"audio\"";
+    m+=",CLOSED-CAPTIONS=NONE";     // otherwise AVPlayer offers an empty CC track
+    if (captions) m+=",SUBTITLES=\"subs\"";
+    m+="\nv.m3u8\n";
+    _master=m;
+}
+
+- (std::string)playlist:(const std::string &)prefix {
+    double longest=1;
+    for (auto &p : _pieces) longest=MAX(longest,p.length);
+    std::string s="#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:"+std::to_string((int)ceil(longest))+
+        "\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n";
+    if (prefix[0]!='s') s+="#EXT-X-MAP:URI=\""+prefix+".mp4\"\n";
+    char line[96];
+    for (size_t i=0;i<_pieces.size();i++) {
+        snprintf(line,sizeof line,"#EXTINF:%.5f,\n%s_%zu.%s\n",_pieces[i].length,prefix.c_str(),i,prefix[0]=='s' ? "vtt" : "m4s");
+        s+=line;
+    }
+    return s+"#EXT-X-ENDLIST\n";
+}
+
+#pragma mark - Loopback server
+
+- (int)bindSocket {
+    int fd=socket(AF_INET,SOCK_STREAM,0), yes=1;
+    if (fd<0) return -1;
+    setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof yes);
+    sockaddr_in a{};
+    a.sin_len=sizeof a; a.sin_family=AF_INET; a.sin_port=htons(_port); a.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    socklen_t n=sizeof a;
+    if (bind(fd,(sockaddr *)&a,n) || ::listen(fd,8) || getsockname(fd,(sockaddr *)&a,&n)) { close(fd); return -1; }
+    _port=ntohs(a.sin_port);
+    return fd;
+}
+
+- (NSString *)listen {
+    // Other apps can reach loopback. An unguessable path keeps the stream private.
+    _token=NSUUID.UUID.UUIDString.UTF8String;
+    int fd=[self bindSocket];
+    if (fd<0) return @"Local playback could not start";
+    // Only this thread closes the listener, so its number is never reused underneath it.
+    __weak SMPVRemux *weak=self;
+    NSThread *thread=[[NSThread alloc] initWithBlock:^{
+        int listener=fd;
+        while (true) @autoreleasepool {
+            pollfd ready{listener,POLLIN,0};
+            int events=listener<0 ? 0 : poll(&ready,1,500);
+            SMPVRemux *owner=weak;
+            if (!owner || owner->_closed) { if (listener>=0) close(listener); return; }
+            if (!events && listener>=0) continue;
+            int client=listener<0 ? -1 : accept(listener,NULL,NULL);
+            if (client>=0) {
+                int yes=1;
+                setsockopt(client,SOL_SOCKET,SO_NOSIGPIPE,&yes,sizeof yes);
+                timeval idle{60,0};
+                setsockopt(client,SOL_SOCKET,SO_RCVTIMEO,&idle,sizeof idle);
+                setsockopt(client,SOL_SOCKET,SO_SNDTIMEO,&idle,sizeof idle);
+                NSThread *worker=[[NSThread alloc] initWithBlock:^{
+                    [owner->_condition lock];
+                    [owner->_clients addIndex:(NSUInteger)client];
+                    BOOL closed=owner->_closed;
+                    [owner->_condition unlock];
+                    if (!closed) @autoreleasepool { [owner serve:client]; }
+                    [owner->_condition lock];
+                    [owner->_clients removeIndex:(NSUInteger)client];
+                    [owner->_condition unlock];
+                    close(client);
+                }];
+                worker.stackSize=1<<20;
+                [worker start];
+                continue;
+            }
+            if (errno==EINTR || errno==ECONNABORTED || errno==EAGAIN) continue;
+            // iOS can reclaim sockets while the app is suspended. Return on the same port.
+            if (listener>=0) close(listener);
+            [NSThread sleepForTimeInterval:.25];
+            listener=[owner bindSocket];
+        }
+    }];
+    thread.name=@"remux";
+    [thread start];
+    return nil;
+}
+
+static BOOL transmit(int fd,const void *data,size_t n) {
+    const char *p=(const char *)data;
+    while (n) {
+        ssize_t k=send(fd,p,n,0);
+        if (k<0 && errno==EINTR) continue;
+        if (k<=0) return NO;
+        p+=k; n-=(size_t)k;
+    }
+    return YES;
+}
+static BOOL chunk(int fd,const void *data,size_t n) {
+    char size[24]; int k=snprintf(size,sizeof size,"%zx\r\n",n);
+    return transmit(fd,size,(size_t)k) && transmit(fd,data,n) && transmit(fd,"\r\n",2);
+}
+
+- (void)serve:(int)fd {
+    std::string buffer;
+    char part[4096];
+    while (!_closed) @autoreleasepool {
+        size_t end;
+        while ((end=buffer.find("\r\n\r\n"))==std::string::npos) {
+            ssize_t n=recv(fd,part,sizeof part,0);
+            if (n<=0 || buffer.size()>32768) return;
+            buffer.append(part,(size_t)n);
+        }
+        std::string line=buffer.substr(0,buffer.find("\r\n"));
+        buffer.erase(0,end+4);
+        BOOL head=line.compare(0,5,"HEAD ")==0;
+        size_t a=line.find(' '), b=line.find(' ',a+1);
+        std::string prefix="/"+_token+"/", path=b==std::string::npos ? "" : line.substr(a+1,b-a-1);
+        std::string body, type="application/vnd.apple.mpegurl";
+        bool known=false;
+        if (path.compare(0,prefix.size(),prefix)==0) {
+            std::string name=path.substr(prefix.size());
+            unsigned track=0,index=0; int used=0;
+            bool video=!name.empty() && name[0]=='v', caption=!name.empty() && name[0]=='s';
+            const char *rest=NULL;
+            if (video) rest=name.c_str()+1;
+            else if (sscanf(name.c_str(),"a%u%n",&track,&used)==1 && track<_audio.size()) rest=name.c_str()+used;
+            else if (caption && sscanf(name.c_str(),"s%u%n",&track,&used)==1 && track<_captions.size()+_offered.size()) rest=name.c_str()+used;
+            if (name=="master.m3u8") { body=_master; known=true; }
+            else if (rest && !strcmp(rest,".m3u8")) { body=[self playlist:name.substr(0,name.find('.'))]; known=true; }
+            else if (rest && !caption && !strcmp(rest,".mp4")) {
+                std::vector<const mkv::Track *> list;
+                if (!video) list={&_audio[track]};
+                else { list={&_video}; if ([self soundTravels]) list.push_back(&_audio[_chosen]); }
+                body=mkv::initSegment(list); type="video/mp4"; known=true;
+            } else if (rest && sscanf(rest,caption ? "_%u.vtt%n" : "_%u.m4s%n",&index,&used)==1 && !rest[used] && index<_pieces.size()) {
+                // Answer at once, then keep the player waiting with empty boxes. It gives
+                // up after ten silent seconds, which a slow source can exceed.
+                std::string reply="HTTP/1.1 200 OK\r\nContent-Type: "+std::string(caption ? "text/vtt" : "video/mp4")+"\r\nTransfer-Encoding: chunked\r\nCache-Control: no-store\r\n\r\n";
+                if (!transmit(fd,reply.data(),reply.size())) return;
+                if (head) continue;
+                __block CFTimeInterval beat=CFAbsoluteTimeGetCurrent();
+                BOOL (^wanted)(void)=^BOOL{
+                    if (self->_closed) return NO;
+                    char c;
+                    ssize_t n=recv(fd,&c,1,MSG_PEEK|MSG_DONTWAIT);
+                    if (!n || (n<0 && errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR)) return NO;
+                    if (CFAbsoluteTimeGetCurrent()-beat>3) {
+                        beat=CFAbsoluteTimeGetCurrent();
+                        if (!caption && !chunk(fd,"\0\0\0\x08" "free",8)) return NO;
+                    }
+                    return YES;
+                };
+                BOOL (^give)(NSData *)=^BOOL(NSData *part) { beat=CFAbsoluteTimeGetCurrent(); return !part.length || chunk(fd,part.bytes,part.length); };
+                const BOOL sent=video ? [self send:0 of:index while:wanted to:give] : caption ? [self sendCaptions:track of:index while:wanted to:give] :
+                    [self sendSound:track of:index while:wanted to:give];
+                // A cut connection tells AVPlayer the piece failed.
+                if (!sent || !transmit(fd,"0\r\n\r\n",5)) return;
+                continue;
+            }
+        }
+        std::string reply=known ? "HTTP/1.1 200 OK\r\nContent-Type: "+type+"\r\nCache-Control: no-store\r\n" : "HTTP/1.1 404 Not Found\r\n";
+        reply+="Content-Length: "+std::to_string(body.size())+"\r\n\r\n";
+        if (!head) reply+=body;
+        if (!transmit(fd,reply.data(),reply.size())) return;
+    }
+}
+@end

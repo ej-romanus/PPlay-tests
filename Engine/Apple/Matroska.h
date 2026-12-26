@@ -1,0 +1,855 @@
+#pragma once
+// Portable Matroska parsing and fragmented MP4 writing. No platform code.
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace mkv {
+using Bytes=std::string;
+
+// Element sizes come from an untrusted file. Every read is bounds checked.
+struct Cursor {
+    const uint8_t *p; size_t n, at=0;
+    bool ok=true;
+    Cursor(const uint8_t *data,size_t size) : p(data),n(size) {}
+    Cursor(const Bytes &b) : p((const uint8_t *)b.data()),n(b.size()) {}
+    uint64_t vint(bool raw,bool *unknown=nullptr) {
+        if (at>=n || !p[at]) { ok=false; return 0; }
+        int len=__builtin_clz((unsigned)p[at])-23;
+        if ((size_t)len>n-at) { ok=false; return 0; }
+        uint64_t v=raw ? p[at] : p[at]&((1u<<(8-len))-1);
+        for (int i=1;i<len;i++) v=v<<8|p[at+i];
+        at+=len;
+        if (unknown) *unknown=!raw && v==(1ull<<(7*len))-1;
+        return v;
+    }
+    struct Element { uint32_t id=0; uint64_t size=0; size_t data=0; bool unknown=false; };
+    bool header(Element &e) {
+        size_t start=at;
+        e.id=(uint32_t)vint(true);
+        e.size=vint(false,&e.unknown);
+        e.data=at;
+        if (!ok) at=start;
+        return ok;
+    }
+    // Visits complete children only.
+    void children(const std::function<void(uint32_t,const uint8_t *,size_t)> &visit) {
+        Element e;
+        while (at<n && header(e)) {
+            if (e.unknown || e.size>n-at) break;
+            visit(e.id,p+at,(size_t)e.size);
+            at+=(size_t)e.size;
+        }
+    }
+};
+inline uint64_t number(const uint8_t *p,size_t n) { uint64_t v=0; for (size_t i=0;i<n && i<8;i++) v=v<<8|p[i]; return v; }
+inline double real(const uint8_t *p,size_t n) {
+    uint64_t v=number(p,n);
+    if (n==4) { uint32_t w=(uint32_t)v; float f; memcpy(&f,&w,4); return f; }
+    if (n==8) { double d; memcpy(&d,&v,8); return d; }
+    return 0;
+}
+inline Bytes bytes(const uint8_t *p,size_t n) { return Bytes((const char *)p,n); }
+inline Bytes text(const uint8_t *p,size_t n) { Bytes s=bytes(p,n); return s.substr(0,s.find('\0')); }
+
+struct Bits {
+    const uint8_t *p; size_t n, at=0; bool ok=true;
+    unsigned get(int count) {
+        unsigned v=0;
+        while (count--) {
+            if (at>=n*8) { ok=false; return 0; }
+            v=v<<1|((p[at/8]>>(7-at%8))&1); at++;
+        }
+        return v;
+    }
+    void skip(size_t count) { at+=count; if (at>n*8) ok=false; }
+};
+
+struct Track {
+    uint64_t number=0; int type=0;
+    Bytes codec, priv, language="eng", name, strip, dolby;
+    uint64_t defaultDuration=0;
+    unsigned width=0,height=0,displayWidth=0,displayHeight=0,displayUnit=0;
+    unsigned primaries=2,transfer=2,matrix=2,range=0;
+    bool interlaced=false;
+    double rate=8000; unsigned channels=1, bits=0;
+    uint64_t delay=0;      // nanoseconds the decoder needs to get going
+    bool commentary=false;
+    bool usual=true, forced=false;   // what the file asks players to start with, and lines that belong to any language
+    bool packed=false;     // compressed or encrypted in a way we cannot undo
+    bool deflated=false;   // zlib, as picture subtitles often are. packed is set too
+    bool converted=false;  // sound that is decoded and stored again, because Apple has no decoder
+    unsigned outChannels=0, outBits=0;
+    bool raised=false;     // stored uncompressed, with four speakers overhead. See SoundHeight.h
+    unsigned flat=0;       // channels without them
+    // Filled in once the first audio frame has been seen.
+    Bytes entry, codecString, channelLabel;
+    unsigned timescale=90000, frameSamples=0;
+    int64_t firstTick=-1;
+    int dolbyProfile() const { return dolby.size()>=5 ? (uint8_t)dolby[2]>>1 : 0; }
+    int dolbyLevel() const { return dolby.size()>=5 ? ((uint8_t)dolby[2]&1)<<5|(uint8_t)dolby[3]>>3 : 0; }
+    int dolbyBase() const { return dolby.size()>=5 ? (uint8_t)dolby[4]>>4 : 0; }
+};
+
+inline Track parseTrack(const uint8_t *data,size_t size) {
+    Track t;
+    Cursor(data,size).children([&](uint32_t id,const uint8_t *p,size_t n) {
+        switch (id) {
+            case 0xD7: t.number=number(p,n); break;
+            case 0x83: t.type=(int)number(p,n); break;
+            case 0x86: t.codec=text(p,n); break;
+            case 0x63A2: t.priv=bytes(p,n); break;
+            case 0x22B59C: t.language=text(p,n); break;
+            case 0x88: t.usual=mkv::number(p,n)!=0; break;
+            case 0x55AA: t.forced=mkv::number(p,n)!=0; break;
+            case 0x55AF: t.commentary=mkv::number(p,n)!=0; break;
+            case 0x536E: t.name=text(p,n); break;
+            case 0x23E383: t.defaultDuration=number(p,n); break;
+            case 0x56AA: t.delay=number(p,n); break;
+            case 0xE0: Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                if (id==0xB0) t.width=(unsigned)number(p,n);
+                if (id==0xBA) t.height=(unsigned)number(p,n);
+                if (id==0x54B0) t.displayWidth=(unsigned)number(p,n);
+                if (id==0x54BA) t.displayHeight=(unsigned)number(p,n);
+                if (id==0x9A) t.interlaced=number(p,n)==1;
+                if (id==0x54B2) t.displayUnit=(unsigned)number(p,n);
+                if (id==0x55B0) Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                    if (id==0x55B1) t.matrix=(unsigned)number(p,n);
+                    if (id==0x55B9) t.range=(unsigned)number(p,n);
+                    if (id==0x55BA) t.transfer=(unsigned)number(p,n);
+                    if (id==0x55BB) t.primaries=(unsigned)number(p,n);
+                });
+            }); break;
+            case 0xE1: Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                if (id==0xB5) t.rate=real(p,n);
+                if (id==0x9F) t.channels=(unsigned)number(p,n);
+                if (id==0x6264) t.bits=(unsigned)number(p,n);
+            }); break;
+            case 0x41E4: {
+                uint64_t type=0; Bytes extra;
+                Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                    if (id==0x41E7) type=number(p,n);
+                    if (id==0x41ED) extra=bytes(p,n);
+                });
+                // 'dvcC' and 'dvvC' configuration records.
+                if ((type==0x64766343 || type==0x64767643) && extra.size()>=5) t.dolby=extra;
+                break;
+            }
+            case 0x6D80: Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                if (id!=0x6240) return;
+                uint64_t scope=1,type=0,algorithm=0; Bytes settings;
+                Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                    if (id==0x5032) scope=number(p,n);
+                    if (id==0x5033) type=number(p,n);
+                    if (id==0x5034) Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                        if (id==0x4254) algorithm=number(p,n);
+                        if (id==0x4255) settings=bytes(p,n);
+                    });
+                });
+                // Only header stripping can be reversed by copying.
+                if (type==0 && algorithm==3 && scope==1 && t.strip.empty()) t.strip=settings;
+                else { t.deflated=type==0 && algorithm==0 && scope==1 && !t.packed; t.packed=true; }
+            }); break;
+        }
+    });
+    return t;
+}
+
+struct Cue { uint64_t time, cluster, relative; };
+inline std::vector<Cue> parseCues(const uint8_t *data,size_t size,uint64_t track) {
+    std::vector<Cue> cues;
+    Cursor(data,size).children([&](uint32_t id,const uint8_t *p,size_t n) {
+        if (id!=0xBB) return;
+        uint64_t time=0; bool found=false; Cue cue{};
+        Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+            if (id==0xB3) time=number(p,n);
+            if (id!=0xB7 || found) return;
+            uint64_t t=0; Cue c{};
+            Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                if (id==0xF7) t=number(p,n);
+                if (id==0xF1) c.cluster=number(p,n);
+                if (id==0xF0) c.relative=number(p,n);
+            });
+            if (t==track) { cue=c; found=true; }
+        });
+        if (found) { cue.time=time; cues.push_back(cue); }
+    });
+    std::sort(cues.begin(),cues.end(),[](const Cue &a,const Cue &b){ return a.time<b.time; });
+    return cues;
+}
+
+struct Chapter { uint64_t start; Bytes name; };       // in nanoseconds
+/// The top chapters of the edition that players start with, in order.
+inline std::vector<Chapter> parseChapters(const uint8_t *data,size_t size) {
+    std::vector<Chapter> best; bool chosen=false;
+    Cursor(data,size).children([&](uint32_t id,const uint8_t *p,size_t n) {
+        if (id!=0x45B9 || chosen) return;
+        std::vector<Chapter> found; bool usual=false, hidden=false;
+        Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+            if (id==0x45BD) hidden=number(p,n)!=0;
+            if (id==0x45DB) usual=number(p,n)!=0;
+            if (id!=0xB6) return;
+            Chapter c{~0ull,{}}; bool shown=true, english=false;
+            Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                if (id==0x91) c.start=number(p,n);
+                if (id==0x98 && number(p,n)) shown=false;
+                if (id==0x4598 && !number(p,n)) shown=false;
+                if (id!=0x80 || english) return;
+                Bytes name, language="eng";
+                Cursor(p,n).children([&](uint32_t id,const uint8_t *p,size_t n) {
+                    if (id==0x85) name=text(p,n);
+                    if (id==0x437C) language=text(p,n);
+                });
+                english=language=="eng";
+                if (c.name.empty() || english) c.name=name;
+            });
+            if (shown && c.start!=~0ull) found.push_back(c);
+        });
+        if (hidden || found.empty()) return;
+        if (best.empty() || usual) best=found;
+        chosen=usual;
+    });
+    std::stable_sort(best.begin(),best.end(),[](const Chapter &a,const Chapter &b) { return a.start<b.start; });
+    return best;
+}
+
+struct Frame { size_t at,size; int64_t tick; bool key; int64_t sample=-1; };   // sample: exactly where it starts, for converted sound
+// Whether a picture can be started from, going by the picture. HEVC has several kinds that can, and some
+// writers only mark one of them, and leave the rest out of the index. -1 if it takes more than n bytes to tell.
+inline int startable(const Track &t,const uint8_t *p,size_t n,bool all) {
+    if (t.codec!="V_MPEGH/ISO/HEVC" || t.priv.size()<23) return 0;
+    const size_t prefix=((uint8_t)t.priv[21]&3)+1, have=t.strip.size()+n;
+    auto byte=[&](size_t i) { return i<t.strip.size() ? (uint8_t)t.strip[i] : p[i-t.strip.size()]; };
+    for (uint64_t at=0;at+prefix<have;) {
+        const unsigned kind=byte((size_t)at+prefix)>>1&63;
+        if (kind<32) return kind>=16 && kind<=21;
+        uint64_t size=0;                    // skip what comes before the picture itself
+        for (size_t i=0;i<prefix;i++) size=size<<8|byte((size_t)at+i);
+        at+=prefix+size;
+    }
+    return all ? 0 : -1;
+}
+// Nanoseconds a frame, for files that do not say. ticks are the first frames' times in any
+// order. AVPlayer refuses HDR video without a frame rate, so this always has an answer.
+inline uint64_t frameDuration(std::vector<int64_t> ticks,double scale) {
+    static const double rates[]={24000./1001,24,25,30000./1001,30,48,50,60000./1001,60,120000./1001,120};
+    double rate=rates[0];
+    std::sort(ticks.begin(),ticks.end());
+    std::vector<int64_t> gaps;
+    for (size_t i=1;i<ticks.size();i++) if (ticks[i]>ticks[i-1]) gaps.push_back(ticks[i]-ticks[i-1]);
+    if (!gaps.empty()) {
+        std::sort(gaps.begin(),gaps.end());
+        // Reordered frames can still be missing, so leave out gaps longer than one frame.
+        const int64_t usual=gaps[(gaps.size()-1)/2];
+        double total=0; int count=0;
+        for (int64_t g : gaps) if (g*2<=usual*3) { total+=g; count++; }
+        double measured=count*1e9/(total*scale);
+        for (double r : rates) if (std::abs(r-measured)<std::abs(rate-measured)) rate=r;
+        if (std::abs(rate-measured)>measured*.08) rate=std::min(120.,std::max(1.,measured));
+    }
+    return (uint64_t)llround(1e9/rate);
+}
+struct Block { uint64_t track; int64_t tick; bool key; std::vector<std::pair<size_t,size_t>> frames; bool complete; int64_t duration=-1; size_t at=0,left=0; };  // at, left: what there is of its contents
+enum class Parse { Done, Stopped, NeedMore, Broken };
+
+// Lacing packs several audio frames into one block.
+inline bool parseBlock(const uint8_t *p,size_t at,size_t size,size_t available,int64_t cluster,Block &b) {
+    Cursor c(p+at,std::min(size,available));
+    b.frames.clear();
+    b.track=c.vint(false);
+    if (!c.ok || c.n-c.at<3) return false;
+    b.tick=cluster+(int16_t)(c.p[c.at]<<8|c.p[c.at+1]);
+    uint8_t flags=c.p[c.at+2]; c.at+=3;
+    b.key=flags&0x80;
+    b.at=at+c.at; b.left=c.n-c.at;
+    b.complete=size<=available;
+    if (!b.complete) return true;
+    int lacing=flags>>1&3;
+    if (!lacing) { b.frames.push_back({at+c.at,c.n-c.at}); return true; }
+    if (c.at>=c.n) return false;
+    int count=c.p[c.at++]+1;
+    std::vector<uint64_t> sizes;
+    uint64_t total=0;
+    if (lacing==2) {
+        if ((c.n-c.at)%count) return false;
+        sizes.assign(count-1,(c.n-c.at)/count);
+        total=(count-1)*(uint64_t)((c.n-c.at)/count);
+    } else for (int i=0;i<count-1;i++) {
+        int64_t s=0;
+        if (lacing==1) {
+            uint8_t v;
+            do { if (c.at>=c.n) return false; v=c.p[c.at++]; s+=v; } while (v==255);
+        } else {
+            size_t before=c.at;
+            s=(int64_t)c.vint(false);
+            if (!c.ok) return false;
+            if (i) s=(int64_t)sizes.back()+s-((1ll<<(7*(c.at-before)-1))-1);
+        }
+        if (s<0 || (uint64_t)s>c.n) return false;
+        sizes.push_back((uint64_t)s); total+=(uint64_t)s;
+    }
+    if (total>c.n-c.at) return false;
+    sizes.push_back(c.n-c.at-total);
+    for (uint64_t s : sizes) { b.frames.push_back({at+c.at,(size_t)s}); c.at+=(size_t)s; }
+    return true;
+}
+
+// Walks clusters in file order. visit returns false to stop. need is set to the
+// number of bytes wanted from the start of the buffer when the data runs out.
+inline Parse walk(const uint8_t *p,size_t n,uint64_t &need,const std::function<bool(const Block &)> &visit) {
+    Cursor top(p,n);
+    need=0;
+    while (top.at<n) {
+        Cursor::Element c;
+        if (!top.header(c)) { need=n+65536; return n-top.at<12 ? Parse::NeedMore : Parse::Broken; }
+        if (c.id!=0x1F43B675) {
+            if (c.unknown) return Parse::Broken;
+            if (c.size>n-top.at) { need=top.at+c.size; return Parse::NeedMore; }
+            top.at+=(size_t)c.size; continue;
+        }
+        uint64_t end=c.unknown ? UINT64_MAX : c.data+c.size;
+        int64_t time=0;
+        while (top.at<end) {
+            if (top.at>=n) { need=c.unknown ? n+(4<<20) : end; return Parse::NeedMore; }
+            size_t start=top.at;
+            Cursor::Element e;
+            if (!top.header(e)) { need=c.unknown ? n+(4<<20) : end; return n-start<12 ? Parse::NeedMore : Parse::Broken; }
+            // An unknown-size cluster ends at the next top-level element.
+            if (c.unknown && (e.id==0x1F43B675 || e.id==0x1C53BB6B || e.id==0x1254C367 || e.id==0x1941A469)) { top.at=start; break; }
+            size_t left=n-top.at, size=(size_t)std::min<uint64_t>(e.size,SIZE_MAX/2);
+            Block b{}; bool have=false;
+            if (e.id==0xE7 && size<=left) time=(int64_t)number(p+top.at,size);
+            else if (e.id==0xA3) {
+                have=parseBlock(p,top.at,size,left,time,b);
+                if (!have && size<=left) return Parse::Broken;
+            } else if (e.id==0xA0 && size<=left) {
+                bool reference=false; int64_t length=-1;
+                Cursor(p+top.at,size).children([&](uint32_t id,const uint8_t *q,size_t m) {
+                    if (id==0xA1) have=parseBlock(p,(size_t)(q-p),m,m,time,b);
+                    if (id==0xFB) reference=true;
+                    if (id==0x9B) length=(int64_t)number(q,m);
+                });
+                b.key=!reference; b.duration=length;
+            }
+            if (have && !visit(b)) return Parse::Stopped;
+            if (size>left || (have && !b.complete)) { need=c.unknown ? top.at+(uint64_t)size : end; return Parse::NeedMore; }
+            top.at+=size;
+        }
+    }
+    return Parse::Done;
+}
+
+// What one element between clusters, or one cluster, starts with. p begins at its ID.
+struct Glance {
+    enum Kind { More, Key, Other, Broken } kind=Broken;
+    int64_t tick=0;             // the keyframe's, or without one the cluster's
+    uint64_t relative=0;        // where it is, from the start of the cluster's contents
+    uint64_t next=0;            // the element after this one, or 0 when it doesn't say
+    uint64_t need=0;            // bytes wanted from p, for More
+};
+// Most writers start a cluster at every keyframe, so its first picture settles it. deep looks at all of them.
+inline Glance glance(const uint8_t *p,size_t n,const Track &video,bool deep) {
+    Glance g;
+    auto more=[&](uint64_t need) { g.kind=Glance::More; g.need=std::max<uint64_t>(need,n+1); return g; };
+    Cursor c(p,n);
+    Cursor::Element top;
+    if (!c.header(top)) return n<12 ? more(4096) : g;
+    if (!top.unknown) {
+        if (top.size>UINT64_MAX/2) return g;
+        g.next=top.data+top.size;
+    }
+    if (top.id!=0x1F43B675) {
+        // Anything else at this level has a four-byte ID, except padding and checksums.
+        if (top.unknown || (top.id<0x10000000 && top.id!=0xEC && top.id!=0xBF)) return g;
+        g.kind=Glance::Other;
+        return g;
+    }
+    const uint64_t end=top.unknown ? UINT64_MAX : g.next;
+    int64_t time=0;
+    while (c.at<end) {
+        const size_t start=c.at;
+        Cursor::Element e;
+        if (!c.header(e)) { if (n-start<12) return more(start+4096); g.kind=Glance::Broken; return g; }
+        if (top.unknown && e.id>=0x10000000) { g.next=start; break; }
+        if (e.unknown || e.size>end-e.data) { g.kind=Glance::Broken; return g; }
+        const uint64_t stop=e.data+e.size;
+        Block b{};
+        bool picture=false, key=false;
+        if (e.id==0xE7) {
+            if (e.size>8) { g.kind=Glance::Broken; return g; }
+            if (stop>n) return more(stop+4096);
+            g.tick=time=(int64_t)number(p+e.data,(size_t)e.size);
+        } else if (e.id==0xA3) {
+            if (n-e.data<std::min<uint64_t>(e.size,12)) return more(e.data+4096);
+            Cursor inside(p+e.data,(size_t)std::min<uint64_t>(e.size,12));
+            b.track=inside.vint(false);
+            if (!inside.ok || inside.n-inside.at<3) { g.kind=Glance::Broken; return g; }
+            b.tick=time+(int16_t)(inside.p[inside.at]<<8|inside.p[inside.at+1]);
+            picture=b.track==video.number; key=inside.p[inside.at+2]&0x80;
+            if (picture && !key) {
+                const uint64_t from=e.data+inside.at+3, to=std::min<uint64_t>(n,stop);
+                const int can=from<to ? startable(video,p+from,(size_t)(to-from),to==stop) : to==stop ? 0 : -1;
+                if (can<0) return more(std::min<uint64_t>(stop,n+16384));
+                key=can;
+            }
+        } else if (e.id==0xA0) {
+            // Here a keyframe is a picture that refers to no other, which is said after the picture.
+            uint64_t at=e.data;
+            bool reference=false, can=false;
+            while (at<stop) {
+                if (at+12>n && n<stop) return more(at+4096);
+                Cursor inside(p,(size_t)std::min<uint64_t>(n,stop));
+                inside.at=(size_t)at;
+                Cursor::Element f;
+                if (!inside.header(f) || f.unknown || f.size>stop-f.data) { g.kind=Glance::Broken; return g; }
+                if (f.id==0xFB) reference=true;
+                if (f.id==0xA1) {
+                    if (f.data+12>n && n<stop) return more(f.data+4096);
+                    Cursor q(p+f.data,(size_t)std::min<uint64_t>(f.size,n-f.data));
+                    b.track=q.vint(false);
+                    if (!q.ok || q.n-q.at<3) { g.kind=Glance::Broken; return g; }
+                    b.tick=time+(int16_t)(q.p[q.at]<<8|q.p[q.at+1]);
+                    picture=b.track==video.number;
+                    if (!picture) break;
+                    const uint64_t from=f.data+q.at+3, to=std::min<uint64_t>(n,f.data+f.size);
+                    const int answer=from<to ? startable(video,p+from,(size_t)(to-from),to==f.data+f.size) : 0;
+                    if (answer<0) return more(std::min<uint64_t>(stop,n+16384));
+                    if ((can=answer)) break;
+                }
+                at=f.data+f.size;
+            }
+            key=can || !reference;
+        }
+        if (picture && key) { g.kind=Glance::Key; g.tick=b.tick; g.relative=start-top.data; return g; }
+        if (picture && !deep) break;
+        if (stop>=end) break;
+        if (stop>n) return more(stop+4096);
+        c.at=(size_t)stop;
+    }
+    g.kind=Glance::Other;
+    return g;
+}
+// Where the next cluster starts, going by its ID and a time between these two. SIZE_MAX if there is none.
+inline size_t findCluster(const uint8_t *p,size_t n,int64_t after,int64_t before) {
+    static const uint8_t name[]={0x1F,0x43,0xB6,0x75};
+    for (const uint8_t *at=p, *end=p+n; (at=std::search(at,end,name,name+4))!=end; at++) {
+        Cursor c(at,(size_t)(end-at));
+        Cursor::Element e;
+        if (!c.header(e)) continue;
+        for (int i=0;i<4 && c.header(e) && !e.unknown && e.size<=c.n-c.at;i++) {
+            if (e.id==0xE7) {
+                const uint64_t time=number(c.p+c.at,(size_t)e.size);
+                if (e.size && e.size<=8 && time<=INT64_MAX && (int64_t)time>=after && (int64_t)time<=before) return (size_t)(at-p);
+                break;
+            }
+            if (e.id!=0xBF && e.id!=0xEC && e.id!=0xA7 && e.id!=0xAB) break;
+            c.at+=(size_t)e.size;
+        }
+    }
+    return SIZE_MAX;
+}
+
+// ---- Subtitles ----
+inline bool textSubtitle(const Track &t) {
+    return t.type==17 && (!t.packed || t.deflated) && (t.codec=="S_TEXT/UTF8" || t.codec=="S_TEXT/ASS" || t.codec=="S_TEXT/SSA");
+}
+inline Bytes clock(double seconds) {
+    long long ms=std::max(0ll,llround(seconds*1000));
+    char s[40]; snprintf(s,sizeof s,"%02lld:%02lld:%02lld.%03lld",ms/3600000,ms/60000%60,ms/1000%60,ms%1000);
+    return s;
+}
+// One WebVTT cue, or nothing when there is no text to show. The line has the bytes back that its track leaves out.
+inline Bytes cue(const Track &t,Bytes raw,double start,double length) {
+    const bool styled=t.codec!="S_TEXT/UTF8";
+    if (styled) {
+        // ReadOrder, Layer, Style, Name, three margins and Effect come before the text.
+        size_t at=0;
+        for (int i=0;i<8;i++) { at=raw.find(',',at); if (at==Bytes::npos) return ""; at++; }
+        raw.erase(0,at);
+    }
+    Bytes out; bool top=false;
+    for (size_t i=0;i<raw.size();i++) {
+        char c=raw[i];
+        // In a styled line everything between braces is hidden, notes too. In the others it can be text.
+        if (c=='{' && (styled || (i+1<raw.size() && raw[i+1]=='\\'))) {
+            size_t end=raw.find('}',i);
+            if (end!=Bytes::npos) {
+                Bytes tag=raw.substr(i,end-i);
+                for (size_t draw=tag.find("\\p");draw!=Bytes::npos;draw=tag.find("\\p",draw+2))
+                    if (draw+2<tag.size() && tag[draw+2]>='1' && tag[draw+2]<='9') return "";
+                for (const char *a : {"\\an7","\\an8","\\an9"}) top|=tag.find(a)!=Bytes::npos;
+                i=end; continue;
+            }
+        }
+        if (c=='\\' && i+1<raw.size() && styled) {
+            char n=raw[i+1];
+            if (n=='N' || n=='n') { out+='\n'; i++; continue; }
+            if (n=='h') { out+=' '; i++; continue; }
+        }
+        if (c=='<') {
+            size_t end=raw.find('>',i);
+            if (end!=Bytes::npos && end-i<200) {
+                const bool closes=raw[i+1]=='/';
+                Bytes name;
+                for (size_t k=i+1+closes;k<end && raw[k]!=' ' && raw[k]!='/';k++) name+=(char)tolower((unsigned char)raw[k]);
+                if (name=="i" || name=="b" || name=="u") { out+=(closes ? "</" : "<")+name+">"; i=end; continue; }
+                if (name=="br") { out+='\n'; i=end; continue; }
+                if (name=="font" || name=="s") { i=end; continue; }
+            }
+            out+="&lt;"; continue;
+        }
+        if (c=='>') out+="&gt;"; else if (c=='&') out+="&amp;"; else if (c && c!='\r') out+=c;
+    }
+    // A blank line would end the cue early.
+    Bytes clean;
+    for (char c : out) if (c!='\n' || (!clean.empty() && clean.back()!='\n')) clean+=c;
+    while (!clean.empty() && (clean.back()=='\n' || clean.back()==' ')) clean.pop_back();
+    if (clean.empty()) return "";
+    return clock(start)+" --> "+clock(start+length)+(top ? " line:5%" : "")+"\n"+clean+"\n\n";
+}
+
+// ---- MP4 ----
+struct Box {
+    Bytes d;
+    std::vector<size_t> open;
+    Box &u8(unsigned v) { d+=(char)v; return *this; }
+    Box &u16(unsigned v) { return u8(v>>8).u8(v); }
+    Box &u24(unsigned v) { return u8(v>>16).u16(v); }
+    Box &u32(uint32_t v) { return u16(v>>16).u16(v); }
+    Box &u64(uint64_t v) { return u32((uint32_t)(v>>32)).u32((uint32_t)v); }
+    Box &raw(const Bytes &b) { d+=b; return *this; }
+    Box &zero(int n) { d.append(n,'\0'); return *this; }
+    Box &begin(const char *type) { open.push_back(d.size()); u32(0); d+=type; return *this; }
+    Box &full(const char *type,int version,unsigned flags) { return begin(type).u8(version).u24(flags); }
+    Box &end() { patch(open.back(),(uint32_t)(d.size()-open.back())); open.pop_back(); return *this; }
+    void patch(size_t at,uint32_t v) { for (int i=0;i<4;i++) d[at+i]=(char)(v>>(24-8*i)); }
+    Box &matrix() { u32(0x10000).zero(12).u32(0x10000).zero(12).u32(0x40000000); return *this; }
+};
+
+struct AC3 { bool ok=false,enhanced=false; unsigned rate=0,samples=0; Bytes config; int atmos=0; };
+inline AC3 parseAC3(const uint8_t *data,size_t size) {
+    AC3 r;
+    static const unsigned rates[]={48000,44100,32000};
+    if (size<8 || data[0]!=0x0B || data[1]!=0x77) return r;
+    unsigned bsid=data[5]>>3;
+    if (bsid<=10) {
+        Bits b{data+4,size-4};
+        unsigned fscod=b.get(2), code=b.get(6); b.get(5); unsigned bsmod=b.get(3), acmod=b.get(3);
+        if (fscod==3 || code>37) return r;
+        if ((acmod&1) && acmod!=1) b.skip(2);
+        if (acmod&4) b.skip(2);
+        if (acmod==2) b.skip(2);
+        unsigned lfe=b.get(1);
+        uint32_t v=fscod<<22|bsid<<17|bsmod<<14|acmod<<11|lfe<<10|(code>>1)<<5;
+        r.config=Box().u24(v).d; r.rate=rates[fscod]; r.samples=1536; r.ok=b.ok;
+        return r;
+    }
+    if (bsid<11 || bsid>16) return r;
+    r.enhanced=true;
+    unsigned fscod=0,ibsid=0,bsmod=0,acmod=0,lfe=0,depends=0,locations=0;
+    bool independent=false;
+    for (size_t at=0;at+8<=size;) {
+        const uint8_t *f=data+at;
+        if (f[0]!=0x0B || f[1]!=0x77) break;
+        Bits b{f+2,size-at-2};
+        unsigned type=b.get(2), sub=b.get(3), bytes=(b.get(11)+1)*2, fs=b.get(2), blocks=6, half=0;
+        unsigned blockCode=3;
+        if (fs==3) half=b.get(2); else { blockCode=b.get(2); blocks=blockCode==3 ? 6 : blockCode+1; }
+        if (fs==3 && half==3) return r;
+        unsigned mode=b.get(3), l=b.get(1), id=b.get(5);
+        b.skip(5); if (b.get(1)) b.skip(8);
+        if (!mode) { b.skip(5); if (b.get(1)) b.skip(8); }
+        unsigned map=0; bool mapped=false;
+        if (type==1 && (mapped=b.get(1))) map=b.get(16);
+        if (b.get(1)) {                                   // mixing metadata
+            if (mode>2) b.skip(2);
+            if ((mode&1) && mode>2) b.skip(6);
+            if (mode&4) b.skip(6);
+            if (l && b.get(1)) b.skip(5);
+            if (type==0) {
+                if (b.get(1)) b.skip(6);
+                if (!mode && b.get(1)) b.skip(6);
+                if (b.get(1)) b.skip(6);
+                unsigned mix=b.get(2);
+                if (mix==1) b.skip(5); else if (mix==2) b.skip(12); else if (mix==3) b.skip(8*(b.get(5)+2));
+                if (mode<2) { if (b.get(1)) b.skip(14); if (!mode && b.get(1)) b.skip(14); }
+                if (b.get(1)) {
+                    if (blockCode==0) b.skip(5);
+                    else for (unsigned i=0;i<blocks;i++) if (b.get(1)) b.skip(5);
+                }
+            }
+        }
+        unsigned mod=0;
+        if (b.get(1)) {                                   // informational metadata
+            mod=b.get(3); b.skip(2);
+            if (mode==2) b.skip(4);
+            if (mode>=6) b.skip(2);
+            if (b.get(1)) b.skip(8);
+            if (!mode && b.get(1)) b.skip(8);
+            if (fs<3) b.skip(1);
+        }
+        if (type==0 && blockCode!=3) b.skip(1);
+        if (type==2 && (blockCode==3 || b.get(1))) b.skip(6);
+        if (b.get(1)) {                                   // Atmos is flagged in addbsi
+            unsigned length=b.get(6)+1;
+            if (length>=2) {
+                unsigned reserved=b.get(7), flag=b.get(1), complexity=b.get(8);
+                if (b.ok && !reserved && flag && complexity>=1 && complexity<=16) r.atmos=(int)complexity;
+            }
+        }
+        if (type!=1 && sub==0) {
+            if (!independent) {
+                independent=true; fscod=fs; ibsid=id; bsmod=mod; acmod=mode; lfe=l;
+                r.rate=fs==3 ? rates[half]/2 : rates[fs];
+            }
+            r.samples+=blocks*256;
+        } else if (type==1) {
+            depends=1;
+            // chanmap counts from its top bit. chan_loc counts from its bottom bit.
+            if (mapped) for (int k=0;k<9;k++) if (map>>(k==8 ? 1 : 10-k)&1) locations|=1u<<k;
+         }
+        at+=bytes;
+    }
+    if (!independent) return r;
+    uint64_t kbps=(uint64_t)size*8*r.rate/r.samples/1000;
+    Box c;
+    c.u16((unsigned)std::min<uint64_t>(kbps,8191)<<3);
+    c.u8(fscod<<6|ibsid<<1).u8(bsmod<<4|acmod<<1|lfe);
+    if (depends) c.u8(depends<<1|locations>>8).u8(locations&0xFF); else c.u8(0);
+    if (r.atmos) c.u8(1).u8((unsigned)r.atmos);
+    r.config=c.d; r.ok=true;
+    return r;
+}
+
+inline Bytes audioEntry(const char *type,unsigned channels,unsigned rate,const Bytes &config) {
+    return Box().begin(type).zero(6).u16(1).zero(8).u16(channels).u16(16).zero(4).u32(rate<<16).raw(config).end().d;
+}
+
+// frame is the first frame of the track. Returns false when AVPlayer has no decoder.
+inline bool prepareAudio(Track &t,const uint8_t *frame,size_t size) {
+    if (t.packed) return false;
+    if (t.codec=="A_AC3" || t.codec=="A_EAC3") {
+        AC3 a=parseAC3(frame,size);
+        if (!a.ok) return false;
+        t.entry=audioEntry(a.enhanced ? "ec-3" : "ac-3",t.channels,a.rate,Box().begin(a.enhanced ? "dec3" : "dac3").raw(a.config).end().d);
+        t.codecString=a.enhanced ? "ec-3" : "ac-3";
+        t.channelLabel=a.atmos ? std::to_string(a.atmos)+"/JOC" : std::to_string(t.channels);
+        t.timescale=a.rate; t.frameSamples=a.samples;
+        return true;
+    }
+    if (t.codec=="A_AAC" && t.priv.size()>=2) {
+        static const unsigned rates[]={96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350};
+        Bits b{(const uint8_t *)t.priv.data(),t.priv.size()};
+        unsigned object=b.get(5); if (object==31) object=32+b.get(6);
+        unsigned index=b.get(4), rate=index==15 ? b.get(24) : index<13 ? rates[index] : 0;
+        if (!b.ok || !rate) return false;
+        unsigned n=(unsigned)t.priv.size();
+        if (n>64) return false;
+        Box e;
+        e.full("esds",0,0).u8(3).u8(23+n).u16(1).u8(0).u8(4).u8(15+n).u8(0x40).u8(0x15).u24(0).u32(0).u32(0)
+            .u8(5).u8(n).raw(t.priv).u8(6).u8(1).u8(2).end();
+        t.entry=audioEntry("mp4a",t.channels,rate,e.d);
+        t.codecString="mp4a.40."+std::to_string(object);
+        t.channelLabel=std::to_string(t.channels);
+        t.timescale=rate; t.frameSamples=1024;
+        return true;
+    }
+    if (t.codec=="A_FLAC" && t.priv.size()>=42 && t.priv.compare(0,4,"fLaC")==0) {
+        Bits b{(const uint8_t *)t.priv.data()+8,34};
+        b.skip(16); unsigned block=b.get(16); b.skip(48); unsigned rate=b.get(20);
+        if (!rate || rate>65535 || !block) return false;
+        Bytes info=t.priv.substr(4,38); info[0]=(char)0x80;
+        t.entry=audioEntry("fLaC",t.channels,rate,Box().full("dfLa",0,0).raw(info).end().d);
+        t.codecString="fLaC"; t.channelLabel=std::to_string(t.channels);
+        t.timescale=rate; t.frameSamples=block;
+        return true;
+    }
+    return false;
+}
+
+// Sound that was decoded and stored again as FLAC. info is what the encoder says about it.
+inline void describeConverted(Track &t,unsigned rate,unsigned channels,unsigned block,const uint8_t *info) {
+    t.entry=audioEntry("fLaC",channels,rate>65535 ? 0 : rate,Box().full("dfLa",0,0).u8(0x80).u24(34).raw(bytes(info,34)).end().d);
+    t.codecString="fLaC"; t.channelLabel=std::to_string(channels);
+    t.timescale=rate; t.frameSamples=block; t.converted=true; t.raised=false;
+}
+// Sound with four speakers overhead, which FLAC has no room for. Every speaker is named, by its number in ISO 23001-8.
+// A name for the whole layout makes Apple's reader give silence.
+inline void describeHeight(Track &t,unsigned rate) {
+    static const uint8_t places[]={0,1,2,3,4,5,8,9,17,18,20,21};
+    Box b;
+    b.begin("ipcm").zero(6).u16(1).zero(8).u16(sizeof places).u16(24).zero(4).u32(rate<<16);
+    b.full("pcmC",0,0).u8(1).u8(24).end();    // the low byte first
+    b.full("chnl",0,0).u8(1).u8(0).raw(bytes(places,sizeof places)).end();
+    t.entry=b.end().d;
+    t.codecString="ipcm"; t.channelLabel=std::to_string(sizeof places);
+    t.flat=t.outChannels; t.outChannels=sizeof places; t.outBits=24;
+    t.timescale=rate; t.frameSamples=1; t.converted=t.raised=true;
+}
+
+inline Bytes hex(unsigned v,const char *format="%X") { char s[16]; snprintf(s,sizeof s,format,v); return s; }
+
+inline bool prepareVideo(Track &t) {
+    if (t.packed || !t.width || !t.height || t.width>16384 || t.height>16384) return false;
+    const auto *c=(const uint8_t *)t.priv.data();
+    const char *type; Box config;
+    bool hevc=t.codec=="V_MPEGH/ISO/HEVC";
+    if (hevc && t.priv.size()>=23) {
+        // Profile 5 has no standard base layer and needs the Dolby sample entry.
+        type=t.dolbyProfile()==5 ? "dvh1" : "hvc1";
+        config.begin("hvcC").raw(t.priv).end();
+        uint32_t flags=(uint32_t)number(c+2,4), reversed=0;
+        for (int i=0;i<32;i++) reversed|=(flags>>i&1u)<<(31-i);
+        static const char *spaces[]={"","A","B","C"};
+        t.codecString=Bytes("hvc1.")+spaces[c[1]>>6]+std::to_string(c[1]&31)+"."+hex(reversed)+"."+(c[1]&32 ? "H" : "L")+std::to_string(c[12]);
+        int last=11; while (last>=6 && !c[last]) last--;
+        for (int i=6;i<=last;i++) t.codecString+="."+hex(c[i]);
+        if (t.dolbyProfile()==5) t.codecString="dvh1.05."+hex((unsigned)t.dolbyLevel(),"%02u");
+    } else if (t.codec=="V_MPEG4/ISO/AVC" && t.priv.size()>=7) {
+        type="avc1";
+        config.begin("avcC").raw(t.priv).end();
+        t.codecString="avc1."+hex((unsigned)number(c+1,3),"%06X");
+    } else if (t.codec=="V_AV1" && t.priv.size()>=4 && c[0]==0x81) {
+        type="av01";
+        config.begin("av1C").raw(t.priv).end();
+        char name[24];
+        snprintf(name,sizeof name,"av01.%d.%02d%c.%02d",c[1]>>5,c[1]&31,c[2]&0x80 ? 'H' : 'M',c[2]&0x40 ? (c[2]&0x20 ? 12 : 10) : 8);
+        t.codecString=name;
+    } else return false;
+    // Profile 7 needs a second layer AVPlayer cannot decode. DolbyConvert.h can turn it into 8.
+    // Otherwise play its HDR10 layer.
+    int profile=t.dolbyProfile();
+    if (hevc && (profile==5 || profile==8)) {
+        Bytes record=t.dolby; record.resize(24,'\0');
+        config.begin(profile>7 ? "dvvC" : "dvcC").raw(record).end();
+    } else t.dolby.clear();
+    if (t.transfer!=2 || t.primaries!=2)
+        config.begin("colr").raw("nclx").u16(t.primaries).u16(t.transfer).u16(t.matrix).u8(t.range==2 ? 0x80 : 0).end();
+    if (t.displayUnit<4 && t.displayWidth && t.displayHeight) {
+        uint64_t h=(uint64_t)t.displayWidth*t.height, v=(uint64_t)t.displayHeight*t.width;
+        if (h!=v && h<=UINT32_MAX && v<=UINT32_MAX) config.begin("pasp").u32((uint32_t)h).u32((uint32_t)v).end();
+    }
+    t.entry=Box().begin(type).zero(6).u16(1).zero(16).u16(t.width).u16(t.height).u32(0x480000).u32(0x480000)
+        .zero(4).u16(1).zero(32).u16(24).u16(0xFFFF).raw(config.d).end().d;
+    t.timescale=90000;
+    return true;
+}
+
+inline Bytes initSegment(const std::vector<const Track *> &tracks) {
+    Box b;
+    b.begin("ftyp").raw("iso6").u32(0).raw("iso6cmfcmp41").end();
+    b.begin("moov").full("mvhd",0,0).zero(8).u32(1000).u32(0).u32(0x10000).u16(0x100).zero(10).matrix().zero(24).u32(0xFFFFFFFF).end();
+    for (size_t i=0;i<tracks.size();i++) {
+        const Track &t=*tracks[i];
+        bool video=t.type==1;
+        uint64_t w=t.width,h=t.height;
+        if (video && t.displayUnit<4 && t.displayWidth && t.displayHeight) w=(uint64_t)t.height*t.displayWidth/t.displayHeight;
+        b.begin("trak").full("tkhd",0,7).zero(8).u32((uint32_t)i+1).zero(4).u32(0).zero(8).u16(0).u16(0).u16(video ? 0 : 0x100).u16(0)
+            .matrix().u32(video ? (uint32_t)std::min<uint64_t>(w,65535)<<16 : 0).u32(video ? (uint32_t)h<<16 : 0).end();
+        unsigned lang=0;
+        Bytes code=t.language.size()==3 ? t.language : "und";
+        for (char c : code) lang=lang<<5|((unsigned)(c-0x60)&31);
+        b.begin("mdia").full("mdhd",0,0).zero(8).u32(t.timescale).u32(0).u16(lang).u16(0).end();
+        b.full("hdlr",0,0).u32(0).raw(video ? "vide" : "soun").zero(13).end();
+        b.begin("minf");
+        if (video) b.full("vmhd",0,1).zero(8).end(); else b.full("smhd",0,0).zero(4).end();
+        b.begin("dinf").full("dref",0,0).u32(1).full("url ",0,1).end().end().end();
+        b.begin("stbl").full("stsd",0,0).u32(1).raw(t.entry).end();
+        b.full("stts",0,0).u32(0).end().full("stsc",0,0).u32(0).end().full("stsz",0,0).u32(0).u32(0).end().full("stco",0,0).u32(0).end();
+        b.end().end().end().end();
+    }
+    b.begin("mvex");
+    for (size_t i=0;i<tracks.size();i++) b.full("trex",0,0).u32((uint32_t)i+1).u32(1).zero(12).end();
+    b.end().end();
+    return b.d;
+}
+
+// How many of the frames after done can be sent before the rest have arrived. They come in the order they are
+// decoded, so one that is shown earlier may still follow. With none missing up to a point, none can. step is
+// the time between frames.
+inline size_t complete(const std::vector<Frame> &frames,size_t done,int64_t shown,double step,size_t least) {
+    size_t cut=done;
+    if (step<=0) return cut;
+    int64_t low=INT64_MAX, high=INT64_MIN;
+    for (size_t k=done;k+1<frames.size();k++) {
+        low=std::min(low,frames[k].tick); high=std::max(high,frames[k].tick);
+        const double from=done ? (double)shown : low-step, count=(double)(k+1-done);
+        if (k+1-done>=least && frames[k+1].tick>high && std::abs((high-from)/step-count)<.4) cut=k+1;
+    }
+    return cut;
+}
+
+// data replaces the shared source for frames that were rewritten.
+struct Samples { const Track *track; const std::vector<Frame> *frames; const uint8_t *data=nullptr; };
+// scale is nanoseconds per Matroska tick.
+inline Bytes fragment(uint32_t sequence,const uint8_t *source,double scale,const std::vector<Samples> &tracks) {
+    Box b;
+    std::vector<size_t> offsets;
+    b.begin("styp").raw("msdh").u32(0).raw("msdhmsix").end();
+    size_t start=b.d.size();
+    b.begin("moof").full("mfhd",0,0).u32(sequence).end();
+    for (size_t i=0;i<tracks.size();i++) {
+        const Track &t=*tracks[i].track;
+        const auto &frames=*tracks[i].frames;
+        if (frames.empty()) { offsets.push_back(0); continue; }
+        if (t.raised) {
+            // Every sample is as long and as large as the next, so that is said once.
+            size_t size=0;
+            for (auto &f : frames) size+=f.size;
+            b.begin("traf").full("tfhd",0,0x020038).u32((uint32_t)i+1).u32(1).u32(t.outChannels*3).u32(0x02000000).end();
+            b.full("tfdt",1,0).u64((uint64_t)std::max<int64_t>(0,frames[0].sample)).end();
+            b.full("trun",0,1).u32((uint32_t)(size/(t.outChannels*3)));
+            offsets.push_back(b.d.size());
+            b.u32(0).end().end();
+            continue;
+        }
+        double units=t.timescale*scale/1e9;
+        std::vector<int64_t> pts(frames.size());
+        for (size_t k=0;k<frames.size();k++) pts[k]=std::max<int64_t>(0,frames[k].sample>=0 ? frames[k].sample : llround(frames[k].tick*units));
+        // Matroska stores presentation times in decode order. Sorting them gives decode times.
+        std::vector<int64_t> dts=pts;
+        if (t.type==1) std::sort(dts.begin(),dts.end());
+        else if (!t.converted) {
+            // Millisecond ticks would click between segments. Keep to the codec's frame grid.
+            const int64_t step=t.frameSamples;
+            int64_t phase=t.firstTick>=0 ? llround(t.firstTick*units) : 0, slack=llround(t.timescale*.02);
+            int64_t snapped=phase+llround((double)(pts[0]-phase)/step)*step;
+            if (std::abs(snapped-pts[0])<=t.timescale/500) dts[0]=std::max<int64_t>(0,snapped);
+            for (size_t k=1;k<dts.size();k++) {
+                int64_t next=dts[k-1]+step;
+                dts[k]=pts[k]-next>slack ? pts[k] : next;
+            }
+        }
+        int64_t usual=t.type==1 ? (t.defaultDuration ? llround(t.defaultDuration*t.timescale/1e9) : dts.size()>1 ? dts[1]-dts[0] : t.timescale/24) : t.frameSamples;
+        b.begin("traf").full("tfhd",0,0x020000).u32((uint32_t)i+1).end();
+        b.full("tfdt",1,0).u64((uint64_t)dts[0]).end();
+        b.full("trun",1,0x000F01).u32((uint32_t)frames.size());
+        offsets.push_back(b.d.size());
+        b.u32(0);
+        for (size_t k=0;k<frames.size();k++) {
+            int64_t duration=k+1<dts.size() ? dts[k+1]-dts[k] : usual;
+            b.u32((uint32_t)std::max<int64_t>(0,duration)).u32((uint32_t)(frames[k].size+t.strip.size()));
+            b.u32(t.type!=1 || frames[k].key ? 0x02000000 : 0x01010000);
+            b.u32((uint32_t)(int32_t)(t.type==1 ? pts[k]-dts[k] : 0));
+        }
+        b.end().end();
+    }
+    b.end();
+    size_t total=8;
+    for (auto &s : tracks) for (auto &f : *s.frames) total+=f.size+s.track->strip.size();
+    b.d.reserve(b.d.size()+total);
+    b.begin("mdat");
+    for (size_t i=0;i<tracks.size();i++) {
+        if (offsets[i]) b.patch(offsets[i],(uint32_t)(b.d.size()-start));
+        for (auto &f : *tracks[i].frames) { b.d+=tracks[i].track->strip; b.d.append((const char *)(tracks[i].data ?: source)+f.at,f.size); }
+    }
+    b.end();
+    return b.d;
+}
+}
