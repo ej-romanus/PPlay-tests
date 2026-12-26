@@ -1,0 +1,48 @@
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#import <CoreVideo/CoreVideo.h>
+
+// How to read the film's own values: the matrix it was made with, its bits, and where its colour samples sit.
+typedef struct { float y[2], c[2], mix[4], place[2]; } SMPVVideo;
+FOUNDATION_EXPORT SMPVVideo SMPVVideoOf(CVPixelBufferRef frame);
+
+// The film's brightness, enlarged by something else than a shader. Its values times the scale, plus the offset, go from 0 to 1.
+@interface SMPVLarger : NSObject
+@property(nonatomic,strong) id<MTLTexture> luma;
+@property(nonatomic) NSUInteger width, height;      // of the film in it, from the top left
+@property(nonatomic) float scale, offset;
+@property(nonatomic,strong) id keep;        // for as long as the texture is used
+@end
+
+// Create and use on a serial worker queue. Textures are private to this instance.
+@interface SMPVMetalGraph : NSObject
+@property(nonatomic, readonly) NSUInteger executedPasses;
+@property(nonatomic, readonly) double gpuMilliseconds;
+@property(nonatomic, readonly) NSString *failure;
+- (instancetype)initWithDevice:(id<MTLDevice>)device directory:(NSString *)directory;
+- (BOOL)prepare:(NSArray<NSString *> *)names;
+// Shows the film without the shaders, still sized for the screen.
+@property(nonatomic) BOOL bypass;
+// For the next frame of a video: takes the place of its own brightness.
+@property(nonatomic,strong) SMPVLarger *larger;
+// Leaves out the networks that enlarge brightness, for the moment before that arrives.
+@property(nonatomic) BOOL waitsForLarger;
+// Whether this shader has a translation, and the viewer's copy is the one that was translated.
++ (BOOL)knows:(NSString *)path directory:(NSString *)directory;
+// The folder with the viewer's files. One that the app has no translation for is translated when it is first used.
+@property(class,nonatomic,copy) NSString *shaderDirectory;
+// Why Apple's player can't use a shader, or nil if it can. Translates it, so from a worker queue.
++ (NSString *)problemWith:(NSString *)path directory:(NSString *)directory needsMPV:(BOOL *)needsMPV;
+// The same without translating it, which finds what only mpv can do and most mistakes. Quick, and it remembers.
++ (NSString *)quickProblemWith:(NSString *)path directory:(NSString *)directory needsMPV:(BOOL *)needsMPV;
+// Whether a shader makes brightness larger.
++ (BOOL)enlarges:(NSString *)name;
+// Compile ahead of time, from any thread.
++ (void)warm:(NSArray<NSString *> *)names directory:(NSString *)directory;
+// Encode on the caller's command buffer. Submit in order on one queue. Several frames may be waiting at once.
+- (BOOL)encodeVideo:(id<MTLTexture>)luma chroma:(id<MTLTexture>)chroma as:(SMPVVideo)video to:(id<MTLTexture>)output
+            command:(id<MTLCommandBuffer>)command;
+- (BOOL)encodeHDR:(id<MTLTexture>)input to:(id<MTLTexture>)output
+          command:(id<MTLCommandBuffer>)command;
+- (BOOL)render:(id<MTLTexture>)input to:(id<MTLTexture>)output;
+@end
