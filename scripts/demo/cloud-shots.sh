@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Pictures of Home and the player on an iPad and an iPhone, on a Mac that nobody uses, such as GitHub's. On your own Mac use
+# shots.sh. Give it a folder for the pictures, and "ipad" or "iphone" for one of them alone. The mock-ups' artwork is in build/demo/pictures, or there is none.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+FOLDER="${1:?Give it a folder}" ONLY="${2:-}"
+IPAD="${IPAD_NAME:-iPad Pro 11-inch (M5)}" IPHONE="${IPHONE_NAME:-iPhone 17}"
+PLAY=play/series/tt9000001
+SHOTS=scripts/demo/shots.sh
+
+mkdir -p "$FOLDER" build/demo/films build/demo/pictures
+[ -e build/demo/films/film.mp4 ] || swift scripts/demo/make-film.swift build/demo/films/film.mp4 110
+xcodebuild build -quiet -project PPlay.xcodeproj -scheme PPlay -destination "generic/platform=iOS Simulator" ARCHS=arm64 \
+    -derivedDataPath build/app -clonedSourcePackagesDirPath build/packages
+APP="$(find build/app/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"
+
+serve() {
+    [ -z "${SERVER:-}" ] || { kill "$SERVER"; wait "$SERVER" 2>/dev/null || true; }
+    python3 scripts/demo/server.py "$@" >build/demo/server.log 2>&1 &
+    SERVER=$!
+    sleep 2
+}
+trap 'kill "${SERVER:-}" 2>/dev/null || true' EXIT
+
+# Gives the simulator's id, once it runs with the app on it.
+ready() {
+    local id
+    id="$(xcrun simctl list devices available | grep -F "    $1 (" | sed -nE 's/.*\(([0-9A-F-]{36})\).*/\1/p' | tail -1)"
+    [ -n "$id" ] || { echo "Xcode has no simulated $1" >&2; exit 1; }
+    xcrun simctl bootstatus "$id" -b >&2
+    xcrun simctl install "$id" "$APP"
+    echo "$id"
+}
+
+# What there is to see of the player, for one way of holding the device.
+player() {
+    local id=$1 folder=$2 turn=$3 end=$4
+    "$SHOTS" -t cinema -p "$PLAY" -w 3 -a "$turn" -e "$end" "$id" "$folder"
+    "$SHOTS" -t cinema -p "$PLAY" -a "$turn -panel tracks" -e "$end-tracks" "$id" "$folder"
+    "$SHOTS" -t cinema -p "$PLAY" -w 14 -a "$turn -pause YES" -e "$end-paused" "$id" "$folder"
+}
+
+if [ "$ONLY" != iphone ]; then
+    serve --full
+    id="$(ready "$IPAD")"
+    "$SHOTS" -t cinema -p "sources/movie/tt9000004" -w 12 -a "-turn landscape" "$id" "$FOLDER/ipad"
+    "$SHOTS" -p "sources/movie/tt9000004" -w 6 -a "-turn landscape" "$id" "$FOLDER/ipad"
+fi
+if [ "$ONLY" != ipad ]; then
+    serve --full --tall
+    id="$(ready "$IPHONE")"
+    "$SHOTS" -t cinema -p "sources/movie/tt9000004" -w 12 "$id" "$FOLDER/iphone"
+    "$SHOTS" -p "sources/movie/tt9000004" -w 6 "$id" "$FOLDER/iphone"
+    "$SHOTS" -t cinema -l -p "sources/movie/tt9000004" -w 6 "$id" "$FOLDER/iphone"
+fi
