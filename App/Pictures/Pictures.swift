@@ -1,0 +1,215 @@
+import CryptoKit
+import Foundation
+import ImageIO
+import os
+import UniformTypeIdentifiers
+
+/// Fetches artwork, makes what is shown of it, and keeps that in memory and on disk.
+///
+/// Everything slow happens on two threads of its own. Asking for a picture that is in memory answers at once.
+final class Pictures: @unchecked Sendable {
+    static let shared = Pictures(folder: .appCaches.appending(path: "Pictures", directoryHint: .isDirectory))
+
+    /// Gives back what is at an address.
+    typealias Fetch = @Sendable (URL) async throws -> Data
+
+    private struct Wanted: Hashable {
+        var address: URL
+        var cut: Cut
+    }
+
+    private final class Held {
+        let picture: CGImage
+        init(_ picture: CGImage) { self.picture = picture }
+    }
+
+    private let folder: URL
+    private let fetch: Fetch
+    /// What was made. It gives memory back by itself when the system asks.
+    private let memory = NSCache<NSString, Held>()
+    private let work = OperationQueue()
+    private let state = OSAllocatedUnfairLock(initialState: State())
+    // Several views can want the same picture at once. One that was scrolled away wants it no more, so what is on screen
+    // doesn't wait for it.
+    private let making = OnceForAll<Wanted, CGImage>()
+    private let fetching = OnceForAll<URL, Data>()
+
+    private struct State {
+        var tints: [String: String]?
+        var savesTints = false
+    }
+
+    init(folder: URL, fetch: @escaping Fetch = Pictures.live) {
+        self.folder = folder
+        self.fetch = fetch
+        memory.totalCostLimit = 160 << 20
+        work.maxConcurrentOperationCount = 2
+        work.qualityOfService = .userInitiated
+        work.addOperation { [folder] in
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+    }
+
+    // MARK: Pictures
+
+    /// What is in memory, for the first moment of a view.
+    func ready(_ address: URL?, _ cut: Cut) -> CGImage? {
+        guard let address else { return nil }
+        return memory.object(forKey: Self.name(address, cut) as NSString)?.picture
+    }
+
+    /// Makes the picture unless it is there already. `nil` when there is none to be had, or when nobody waits for it any more.
+    func picture(_ address: URL, _ cut: Cut) async -> CGImage? {
+        if let ready = ready(address, cut) { return ready }
+        let wanted = Wanted(address: address, cut: cut)
+        return await making.value(wanted) { [self] in await make(wanted) }
+    }
+
+    private func make(_ wanted: Wanted) async -> CGImage? {
+        let name = Self.name(wanted.address, wanted.cut), file = folder.appending(path: name)
+        if let stored = await run({ Self.read(file) }) {
+            hold(stored, name)
+            return stored
+        }
+        guard let data = await data(at: wanted.address) else { return nil }
+        let made = await run { [self] () -> CGImage? in
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+            if !wanted.cut.isLogo { keepTint(of: wanted.address, from: source) }
+            return wanted.cut.make(from: source)
+        }
+        guard let made else { return nil }
+        hold(made, name)
+        // Whoever waits for the picture doesn't wait for this.
+        work.addOperation { Self.write(made, to: file) }
+        return made
+    }
+
+    private func hold(_ picture: CGImage, _ name: String) {
+        memory.setObject(Held(picture), forKey: name as NSString, cost: picture.bytesPerRow * picture.height)
+    }
+
+    private func data(at address: URL) async -> Data? {
+        await fetching.value(address) { [fetch] in try? await fetch(address) }
+    }
+
+    private func run<Result: Sendable>(_ job: @escaping @Sendable () -> Result) async -> Result {
+        await withCheckedContinuation { done in work.addOperation { done.resume(returning: job()) } }
+    }
+
+    // MARK: Tints
+
+    /// The colour a title gives its page, if its poster has been seen before.
+    func knownTint(of poster: URL?) -> Tone? {
+        guard let poster else { return nil }
+        return state.withLock { state in
+            if state.tints == nil { state.tints = Self.savedTints(folder) }
+            return state.tints?[Self.name(poster)].flatMap(Tone.init(read:))
+        }
+    }
+
+    /// The same, fetching the poster if it has to. `nil` for a poster without colour.
+    func tint(of poster: URL) async -> Tone? {
+        if isTinted(poster) { return knownTint(of: poster) }
+        guard let data = await data(at: poster) else { return nil }
+        await run { [self] in
+            if let source = CGImageSourceCreateWithData(data as CFData, nil) { keepTint(of: poster, from: source) }
+        }
+        return knownTint(of: poster)
+    }
+
+    private func isTinted(_ poster: URL) -> Bool {
+        _ = knownTint(of: poster)
+        return state.withLock { $0.tints?[Self.name(poster)] != nil }
+    }
+
+    /// A poster without colour is remembered too, as an empty text.
+    private func keepTint(of address: URL, from source: CGImageSource) {
+        guard !isTinted(address) else { return }
+        let tint = Tint.of(source)
+        let saves = state.withLock { state in
+            state.tints?[Self.name(address)] = tint?.hex ?? ""
+            defer { state.savesTints = true }
+            return !state.savesTints
+        }
+        guard saves else { return }
+        // Tints come in bursts.
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { [self] in saveTints() }
+    }
+
+    private func saveTints() {
+        let tints = state.withLock { state in
+            state.savesTints = false
+            return state.tints ?? [:]
+        }
+        try? JSONEncoder().encode(tints).write(to: folder.appending(path: "tints.json"), options: .atomic)
+    }
+
+    private static func savedTints(_ folder: URL) -> [String: String] {
+        (try? Data(contentsOf: folder.appending(path: "tints.json"))).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+    }
+
+    // MARK: Disk
+
+    /// Throws away what wasn't looked at for longest, until the rest is small enough. Call it when nothing else is going on.
+    func tidy(to limit: Int = 300 << 20) {
+        DispatchQueue.global(qos: .background).async { [folder] in
+            let keys: Set<URLResourceKey> = [.contentAccessDateKey, .fileSizeKey]
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
+            var pictures = files.filter { $0.pathExtension == "heic" }.compactMap { file in
+                (try? file.resourceValues(forKeys: keys)).map { (file, $0.contentAccessDate ?? .distantPast, $0.fileSize ?? 0) }
+            }
+            var size = pictures.reduce(0) { $0 + $1.2 }
+            guard size > limit else { return }
+            pictures.sort { $0.1 < $1.1 }
+            for (file, _, bytes) in pictures where size > limit * 3 / 4 {
+                try? FileManager.default.removeItem(at: file)
+                size -= bytes
+            }
+        }
+    }
+
+    private static func read(_ file: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+    }
+
+    private static func write(_ picture: CGImage, to file: URL) {
+        let data = NSMutableData()
+        guard let target = CGImageDestinationCreateWithData(data, UTType.heic.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(target, picture, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+        if CGImageDestinationFinalize(target) { try? (data as Data).write(to: file, options: .atomic) }
+    }
+
+    /// Addresses can be long and hold anything.
+    private static func name(_ address: URL) -> String {
+        SHA256.hash(data: Data(address.absoluteString.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func name(_ address: URL, _ cut: Cut) -> String { "\(name(address))-\(cut.key).heic" }
+
+    // MARK: Network
+
+    /// Keeps the originals for a while, because another theme cuts them in another way.
+    private static let session: URLSession = {
+        let settings = URLSessionConfiguration.default
+        settings.urlCache = URLCache(memoryCapacity: 4 << 20, diskCapacity: 200 << 20,
+                                     directory: .appCaches.appending(path: "Originals", directoryHint: .isDirectory))
+        settings.requestCachePolicy = .returnCacheDataElseLoad
+        settings.httpCookieStorage = nil
+        settings.timeoutIntervalForRequest = 20
+        settings.httpMaximumConnectionsPerHost = 6
+        return URLSession(configuration: settings)
+    }()
+
+    static let live: Fetch = { address in
+        var request = URLRequest(url: address)
+        // A picture can come later. What is kept is never too old here, so that nothing was there would be believed for good.
+        // It is kept after the answer has come, too late to take it away then. Where a picture is elsewhere, the way there is kept.
+        if let kept = session.configuration.urlCache?.cachedResponse(for: request)?.response as? HTTPURLResponse, kept.statusCode >= 400 {
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+        }
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse).map({ 200..<300 ~= $0.statusCode }) ?? true else { throw URLError(.fileDoesNotExist) }
+        return data
+    }
+}
