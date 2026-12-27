@@ -1,0 +1,193 @@
+#if os(iOS)
+import SwiftUI
+
+/// Fingers, a trackpad and a keyboard on the film itself. UIKit has what SwiftUI lacks for that: taps with several fingers, two
+/// fingers on a trackpad, and keys that work without anything being selected.
+struct FilmTouches: UIViewRepresentable {
+    enum Act {
+        /// Someone is there. Comes with every touch.
+        case somewhere
+        /// One tap, for the controls.
+        case once
+        case play, more
+        case key(FilmKey)
+        /// So many tenths into the film.
+        case tenth(Int)
+    }
+
+    let fingers: Fingers
+    /// Nothing else is on the screen that needs them.
+    let takesKeys: Bool
+    let act: (Act) -> Void
+
+    func makeUIView(context: Context) -> TouchArea { TouchArea(fingers: fingers) }
+
+    func updateUIView(_ area: TouchArea, context: Context) {
+        area.act = act
+        area.takesKeys = takesKeys
+    }
+}
+
+final class TouchArea: UIView, UIGestureRecognizerDelegate {
+    var act: (FilmTouches.Act) -> Void = { _ in }
+    var takesKeys = false { didSet { if takesKeys != oldValue { listen() } } }
+
+    private let fingers: Fingers
+    private let impact = UIImpactFeedbackGenerator(style: .light)
+    private lazy var once = UITapGestureRecognizer(target: self, action: #selector(tapped))
+    private lazy var twice = UITapGestureRecognizer(target: self, action: #selector(tappedTwice))
+    private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(swiped))
+    private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
+    private var heldAt = 0.0
+
+    init(fingers: Fingers) {
+        self.fingers = fingers
+        super.init(frame: .zero)
+        isMultipleTouchEnabled = true
+        fingers.feel = { [impact] in impact.impactOccurred() }
+
+        twice.numberOfTapsRequired = 2
+        let withTwo = UITapGestureRecognizer(target: self, action: #selector(tappedWithTwo))
+        withTwo.numberOfTouchesRequired = 2
+        let withThree = UITapGestureRecognizer(target: self, action: #selector(tappedWithThree))
+        withThree.numberOfTouchesRequired = 3
+        withThree.numberOfTapsRequired = 2
+        pan.maximumNumberOfTouches = 1
+        pan.allowedScrollTypesMask = .continuous
+        hold.minimumPressDuration = 0.35
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
+        once.require(toFail: twice)
+        for recognizer in [once, twice, withTwo, withThree, pan, hold, pinch] {
+            recognizer.delegate = self
+            addGestureRecognizer(recognizer)
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    // MARK: Which touches count
+
+    private func part(_ recognizer: UIGestureRecognizer) -> Double { recognizer.location(in: self).x / max(1, bounds.width) }
+
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if fingers.isLocked { return recognizer === once }
+        // While it skips, every tap counts by itself, and at once.
+        if recognizer === twice { return !fingers.isSkipping(at: touch.location(in: self).x / max(1, bounds.width)) }
+        return true
+    }
+
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        if fingers.isLocked { return recognizer === once }
+        guard recognizer === pan else { return true }
+        let moved = pan.translation(in: self), now = pan.location(in: self)
+        return Swipe.isFree(CGPoint(x: now.x - moved.x, y: now.y - moved.y), in: bounds)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        // Also for a swipe or several fingers, which do nothing else then.
+        if fingers.isLocked { fingers.offerUnlock() }
+        act(.somewhere)
+    }
+
+    // MARK: What they do
+
+    @objc private func tapped() { if !fingers.tapped(at: part(once)) { act(.once) } }
+    @objc private func tappedTwice() { fingers.tappedTwice(at: part(twice)) }
+    @objc private func tappedWithTwo() { act(.play) }
+    @objc private func tappedWithThree() { act(.more) }
+
+    @objc private func swiped() {
+        let moved = pan.translation(in: self)
+        switch pan.state {
+        case .began:
+            fingers.swipeBegins(at: (pan.location(in: self).x - moved.x) / max(1, bounds.width))
+            fingers.swipes(x: moved.x, y: moved.y, width: bounds.width)
+        case .changed: fingers.swipes(x: moved.x, y: moved.y, width: bounds.width)
+        case .ended: fingers.swipeEnds()
+        case .cancelled, .failed: fingers.swipeEnds(isMeant: false)
+        default: break
+        }
+    }
+
+    @objc private func held() {
+        switch hold.state {
+        case .began:
+            heldAt = hold.location(in: self).y
+            fingers.holds()
+        case .changed: fingers.holds(up: heldAt - hold.location(in: self).y)
+        case .ended, .cancelled, .failed: fingers.letsGo()
+        default: break
+        }
+    }
+
+    @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+        guard pinch.state == .ended, pinch.scale > 1.12 || pinch.scale < 0.88 else { return }
+        fingers.setFills(pinch.scale > 1)
+    }
+
+    // MARK: Keys
+
+    override var canBecomeFirstResponder: Bool { true }
+    /// It only listens to real keys. Without this, every menu over the film brought up the keyboard of the screen.
+    override var inputView: UIView? { noKeyboard }
+    private let noKeyboard = UIView(frame: .zero)
+    /// Three fingers would otherwise undo and paste.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        (fingers.levels as? DeviceLevels)?.window = window
+        listen()
+    }
+
+    private func listen() {
+        guard window != nil else { return }
+        guard takesKeys else { return _ = resignFirstResponder() }
+        // Not while SwiftUI is still putting the screen together, or a sheet is on its way out.
+        DispatchQueue.main.async { [weak self] in if let self, self.takesKeys, self.window != nil { self.becomeFirstResponder() } }
+    }
+
+    override var keyCommands: [UIKeyCommand]? { !takesKeys ? nil : fingers.isLocked ? Self.toUnlock : Self.commands }
+
+    private static let commands = FilmKey.allCases.flatMap { key in key.keys.enumerated().map { command(for: key, $1, isListed: $0 == 0) } } + tenths
+    private static let tenths = (0...9).map { number in
+        let command = UIKeyCommand(input: "\(number)", modifierFlags: [], action: #selector(pressedNumber))
+        if number == 5 { command.discoverabilityTitle = "To the middle, or 0 to 9 for a tenth" }
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+    private static let toUnlock: [UIKeyCommand] = {
+        let command = TouchArea.command(for: .close, .escape, isListed: true)
+        command.discoverabilityTitle = "Unlock the screen"
+        return [command]
+    }()
+
+    private static func command(for key: FilmKey, _ equivalent: KeyEquivalent, isListed: Bool) -> UIKeyCommand {
+        let command = UIKeyCommand(input: input(equivalent), modifierFlags: [], action: #selector(pressed))
+        if isListed { command.discoverabilityTitle = key.name }
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    private static func input(_ key: KeyEquivalent) -> String {
+        switch key {
+        case .leftArrow: UIKeyCommand.inputLeftArrow
+        case .rightArrow: UIKeyCommand.inputRightArrow
+        case .upArrow: UIKeyCommand.inputUpArrow
+        case .downArrow: UIKeyCommand.inputDownArrow
+        case .escape: UIKeyCommand.inputEscape
+        case .pageUp: UIKeyCommand.inputPageUp
+        case .pageDown: UIKeyCommand.inputPageDown
+        default: String(key.character)
+        }
+    }
+
+    @objc private func pressed(_ command: UIKeyCommand) {
+        guard let input = command.input, let key = FilmKey.allCases.first(where: { $0.keys.contains { Self.input($0) == input } }) else { return }
+        act(.key(key))
+    }
+
+    @objc private func pressedNumber(_ command: UIKeyCommand) { if let number = command.input.flatMap({ Int($0) }) { act(.tenth(number)) } }
+}
+#endif
