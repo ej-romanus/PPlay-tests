@@ -28,17 +28,17 @@ static inline Four across(half4 a,half4 b,half4 c,half4 d) { return {a-c,b+c,c-b
 // ArtCNN sees nothing beyond it. With PAIR two textures are added together first.
 template<int OUTPUTS,bool SPLIT,bool BOUNDED=false,bool PAIR=false>
 static inline void gather(texture2d<half> image,constant half4x4 *weights,float2 corner,thread half4 (&sum)[OUTPUTS][4],texture2d<half> other={}) {
-    constexpr int each=SPLIT ? 2 : 1;
+    constexpr int each=SPLIT ? 2 : 1; constant half4x4 *weights0=weights;
     #pragma clang loop unroll(disable)
     for (int f=0;f<4;f++) {
         const float2 one=corner+float2(-1,rows[f].x), two=corner+float2(-1,rows[f].y);
         const half sign=signs[f];
         const half2 share=shares[f];
-        constant half4x4 *w=weights+f*4*OUTPUTS*each;
+        
         half4 v[4],p[4];
         #pragma clang loop unroll(full)
         for (int x=0;x<4;x++) {
-            half4 a=half4(half(one.x+x)*.001h), b=half4(half(two.y-x)*.002h);
+            half4 a=image.sample(BOUNDED ? bounded : nearest,one+float2(x,0)), b=image.sample(BOUNDED ? bounded : nearest,two+float2(x,0));
             if (PAIR) { a+=other.sample(BOUNDED ? bounded : nearest,one+float2(x,0)); b+=other.sample(BOUNDED ? bounded : nearest,two+float2(x,0)); }
             v[x]=a+sign*b;
             if (SPLIT) p[x]=max(a,0)+sign*max(b,0);
@@ -48,14 +48,14 @@ static inline void gather(texture2d<half> image,constant half4x4 *weights,float2
         if (SPLIT) P=across(p[0],p[1],p[2],p[3]);
         half4 left[OUTPUTS],right[OUTPUTS];
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+o*each; left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=weights0+((o*each+f*5)&15); left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+(OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=weights0+(((OUTPUTS+o)*each+f*5)&15); const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+(2*OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=weights0+(((2*OUTPUTS+o)*each+f*5)&15); const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
         #pragma clang loop unroll(full)
         for (int o=0;o<OUTPUTS;o++) {
-            constant half4x4 *m=w+(3*OUTPUTS+o)*each;
+            constant half4x4 *m=weights0+(((3*OUTPUTS+o)*each+f*5)&15);
             right[o]+=SPLIT ? m[0]*P.d+m[1]*V.d : m[0]*V.d;
             sum[o][0]+=share.x*left[o]; sum[o][1]+=share.x*right[o];
             sum[o][2]+=share.y*left[o]; sum[o][3]+=share.y*right[o];

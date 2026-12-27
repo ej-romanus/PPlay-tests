@@ -27,14 +27,14 @@ static inline Four across(half4 a,half4 b,half4 c,half4 d) { return {a-c,b+c,c-b
 // What one texture adds to the four pixels of each result. Anime4K repeats the edge of the picture, and
 // ArtCNN sees nothing beyond it. With PAIR two textures are added together first.
 template<int OUTPUTS,bool SPLIT,bool BOUNDED=false,bool PAIR=false>
-static inline void gather(texture2d<half> image,constant half4x4 *weights,float2 corner,thread half4 (&sum)[OUTPUTS][4],texture2d<half> other={}) {
+static inline void gather(texture2d<half> image,device const half4x4 *weights,float2 corner,thread half4 (&sum)[OUTPUTS][4],texture2d<half> other={}) {
     constexpr int each=SPLIT ? 2 : 1;
     #pragma clang loop unroll(disable)
     for (int f=0;f<4;f++) {
         const float2 one=corner+float2(-1,rows[f].x), two=corner+float2(-1,rows[f].y);
         const half sign=signs[f];
         const half2 share=shares[f];
-        constant half4x4 *w=weights;
+        device const half4x4 *w=weights+f*4*OUTPUTS*each;
         half4 v[4],p[4];
         #pragma clang loop unroll(full)
         for (int x=0;x<4;x++) {
@@ -48,14 +48,14 @@ static inline void gather(texture2d<half> image,constant half4x4 *weights,float2
         if (SPLIT) P=across(p[0],p[1],p[2],p[3]);
         half4 left[OUTPUTS],right[OUTPUTS];
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
+        for (int o=0;o<OUTPUTS;o++) { device const half4x4 *m=w+o*each; left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
+        for (int o=0;o<OUTPUTS;o++) { device const half4x4 *m=w+(OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
+        for (int o=0;o<OUTPUTS;o++) { device const half4x4 *m=w+(2*OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
         #pragma clang loop unroll(full)
         for (int o=0;o<OUTPUTS;o++) {
-            constant half4x4 *m=w;
+            device const half4x4 *m=w+(3*OUTPUTS+o)*each;
             right[o]+=SPLIT ? m[0]*P.d+m[1]*V.d : m[0]*V.d;
             sum[o][0]+=share.x*left[o]; sum[o][1]+=share.x*right[o];
             sum[o][2]+=share.y*left[o]; sum[o][3]+=share.y*right[o];
@@ -65,10 +65,10 @@ static inline void gather(texture2d<half> image,constant half4x4 *weights,float2
 
 template<int INPUTS,int OUTPUTS,bool SPLIT,bool ADD>
 [[kernel]] void layer(array<texture2d<half>,INPUTS+ADD> in [[texture(0)]],array<texture2d<half,access::write>,OUTPUTS> out [[texture(16)]],
-                      constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                      device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     const float2 corner=float2(at*2)+.5;
     constexpr int each=16*OUTPUTS*(SPLIT ? 2 : 1);
-    constant half4 *bias=(constant half4 *)(weights+INPUTS*each);
+    device const half4 *bias=(device const half4 *)(weights+INPUTS*each);
     half4 sum[OUTPUTS][4];
     #pragma clang loop unroll(full)
     for (int o=0;o<OUTPUTS;o++) for (int i=0;i<4;i++) sum[o][i]=bias[o];
@@ -89,7 +89,7 @@ template<int INPUTS,int OUTPUTS,bool SPLIT,bool ADD>
 }
 
 template<int OUTPUTS>
-static inline void blend(texture2d<half> image,constant half4x4 *weights,float2 corner,thread half4 (&sum)[OUTPUTS][4]) {
+static inline void blend(texture2d<half> image,device const half4x4 *weights,float2 corner,thread half4 (&sum)[OUTPUTS][4]) {
     half4 v[4];
     #pragma clang loop unroll(full)
     for (int i=0;i<4;i++) v[i]=image.sample(nearest,corner+float2(i&1,i>>1));
@@ -105,9 +105,9 @@ static inline void blend(texture2d<half> image,constant half4x4 *weights,float2 
 // pixels that take its place in a picture of twice the size.
 template<int INPUTS,int OUTPUTS,bool ENLARGE>
 [[kernel]] void last(array<texture2d<half>,INPUTS+1> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],
-                     constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                     device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     const float2 corner=float2(at*2)+.5;
-    constant half4 *bias=(constant half4 *)(weights+INPUTS*2*OUTPUTS);
+    device const half4 *bias=(device const half4 *)(weights+INPUTS*2*OUTPUTS);
     half4 sum[OUTPUTS][4];
     #pragma clang loop unroll(full)
     for (int o=0;o<OUTPUTS;o++) for (int i=0;i<4;i++) sum[o][i]=bias[o];
@@ -144,13 +144,13 @@ template<int INPUTS>
 
 // ArtCNN, CuNNy and FSRCNNX: what falls below zero is scaled down, or to nothing. CuNNy also stops at one.
 template<int OUTPUTS>
-static inline half4 bent(half4 v,constant half4 *bias,int o) { return max(v,0)+bias[OUTPUTS+o]*min(v,0); }
+static inline half4 bent(half4 v,device const half4 *bias,int o) { return max(v,0)+bias[OUTPUTS+o]*min(v,0); }
 
 template<int INPUTS,int OUTPUTS,bool BOUNDED,bool CAPPED>
 [[kernel]] void dense(array<texture2d<half>,INPUTS> in [[texture(0)]],array<texture2d<half,access::write>,OUTPUTS> out [[texture(16)]],
-                      constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                      device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     const float2 corner=float2(at*2)+.5;
-    constant half4 *bias=(constant half4 *)(weights+INPUTS*16*OUTPUTS);
+    device const half4 *bias=(device const half4 *)(weights+INPUTS*16*OUTPUTS);
     half4 sum[OUTPUTS][4];
     #pragma clang loop unroll(full)
     for (int o=0;o<OUTPUTS;o++) for (int i=0;i<4;i++) sum[o][i]=bias[o];
@@ -167,9 +167,9 @@ template<int INPUTS,int OUTPUTS,bool BOUNDED,bool CAPPED>
 // and CuNNy's comes on top of the enlarged picture.
 template<int INPUTS,bool PAIR,bool ABOVE>
 [[kernel]] void finish(array<texture2d<half>,INPUTS*(PAIR ? 2 : 1)+ABOVE> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],
-                       constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                       device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     const float2 corner=float2(at*2)+.5;
-    constant half4 *bias=(constant half4 *)(weights+INPUTS*16);
+    device const half4 *bias=(device const half4 *)(weights+INPUTS*16);
     half4 sum[1][4];
     #pragma clang loop unroll(full)
     for (int i=0;i<4;i++) sum[0][i]=bias[0];
@@ -184,9 +184,9 @@ template<int INPUTS,bool PAIR,bool ABOVE>
 }
 // ArtCNN for colour ends with the two values of every pixel.
 [[kernel]] void colour_8(array<texture2d<half>,16> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],
-                         constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                         device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     const float2 corner=float2(at*2)+.5;
-    constant half4 *bias=(constant half4 *)(weights+8*16);
+    device const half4 *bias=(device const half4 *)(weights+8*16);
     half4 sum[1][4];
     #pragma clang loop unroll(full)
     for (int i=0;i<4;i++) sum[0][i]=bias[0];
@@ -209,9 +209,9 @@ template<int INPUTS,bool PAIR,bool ABOVE>
 }
 // Each pixel by itself, on top of what the first layer found.
 [[kernel]] void mix_4(array<texture2d<half>,8> in [[texture(0)]],array<texture2d<half,access::write>,4> out [[texture(16)]],
-                      constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                      device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     if (at.x>=out[0].get_width() || at.y>=out[0].get_height()) return;
-    constant half4 *bias=(constant half4 *)(weights+16);
+    device const half4 *bias=(device const half4 *)(weights+16);
     half4 v[4];
     for (int t=0;t<4;t++) v[t]=in[t].read(at);
     for (int o=0;o<4;o++) {
@@ -222,7 +222,7 @@ template<int INPUTS,bool PAIR,bool ABOVE>
 }
 
 #define DENSE(name,inputs,outputs,edge,cap) template [[host_name(name)]] [[kernel]] void dense<inputs,outputs,edge,cap>(array<texture2d<half>,inputs> in [[texture(0)]], \
-    array<texture2d<half,access::write>,outputs> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+    array<texture2d<half,access::write>,outputs> out [[texture(16)]],device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
 DENSE("dense_1_4",1,4,true,false)
 DENSE("dense_4_4",4,4,true,false)
 DENSE("dense_8_4",8,4,true,false)
@@ -233,7 +233,7 @@ DENSE("near_1_4",1,4,false,true)
 DENSE("near_4_4",4,4,false,true)
 DENSE("near_8_4",8,4,false,true)
 #define FINISH(name,inputs,pair,above) template [[host_name(name)]] [[kernel]] void finish<inputs,pair,above>(array<texture2d<half>,inputs*(pair ? 2 : 1)+above> in [[texture(0)]], \
-    texture2d<half,access::write> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+    texture2d<half,access::write> out [[texture(16)]],device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
 FINISH("finish_4",4,true,false)
 FINISH("finish_8",8,true,false)
 FINISH("subpixel_4",4,false,false)
@@ -241,12 +241,12 @@ FINISH("above_4",4,false,true)
 FINISH("above_8",8,false,true)
 
 #define LAYER(name,...) template [[host_name(name)]] [[kernel]] void layer<__VA_ARGS__>(array<texture2d<half>,FIRST(__VA_ARGS__)+LAST(__VA_ARGS__)> in [[texture(0)]], \
-    array<texture2d<half,access::write>,SECOND(__VA_ARGS__)> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+    array<texture2d<half,access::write>,SECOND(__VA_ARGS__)> out [[texture(16)]],device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
 #define FIRST(a,b,c,d) a
 #define SECOND(a,b,c,d) b
 #define LAST(a,b,c,d) d
 #define FINAL(name,inputs,outputs,enlarge) template [[host_name(name)]] [[kernel]] void last<inputs,outputs,enlarge>(array<texture2d<half>,inputs+1> in [[texture(0)]], \
-    texture2d<half,access::write> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+    texture2d<half,access::write> out [[texture(16)]],device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
 LAYER("first_1",1,1,false,false)
 LAYER("first_2",1,2,false,false)
 LAYER("first_3",1,3,false,false)
@@ -271,7 +271,7 @@ JOIN("join_3",3)
 // says how much it counts here. Its weights add up to nothing, so it can see the pixels without their average.
 template<int NEURONS,bool ACROSS>
 [[kernel]] void guess(texture2d<half> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],
-                      constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+                      device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
     if (at.x>=out.get_width() || at.y>=out.get_height()) return;
     const float2 centre=float2(at)+.5;
     float4 v[8];
@@ -291,11 +291,11 @@ template<int NEURONS,bool ACROSS>
     half4 s[8];
     #pragma clang loop unroll(full)
     for (int i=0;i<8;i++) s[i]=half4(v[i]/spread);
-    constant half4 *bias=(constant half4 *)(weights+NEURONS*4);
+    device const half4 *bias=(device const half4 *)(weights+NEURONS*4);
     float guessed=0, all=0;
     #pragma clang loop unroll(disable)
     for (int n=0;n<NEURONS/4;n++) {
-        constant half4x4 *w=weights+n*16;
+        device const half4x4 *w=weights+n*16;
         half4 counts=bias[n*2], guesses=bias[n*2+1];
         #pragma clang loop unroll(full)
         for (int i=0;i<8;i++) { counts+=w[i*2]*s[i]; guesses+=w[i*2+1]*s[i]; }
@@ -305,7 +305,7 @@ template<int NEURONS,bool ACROSS>
     }
     out.write(half4(saturate(mean+5*guessed/all*spread),0,0,1),at);
 }
-#define GUESS(name,neurons,across) template [[host_name(name)]] [[kernel]] void guess<neurons,across>(texture2d<half> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+#define GUESS(name,neurons,across) template [[host_name(name)]] [[kernel]] void guess<neurons,across>(texture2d<half> in [[texture(0)]],texture2d<half,access::write> out [[texture(16)]],device const half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
 GUESS("row_64",64,false)
 GUESS("column_64",64,true)
 GUESS("row_128",128,false)

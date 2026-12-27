@@ -1,1 +1,1 @@
-./run.sh job1 12
+./run.sh job2 12 

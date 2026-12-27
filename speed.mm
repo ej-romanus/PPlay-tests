@@ -107,7 +107,7 @@ int main(int argc,char **argv) { @autoreleasepool {
         double sum=0,most=0; size_t bad=0,over=0; const auto &a=drawn[i], &b=drawn[other];
         const bool same=a.size()==b.size();
         if (same) for (size_t k=0;k<a.size();k++) { const double d=fabs(a[k]-b[k])*255; if (!std::isfinite(d)) { bad++; continue; } sum+=d; most=std::max(most,d); over+=d>1; }
-        printf("%-26s %7.2f ms (least %.2f)  apart from %s: mean %.4f most %.3f over1 %zu%s%s\n",p.name.c_str(),middle(p.times),least(p.times),plans[other].name.c_str(),same ? sum/a.size() : -1,most,over,bad ? " NOT FINITE" : "",p.ok ? "" : " FAILED");
+        printf("%-26s %7.2f ms (least %.2f)  apart from %s: mean %.4f most %.3f over1 %zu%s%s  threads %lu\n",p.name.c_str(),middle(p.times),least(p.times),plans[other].name.c_str(),same ? sum/a.size() : -1,most,over,bad ? " NOT FINITE" : "",p.ok ? "" : " FAILED",(unsigned long)[&]{ NSUInteger l=4096; for (auto &s:p.steps) l=std::min(l,s.state.maxTotalThreadsPerThreadgroup); return l; }());
         if (single) for (size_t k=0;k<p.steps.size();k++) printf("    %-22s %6.2f ms  (threads %lu, wide %lu, memory %lu)\n",p.steps[k].name.c_str(),middle(p.each[k]),(unsigned long)p.steps[k].state.maxTotalThreadsPerThreadgroup,(unsigned long)p.steps[k].state.threadExecutionWidth,(unsigned long)p.steps[k].memory);
     }
 } }

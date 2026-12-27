@@ -16,7 +16,7 @@ static inline void put(texture2d<half,access::write> out,half4 value,uint2 at) {
 }
 
 // Each transformed row is one row of the picture plus or minus another.
-constant int2 rows[4]={int2(-1,1),int2(0,1),int2(1,0),int2(2,0)};
+constant int2 rows_[4]={int2(-1,1),int2(0,1),int2(1,0),int2(2,0)};
 constant half signs[4]={-1,1,-1,-1};
 // What it adds to the upper and the lower pixel.
 constant half2 shares[4]={half2(1,0),half2(1,1),half2(1,-1),half2(0,1)};
@@ -31,14 +31,14 @@ static inline void gather(texture2d<half> image,constant half4x4 *weights,float2
     constexpr int each=SPLIT ? 2 : 1;
     #pragma clang loop unroll(disable)
     for (int f=0;f<4;f++) {
-        const float2 one=corner+float2(-1,rows[f].x), two=corner+float2(-1,rows[f].y);
+        const float2 one=corner+float2(-1,rows_[f].x), two=corner+float2(-1,rows_[f].y);
         const half sign=signs[f];
         const half2 share=shares[f];
-        constant half4x4 *w=weights;
+        constant half4x4 *w=weights+f*4*OUTPUTS*each;
         half4 v[4],p[4];
         #pragma clang loop unroll(full)
         for (int x=0;x<4;x++) {
-            half4 a=half4(half(one.x+x)*.001h), b=half4(half(two.y-x)*.002h);
+            half4 a=image.sample(BOUNDED ? bounded : nearest,one+float2(x,0)), b=image.sample(BOUNDED ? bounded : nearest,two+float2(x,0));
             if (PAIR) { a+=other.sample(BOUNDED ? bounded : nearest,one+float2(x,0)); b+=other.sample(BOUNDED ? bounded : nearest,two+float2(x,0)); }
             v[x]=a+sign*b;
             if (SPLIT) p[x]=max(a,0)+sign*max(b,0);
@@ -48,14 +48,14 @@ static inline void gather(texture2d<half> image,constant half4x4 *weights,float2
         if (SPLIT) P=across(p[0],p[1],p[2],p[3]);
         half4 left[OUTPUTS],right[OUTPUTS];
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+o*each; left[o]=SPLIT ? m[0]*P.a+m[1]*V.a : m[0]*V.a; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+(OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.b+m[1]*V.b : m[0]*V.b; left[o]+=e; right[o]=e; }
         #pragma clang loop unroll(full)
-        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w; const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
+        for (int o=0;o<OUTPUTS;o++) { constant half4x4 *m=w+(2*OUTPUTS+o)*each; const half4 e=SPLIT ? m[0]*P.c+m[1]*V.c : m[0]*V.c; left[o]+=e; right[o]-=e; }
         #pragma clang loop unroll(full)
         for (int o=0;o<OUTPUTS;o++) {
-            constant half4x4 *m=w;
+            constant half4x4 *m=w+(3*OUTPUTS+o)*each;
             right[o]+=SPLIT ? m[0]*P.d+m[1]*V.d : m[0]*V.d;
             sum[o][0]+=share.x*left[o]; sum[o][1]+=share.x*right[o];
             sum[o][2]+=share.y*left[o]; sum[o][3]+=share.y*right[o];
@@ -310,3 +310,65 @@ GUESS("row_64",64,false)
 GUESS("column_64",64,true)
 GUESS("row_128",128,false)
 GUESS("column_128",128,true)
+
+template<int INPUTS,int OUTPUTS,int K>
+[[kernel]] void rows(array<texture2d<half>,INPUTS> in [[texture(0)]],array<texture2d<half,access::write>,OUTPUTS> out [[texture(16)]],
+                      constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]) {
+    const uint2 place=at*uint2(2*K,2);
+    const float2 corner=float2(place)+.5;
+    constexpr int each=32*OUTPUTS;
+    constant half4 *bias=(constant half4 *)(weights+INPUTS*each);
+    half4 sum[OUTPUTS][2][2*K];
+    #pragma clang loop unroll(full)
+    for (int o=0;o<OUTPUTS;o++) for (int i=0;i<2*K;i++) sum[o][0][i]=sum[o][1][i]=bias[o];
+    #pragma clang loop unroll(disable)
+    for (int f=0;f<4;f++) {
+        const float2 one=corner+float2(-1,rows_[f].x), two=corner+float2(-1,rows_[f].y);
+        const half sign=signs[f];
+        half4 part[OUTPUTS][2*K];
+        #pragma clang loop unroll(full)
+        for (int o=0;o<OUTPUTS;o++) for (int i=0;i<2*K;i++) part[o][i]=0;
+        #pragma clang loop unroll(disable)
+        for (int t=0;t<INPUTS;t++) {
+            constant half4x4 *w=weights+t*each+f*8*OUTPUTS;
+            half4 v[2*K+2],p[2*K+2];
+            #pragma clang loop unroll(full)
+            for (int x=0;x<2*K+2;x++) {
+                const half4 a=in[t].sample(nearest,one+float2(x,0)), b=in[t].sample(nearest,two+float2(x,0));
+                v[x]=a+sign*b; p[x]=max(a,0)+sign*max(b,0);
+            }
+            #pragma clang loop unroll(full)
+            for (int c=0;c<4;c++) {
+                half4 V[K],P[K];
+                #pragma clang loop unroll(full)
+                for (int k=0;k<K;k++) {
+                    const int s=2*k;
+                    V[k]=c==0 ? v[s]-v[s+2] : c==1 ? v[s+1]+v[s+2] : c==2 ? v[s+2]-v[s+1] : v[s+3]-v[s+1];
+                    P[k]=c==0 ? p[s]-p[s+2] : c==1 ? p[s+1]+p[s+2] : c==2 ? p[s+2]-p[s+1] : p[s+3]-p[s+1];
+                }
+                #pragma clang loop unroll(full)
+                for (int o=0;o<OUTPUTS;o++) {
+                    const half4x4 m=w[(c*OUTPUTS+o)*2], n=w[(c*OUTPUTS+o)*2+1];
+                    #pragma clang loop unroll(full)
+                    for (int k=0;k<K;k++) {
+                        const half4 e=m*P[k]+n*V[k];
+                        if (c<3) part[o][2*k]+=e;
+                        if (c==1 || c==3) part[o][2*k+1]+=e;
+                        if (c==2) part[o][2*k+1]-=e;
+                    }
+                }
+            }
+        }
+        #pragma clang loop unroll(full)
+        for (int o=0;o<OUTPUTS;o++) for (int i=0;i<2*K;i++) { sum[o][0][i]+=shares[f].x*part[o][i]; sum[o][1][i]+=shares[f].y*part[o][i]; }
+    }
+    #pragma clang loop unroll(full)
+    for (int y=0;y<2;y++) for (int i=0;i<2*K;i++) for (int o=0;o<OUTPUTS;o++) put(out[o],sum[o][y][i],place+uint2(i,y));
+}
+#define ROWS(name,inputs,outputs,k) template [[host_name(name)]] [[kernel]] void rows<inputs,outputs,k>(array<texture2d<half>,inputs> in [[texture(0)]], \
+    array<texture2d<half,access::write>,outputs> out [[texture(16)]],constant half4x4 *weights [[buffer(1)]],uint2 at [[thread_position_in_grid]]);
+ROWS("rows_3_3_1",3,3,1)
+ROWS("rows_3_3_2",3,3,2)
+ROWS("rows_2_2_1",2,2,1)
+ROWS("rows_2_2_2",2,2,2)
+ROWS("rows_2_2_3",2,2,3)
