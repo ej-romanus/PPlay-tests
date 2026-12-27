@@ -1,0 +1,17 @@
+name: Bench
+on: { push: { branches: [ 'check/picture-bench' ] } }
+permissions: { contents: read }
+concurrency: { group: bench, cancel-in-progress: true }
+jobs:
+  bench:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env: { DEVELOPER_DIR: /Applications/Xcode_27.2.app }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: |
+          set -e
+          mkdir -p out/now
+          (cd now && xcrun clang++ -std=gnu++17 -O2 -fobjc-arc -I . ../main.mm Engine/Apple/Shaders/SMPVMetalGraph.mm ../stub.cpp -o ../now.bin -framework Foundation -framework Metal -framework CoreVideo -framework QuartzCore -framework CoreGraphics)
+          for i in 1 2 3; do for s in 1max 1maxhalf 1rest 1detail; do echo "== $s"; ./now.bin now/Resources/mpv/metal out/now 16 $s; done; done
