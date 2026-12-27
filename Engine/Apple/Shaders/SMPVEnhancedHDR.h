@@ -1,0 +1,88 @@
+#import <TargetConditionals.h>
+#import <AVFoundation/AVFoundation.h>
+#import <Metal/Metal.h>
+#if !TARGET_OS_IPHONE
+#import <AppKit/AppKit.h>
+#endif
+
+// From -1 to 1 each, with 0 for the film's own. They do what mpv's options of these names do.
+typedef struct { float brightness, contrast, saturation, gamma, hue; } SMPVColours;
+
+// Draws the film over Apple's player: with effects, and ordinary films sized more sharply than Apple does.
+@interface SMPVEnhancedHDR : NSObject
+// For HDR films without shaders. The number after the last one is for the film as it is, to change only its colours.
++ (NSArray<NSString *> *)effects;
+@property(nonatomic) NSUInteger effect;
+@property(nonatomic,readonly) NSArray<NSString *> *chain;
+@property(nonatomic,readonly) NSString *status;
+@property(nonatomic,readonly) double gpuMilliseconds;
+@property(nonatomic) BOOL comparing;
+// Where this covers Apple's picture, in the layer that holds both, or null for all of it.
+@property(nonatomic) CGRect shownIn;
+@property(nonatomic,readonly) BOOL dolbyEnabled;
+@property(nonatomic,readonly) BOOL sourceMetadata;
+@property(nonatomic,readonly) BOOL nativeDetail;
+- (void)enableNativeDetail;
+- (void)enableSourceMetadataWithFallback:(void (^)(void))fallback;
+@property(nonatomic,readonly) BOOL dolbyReady;
+- (void)enableDolbyWithFallback:(void (^)(void))fallback;
+- (void)disableDolby;
++ (NSString *)directory;
+- (void)applyChain:(NSArray<NSString *> *)names;
+// The same with lighter sets to fall back on, the lightest first and the wanted one last.
+- (void)applySizes:(NSArray<NSArray<NSString *> *> *)sizes;
+// Said when it falls back or returns: the set now in use.
+@property(nonatomic,copy) void (^onSize)(NSArray<NSString *> *names, BOOL lighter);
+// Only heat makes it fall back then.
+@property(nonatomic) BOOL keepsSize;
+// For films in ordinary colour, before starting. The bits are those of the film.
+@property(nonatomic) BOOL standard;
+@property(nonatomic) int bits;
+// The film's rate, for streams that don't say.
+@property(nonatomic) double fps;
+// Dots drawn for each point of the screen.
+@property(nonatomic) CGFloat scale;
+@property(nonatomic) SMPVColours colours;
+// Shows an ordinary film in HDR: how many times as bright as white its brightest may get, and 1 for not at all. Between more than
+// 1 and 1 only before starting. See SMPVLift.
+@property(nonatomic) double lift;
+// The way HDR releases are made instead. Before starting.
+@property(nonatomic) BOOL converts;
+@property(nonatomic) BOOL drawn;
+// How far the screen can go now. Asked before each picture, on the main thread.
+@property(nonatomic,copy) double (^room)(void);
+@property(nonatomic,readonly) double liftedTo;
+// What draws the film is compiled once and kept for the next one. That takes a while the first time, so it has to be done away
+// from the main thread before starting. The answer comes there, also if it can't be done.
+@property(class,nonatomic,readonly) BOOL ready;
++ (void)prepare:(void (^)(void))done;
++ (id<MTLRenderPipelineState>)drawing:(NSString *)fragment as:(MTLPixelFormat)format on:(id<MTLDevice>)device;
+#if !TARGET_OS_IPHONE
+// The view that the layer is in. A Mac has a clock for every screen, and it knows which one. Before starting.
+@property(nonatomic,weak) NSView *view;
+#endif
+// The most the screen can do, so that drawing keeps step with it at the speed the film plays.
+- (void)followScreen:(double)fastest;
+// What it draws in, to turn along with the view.
+@property(nonatomic,readonly) NSArray<CALayer *> *layers;
+// The shaders are ready, and what is asked for is on screen.
+@property(nonatomic,readonly) BOOL settled;
+// Whether the set asks for a frame between every two. See SMPVFrameStage.
+@property(nonatomic,readonly) BOOL inBetween;
+@property(nonatomic,readonly) NSUInteger made;          // how many so far
+// Why something outside the shaders isn't used, if it was asked for.
+@property(nonatomic,readonly) NSString *stageNote;
+@property(nonatomic,readonly) double stageMilliseconds;
+@property(nonatomic,readonly) BOOL usesNeuralEngine;
+@property(nonatomic,readonly) NSUInteger drops;
+// Pictures that were the same as the one before, for which nothing was worked out again.
+@property(nonatomic,readonly) NSUInteger stills;
++ (BOOL)repeats:(CVPixelBufferRef)next of:(CVPixelBufferRef)before;
+@property(nonatomic,readonly) BOOL displaying;
+- (BOOL)startAbove:(AVPlayerLayer *)layer scale:(CGFloat)scale failure:(void (^)(void))failure;
+- (void)resize;
+// The whole picture as it is drawn now, without subtitles, on the main thread. NO where it can't give one: only for
+// films in ordinary colour.
+- (BOOL)takePicture:(void (^)(CGImageRef _Nullable picture))done;
+- (void)stop;
+@end

@@ -1,0 +1,517 @@
+import SwiftUI
+
+/// What is done to the picture. All but smoother motion is kept for the film or series.
+struct PicturePanel: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    let note: String?
+    @Binding var open: PlayerPanel?
+    let touch: () -> Void
+    let close: () -> Void
+    @AppStorage(PictureSettings.Key.preset) private var usual = PicturePreset.plain
+    @AppStorage(PictureSettings.Key.motion) private var smoothsMotion = false
+    @AppStorage(PictureSettings.Key.dolby) private var dolby = DolbyMode.usual
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let look = model.choices.picture, preset = look.preset ?? usual
+        PanelShell(name: "Picture", layout: layout, note: note, tallest: 680, close: close) {
+            PanelParts(layout: layout, gap: 44) {
+                PanelHead("Picture")
+                PictureStatus(model: model, touch: touch)
+                ForEach(PicturePreset.allCases.filter { $0 != .own }, id: \.self) { one in
+                    AboutLine(text: one.name, about: one.about, isOn: one == preset) { change { $0.preset = one } }
+                }
+            } second: {
+                PanelHead("Adjust")
+                // Below the presets, nobody would see it where the panel scrolls.
+                ActLine(text: PicturePreset.own.name, icon: .code, value: preset == .own ? Shaders.title(look.ownShaders ?? []) ?? "None" : "") { open = .shaders; touch() }
+                ActLine(text: "Colours", icon: .palette, value: look.colours.arePlain ? "" : "Changed") { open = .colours; touch() }
+                PickMenu(text: "Shape", icon: .fill, choices: PictureShape.allCases, value: look.shape, name: \.name) { shape in change { $0.shape = shape } }
+                if model.canLift { liftLines(look) }
+                PanelSwitch(text: "Less noise", isOn: look.reducesNoise) { on in change { $0.reducesNoise = on } }
+                if model.canSmoothMotion {
+                    PanelSwitch(text: "Smoother motion", isOn: smoothsMotion) { on in
+                        smoothsMotion = on
+                        model.pictureSettingsChanged()
+                        touch()
+                    }
+                }
+                ActLine(text: "Fine-tune the presets", icon: .gear, value: PictureSettings.steps.areAutomatic ? "" : "Changed") { open = .steps; touch() }
+                if model.isDolbyVision, model.usesApple {
+                    PickMenu(text: "Dolby Vision", icon: .sun, choices: DolbyMode.allCases, value: dolby, name: \.name) { mode in
+                        dolby = mode
+                        model.pictureSettingsChanged()
+                        touch()
+                    }
+                    small(look.colours.arePlain || dolby == .hdr ? dolby.about : DolbyMode.rebuilt.about)
+                }
+                CompareLines(model: model, touch: touch, close: close)
+                if !look.isPlain {
+                    HStack(spacing: 8) {
+                        Button("As usual") { model.setPicture(PictureLook()); touch() }
+                        if look.preset != nil {
+                            Button("Use for every film") { model.usePictureForAll(); touch() }
+                        }
+                    }
+                    .buttonStyle(.theme(.quiet, height: 44, padding: 16)).padding(.top, 8)
+                }
+            }
+        }
+    }
+
+    private func small(_ text: String) -> some View {
+        Text(text).lettering(13).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func liftLines(_ look: PictureLook) -> some View {
+        let lift = model.lift
+        PickMenu(text: "Show in HDR", icon: .sun, choices: HDRLift.allCases, value: lift, name: \.name) { lift in change { $0.lift = lift } }
+        if lift != .off { small(model.usesApple ? lift.about : "Only Apple’s player can do this, and mpv plays this film.") }
+        if let own = look.lift, own != PictureSettings.lift {
+            Button(own == .off ? "Off for every film" : "HDR for every film") { model.useLiftForAll(); touch() }
+                .buttonStyle(.theme(.quiet, height: 44, padding: 16)).padding(.vertical, 4)
+        }
+    }
+
+    private func change(_ change: (inout PictureLook) -> Void) {
+        var look = model.choices.picture
+        change(&look)
+        model.setPicture(look)
+        touch()
+    }
+}
+
+/// What is on now and how hard that is. It looks again every second.
+struct PictureStatus: View {
+    let model: PlayerModel
+    let touch: () -> Void
+    @AppStorage(PictureSettings.Key.easesOff) private var easesOff = true
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            words
+            if easesOff, model.pictureState.easedOff {
+                Button("Keep it on anyway") { model.easeOff(false); touch() }
+                    .accessibilityHint("The film may stutter. It counts for every film.")
+            } else if !easesOff, model.pictureState.short != nil {
+                Text("Shaders stay on for every film, even if it stutters. Only heat takes some away.")
+                    .lettering(14).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                Button("Ease off again") { model.easeOff(true); touch() }
+            }
+        }
+        .buttonStyle(.theme(.quiet, height: 44, padding: 16))
+    }
+
+    private var words: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(alignment: .leading, spacing: 2) {
+                if let words = model.pictureState.words { Text(words) }
+                if let load = model.pictureLoad, load.milliseconds > 0, model.usesApple, model.pictureState.short != nil { Text(load.words).monospacedDigit() }
+            }
+            .lettering(14).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Ways to see what the options do.
+private struct CompareLines: View {
+    let model: PlayerModel
+    let touch: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        if model.pictureName != nil || model.canSplit {
+            if model.canSplit {
+                ActLine(text: "Compare side by side", icon: .picture, value: model.split == nil ? "" : "On") {
+                    model.setSplit(model.split == nil ? 0.5 : nil)
+                    close()
+                }
+            }
+            ActLine(text: "Show the original for 3 seconds", icon: .eye) {
+                close()
+                model.showOriginalBriefly()
+            }
+        }
+    }
+}
+
+/// A line to choose, with what it is for below its name.
+struct AboutLine: View {
+    let text: String
+    let about: String
+    let isOn: Bool
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text).lettering(16, isOn ? .bold : .medium).foregroundStyle(isOn ? theme.ink : theme.text)
+                    if !about.isEmpty { Text(about).lettering(13).foregroundStyle(theme.muted) }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isOn { IconView(.check, size: 21).foregroundStyle(theme.ink) }
+            }
+            .padding(.vertical, 4)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A line of a panel that opens a list to choose from.
+struct PickMenu<Value: Hashable>: View {
+    let text: String
+    var icon: Icon?
+    let choices: [Value]
+    let value: Value
+    let name: (Value) -> String
+    let set: (Value) -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Menu {
+            Picker(text, selection: Binding(get: { value }, set: set)) {
+                ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 12) {
+                if let icon { IconView(icon, size: 22) }
+                Text(text).lettering(16, .medium).frame(maxWidth: .infinity, alignment: .leading)
+                Text(name(value)).lettering(15, .medium).foregroundStyle(theme.muted).multilineTextAlignment(.trailing)
+                IconView(.updown, size: 16).foregroundStyle(theme.muted)
+            }
+            .foregroundStyle(theme.text)
+            .frame(minHeight: 44)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.press)
+        .accessibilityLabel(text)
+        .accessibilityValue(name(value))
+    }
+}
+
+/// The single steps behind the presets, for who knows what they want.
+struct StepsPanel: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    @Binding var open: PlayerPanel?
+    let touch: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        PanelShell(name: "Fine-tune the presets", layout: layout, tallest: 520, close: close) {
+            HStack(spacing: 4) {
+                IconButton("Back to picture", .back) { open = .picture; touch() }.padding(.leading, -11)
+                PanelHead("Fine-tune the presets")
+            }
+            .padding(.vertical, -6)
+            PictureStatus(model: model, touch: touch)
+            PictureStepLines {
+                model.pictureSettingsChanged()
+                touch()
+            }
+        }
+    }
+}
+
+/// In the player and in Settings. They hold for every film.
+struct PictureStepLines: View {
+    let changed: () -> Void
+    @State private var steps = PictureSettings.steps
+    @AppStorage(PictureSettings.Key.easesOff) private var easesOff = true
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PickMenu(text: "Enlarging", choices: [nil] + Self.lumas, value: steps.luma, name: { $0?.name ?? "By the preset" }) { set(\.luma, $0) }
+            if let luma = steps.luma { small(luma.about) }
+            PickMenu(text: "Colour detail", choices: [nil] + PicturePlan.Chroma.allCases, value: steps.chroma, name: { $0?.name ?? "By the preset" }) { set(\.chroma, $0) }
+            PickMenu(text: "Colour bands", choices: [nil, 0, 1, 2, 3], value: steps.bands,
+                     name: { $0.map { ["Left alone", "Smoothed a little", "Smoothed", "Smoothed a lot"][$0] } ?? "By the preset" }) { set(\.bands, $0) }
+            PickMenu(text: "Films larger than the screen", choices: [nil, true, false], value: steps.keepsTexture,
+                     name: { $0.map { $0 ? "Keep texture" : "Plain" } ?? "By the preset" }) { set(\.keepsTexture, $0) }
+            PanelSwitch(text: "Sharpen", isOn: steps.sharpens) { set(\.sharpens, $0) }
+            PanelSwitch(text: "Ease off when it’s too much work", isOn: easesOff) {
+                easesOff = $0
+                changed()
+            }
+            small("PPlay then changes to lighter shaders while the film plays, and back when there is time again. Off, all of them stay on even if the film stutters, and only heat takes some away.")
+            if !steps.areAutomatic {
+                Button("All by the preset") {
+                    steps = PictureSteps()
+                    keep()
+                }
+                .buttonStyle(.theme(.quiet, height: 44)).padding(.top, 8)
+            }
+        }
+    }
+
+    /// Without what this device doesn't have.
+    private static let lumas = PicturePlan.Luma.allCases.filter {
+        switch $0 {
+        case .apple: SMPVFrameStage.can("Apple upscaler", width: 640, height: 360, bits: 8)
+        case .metalFX: NSClassFromString("MTLFXSpatialScalerDescriptor") != nil
+        case .model: !(SMPVFrameStage.models() ?? []).isEmpty
+        default: true
+        }
+    }
+
+    private func small(_ text: String) -> some View {
+        Text(text).lettering(13).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
+    }
+
+    private func set<Value>(_ path: WritableKeyPath<PictureSteps, Value>, _ value: Value) {
+        steps[keyPath: path] = value
+        keep()
+    }
+
+    private func keep() {
+        PictureSettings.steps = steps
+        changed()
+    }
+}
+
+/// The colours, over the film.
+struct ColoursBar: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    let touch: () -> Void
+    let close: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        PanelBar(name: "Colours", layout: layout, isLow: true, close: close) {
+            HStack(spacing: 10) {
+                Text("Colours").lettering(18, .bold).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if !model.choices.picture.colours.arePlain {
+                    CompareButton(model: model, touch: touch)
+                    Button("Reset") { set(PictureColours()) }.buttonStyle(.theme(.quiet, height: 40, padding: 14))
+                }
+                Button("Done", action: close).buttonStyle(.theme(.main, height: 40, padding: 18))
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(spacing: 24), count: layout.isCompact ? 1 : 2), spacing: 0) {
+                ForEach(PictureColours.sliders, id: \.name) { slider in line(slider.name, slider.path) }
+            }
+        }
+    }
+
+    private func line(_ name: String, _ path: WritableKeyPath<PictureColours, Int>) -> some View {
+        let value = model.choices.picture.colours[keyPath: path], range = PictureColours.range
+        return HStack(spacing: 10) {
+            Text(name).lettering(15, .medium).lineLimit(1).frame(width: 84, alignment: .leading)
+            Slider(value: Binding(get: { Double(value) }, set: { set($0, path) }), in: Double(range.lowerBound)...Double(range.upperBound))
+                .tint(theme.accent.color)
+                .accessibilityLabel(name)
+                .accessibilityValue("\(value)")
+            Text(value > 0 ? "+\(value)" : value < 0 ? "−\(-value)" : "0").lettering(15, .semibold).monospacedDigit().frame(width: 40, alignment: .trailing)
+        }
+        .frame(minHeight: 40)
+    }
+
+    private func set(_ value: Double, _ path: WritableKeyPath<PictureColours, Int>) {
+        var colours = model.choices.picture.colours
+        // The middle is easy to find again.
+        let whole = Int(value.rounded())
+        colours[keyPath: path] = abs(whole) < 2 ? 0 : whole
+        if colours != model.choices.picture.colours { set(colours) }
+    }
+
+    private func set(_ colours: PictureColours) {
+        var look = model.choices.picture
+        look.colours = colours
+        model.setPicture(look)
+        touch()
+    }
+}
+
+/// The shaders for this film or series.
+struct ShadersPanel: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    let note: String?
+    @Binding var open: PlayerPanel?
+    @Binding var isWriting: Bool
+    let touch: () -> Void
+    let close: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let look = model.choices.picture
+        PanelShell(name: "My shaders", layout: layout, note: note, isWhole: true, tallest: 680, close: close) {
+            // Nothing says when the shaders begin to draw, which is when they can be compared.
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                // Both buttons don't fit beside the name on an upright iPhone.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        head
+                        Spacer(minLength: 0)
+                        buttons(look)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        head
+                        HStack(spacing: 8) { buttons(look) }
+                    }
+                }
+            }
+            .padding(.vertical, -6)
+            if look.ownShaders != nil { PictureStatus(model: model, touch: touch) }
+            ScrollView {
+                ShaderLibrary(picked: Binding(get: { look.ownShaders ?? [] }, set: pick), isHDR: model.isHDR, isWriting: $isWriting) { open = .trial; touch() }
+                    .padding(.vertical, 4)
+                    .besideScrollBar()
+            }
+            .barAtTheEdge()
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            // No more than that, and less over a keyboard, or the search field would leave the screen.
+            .frame(maxHeight: layout.panel == .sheet ? max(220, layout.size.height * 0.55) : nil)
+        }
+    }
+
+    private var head: some View {
+        HStack(spacing: 4) {
+            IconButton("Back to picture", .back) { open = .picture; touch() }.padding(.leading, -11)
+            PanelHead("My shaders").fixedSize()
+        }
+    }
+
+    @ViewBuilder private func buttons(_ look: PictureLook) -> some View {
+        if model.canSplit {
+            Button("Compare") {
+                model.setSplit(0.5)
+                close()
+            }
+            .buttonStyle(.theme(.quiet, height: 40, padding: 14)).fixedSize()
+        }
+        if look.shaders != nil, look.shaders != PictureSettings.shaders {
+            Button("Use for every film") { model.usePictureForAll(); touch() }.buttonStyle(.theme(.quiet, height: 40, padding: 14)).fixedSize()
+        }
+    }
+
+    private func pick(_ files: [String]) {
+        var look = model.choices.picture
+        look.preset = files.isEmpty && look.preset == .own ? nil : .own
+        look.shaders = files.isEmpty && look.preset == nil && PictureSettings.preset() != .own ? nil : files
+        model.setPicture(look)
+        touch()
+    }
+}
+
+/// Shows the film with each size of Anime4K for a few seconds, and says which is the most this device keeps up with.
+struct TrialBar: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    @Binding var open: PlayerPanel?
+    let touch: () -> Void
+    let close: () -> Void
+    @State private var trial = ShaderTrialRun()
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        PanelBar(name: "Anime4K test", layout: layout, close: close) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(head).lettering(18, .bold).accessibilityAddTraits(.isHeader)
+                    Text(words).lettering(15).foregroundStyle(theme.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if isTesting {
+                    Button("Stop") { open = .shaders; touch() }.buttonStyle(.theme(.quiet, height: 44, padding: 18))
+                } else {
+                    BarDone(close: close)
+                }
+            }
+            if case .testing(_, let part) = trial.state {
+                ProgressView(value: part).tint(theme.accent.color).padding(.trailing, 4).padding(.bottom, 4)
+                    .accessibilityLabel("Anime4K test")
+            }
+        }
+        .task {
+            await trial.run(model, soft: model.choices.picture.ownShaders?.contains { $0.contains("_Soft_") } ?? false)
+            AccessibilityNotification.Announcement(words).post()
+        }
+    }
+
+    private var isTesting: Bool { if case .testing = trial.state { true } else { false } }
+
+    private var head: String {
+        switch trial.state {
+        case .testing(let size, _): "Trying \(ShaderSet.sizes[size])"
+        case .found(let size?): "\(ShaderSet.sizes[size]) is the best for this device"
+        case .found(nil): "Better without Anime4K"
+        case .stopped: "Nothing was changed"
+        }
+    }
+
+    private var words: String {
+        switch trial.state {
+        case .testing: "Each size plays for some seconds. This takes about half a minute."
+        case .found(let size?):
+            size == ShaderSet.sizes.count - 1 ? "It keeps up with all of them. This film has the largest now."
+                : "The next size skips pictures. This film has \(ShaderSet.sizes[size]) now."
+        case .found(nil): "Even the smallest size is too much here. The film plays as before."
+        case .stopped(let why): why
+        }
+    }
+}
+
+/// The line between the film as it was made and the film as it is shown. Its handle moves it.
+struct SplitLine: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    let touch: () -> Void
+    @GestureState private var start: Double?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let split = model.split {
+            // Upright, the film's subtitles are where the handle would be.
+            let x = layout.size.width * split, top = max(layout.top + 76, layout.underLabels(typeSize) + 14), isUpright = layout.panel == .sheet
+            ZStack {
+                Rectangle().fill(.white).frame(width: 2).position(x: x, y: layout.size.height / 2).allowsHitTesting(false)
+                label("As it was made", in: x - 12, .trailing).position(x: (x - 12) / 2, y: top)
+                label(model.pictureState.short ?? "As it is shown", in: layout.size.width - x - 12, .leading).position(x: (layout.size.width + x + 12) / 2, y: top)
+                VStack(spacing: 8) {
+                    IconView(.updown, size: 20).rotationEffect(.degrees(90)).foregroundStyle(.black)
+                        .frame(width: 48, height: 48).background(.white, in: .circle)
+                        .contentShape(Rectangle().inset(by: -14))
+                        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                            .updating($start) { _, start, _ in start = start ?? split }
+                            .onChanged { drag in
+                                model.setSplit((start ?? split) + drag.translation.width / max(1, layout.size.width))
+                                touch()
+                            })
+                        .accessibilityElement()
+                        .accessibilityLabel("Compare")
+                        .accessibilityValue("\(Int(split * 100)) percent")
+                        .accessibilityAdjustableAction { model.setSplit(split + ($0 == .increment ? 0.1 : -0.1)) }
+                    IconButton("Stop comparing", .close, size: 18) { model.setSplit(nil); touch() }
+                        .foregroundStyle(.white).background(.black.opacity(0.6), in: .circle)
+                }
+                .position(x: x, y: layout.size.height * (isUpright ? 0.79 : 0.6))
+            }
+            .onChange(of: model.usesApple) { model.setSplit(nil) }
+        }
+    }
+
+    /// Beside the line, or nowhere if its side is too narrow for it.
+    private func label(_ text: String, in width: Double, _ side: Alignment) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text).lettering(13, .bold).lineLimit(1).fixedSize().padding(side == .leading ? .trailing : .leading, 8)
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .foregroundStyle(.white).shadow(color: .black.opacity(0.8), radius: 3)
+        .frame(width: max(0, width), alignment: side).allowsHitTesting(false).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
