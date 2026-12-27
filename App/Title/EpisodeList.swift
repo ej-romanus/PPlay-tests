@@ -1,0 +1,279 @@
+import SwiftUI
+
+/// The episodes of one season, and a menu with the others. A series can have a thousand, so only what is in view is made.
+struct EpisodeList: View {
+    let details: Title.Details
+    /// The one that Play starts. The list opens at its season.
+    let next: String?
+    let isWide: Bool
+    let play: (Episode) -> Void
+    let choose: (Episode) -> Void
+    let tell: (CoreCommand) -> Void
+    /// `nil` for an episode that isn't out yet.
+    let download: (Episode) -> TitleDownload?
+
+    private struct Pick: Equatable { var season: Int? }
+
+    /// `nil` until the viewer picks one.
+    @State private var picked: Pick?
+    @AppStorage(PlaybackSettings.Key.hidesSpoilers) private var hidesSpoilers = false
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.measures) private var measures
+
+    var body: some View {
+        let seasons = Season.all(of: details.videos)
+        if let season = shown(of: seasons) {
+            VStack(alignment: .leading, spacing: isWide ? 16 : 15) {
+                head(season, seasons)
+                if isWide { cards(season) } else { rows(season) }
+            }
+        } else {
+            Text("No episodes yet").lettering(16).foregroundStyle(theme.muted).padding(.horizontal, measures.margin)
+        }
+    }
+
+    private func shown(of seasons: [Season]) -> Season? {
+        if let picked, let season = seasons.first(where: { $0.number == picked.season }) { return season }
+        return seasons.first { $0.episodes.contains { $0.id == next } } ?? seasons.first
+    }
+
+    private func head(_ season: Season, _ seasons: [Season]) -> some View {
+        let isLarge = textSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            SeasonMenu(season: season, seasons: seasons, size: isWide ? 22 : 20) { picked = Pick(season: $0) }
+            if !isWide, !isLarge { Spacer(minLength: 0) }
+            Text([season.count, season.range].compactMap { $0 }.joined(separator: ", ")).lettering(isWide ? 15 : 14).foregroundStyle(theme.muted)
+        }
+        .padding(.horizontal, measures.margin)
+    }
+
+    private func rows(_ season: Season) -> some View {
+        LazyVStack(alignment: .leading, spacing: 15) {
+            ForEach(season.episodes) { episode in button(episode, season) { EpisodeRow(episode: episode.covered(hidesSpoilers), details: details, tells: true) } }
+        }
+        .padding(.horizontal, measures.margin)
+    }
+
+    private func cards(_ season: Season) -> some View {
+        // Then every card keeps the room, or the page would move each time one that has a story comes into view.
+        let tells = season.episodes.contains { $0.covered(hidesSpoilers).story != nil }
+        return ScrollViewReader { strip in
+            Strip {
+                ForEach(season.episodes) { episode in button(episode, season) { EpisodeCard(episode: episode.covered(hidesSpoilers), details: details, tells: tells) } }
+            }
+            .onAppear { if let next, season.episodes.first?.id != next { strip.scrollTo(next, anchor: .leading) } }
+        }
+        // Another season starts at its first episode again.
+        .id(season.id)
+    }
+
+    private func button(_ episode: Episode, _ season: Season, @ViewBuilder label: () -> some View) -> some View {
+        Button { play(episode) } label: { label() }
+            .buttonStyle(.press)
+            .accessibilityHint("Plays it")
+            #if os(iOS)
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: theme.smallCorner))
+            #endif
+            .contextMenu {
+                item("Play", .film) { play(episode) }
+                item("Choose a source", .list) { choose(episode) }
+                item(episode.watched ? "Mark not watched" : "Mark watched", episode.watched ? .eyeoff : .eye) {
+                    tell(.setWatched(watched: !episode.watched, video: episode.id, season: nil))
+                }
+                if let download = download(episode) { TitleDownloadReader(source: download) { item($0.name, $0.icon, act: $0.act) } }
+                if let number = season.number {
+                    item(season.isWatched ? "Mark the season not watched" : "Mark the season watched", .check) {
+                        tell(.setWatched(watched: !season.isWatched, video: nil, season: number))
+                    }
+                }
+            }
+    }
+
+    /// The system draws the menu, so its icons are plain pictures.
+    private func item(_ name: String, _ icon: Icon, act: @escaping () -> Void) -> some View {
+        Button(action: act) { Label { Text(name) } icon: { Image("icon-\(icon.rawValue)") } }
+    }
+}
+
+/// The name of a season, which opens a menu with the others.
+struct SeasonMenu: View {
+    let season: Season
+    let seasons: [Season]
+    let size: Double
+    let pick: (Int?) -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if seasons.count > 1 {
+            Menu {
+                Picker("Season", selection: Binding { season.number } set: { pick($0) }) {
+                    ForEach(seasons) { Text($0.fullName).tag($0.number) }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 7) {
+                    Text(season.name).lettering(size, .bold)
+                    IconView(.down, size: 19)
+                }
+                .foregroundStyle(theme.text)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.press)
+            .accessibilityLabel(season.name)
+            .accessibilityHint("Shows another season")
+            .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(season.name).lettering(size, .bold).frame(minHeight: 44).accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// A still from an episode, with how far the viewer is in it.
+private struct EpisodeStill: View {
+    let episode: Episode
+    let details: Title.Details
+    let size: CGSize
+    let shape: Artwork.Shape
+    let margin: Double
+
+    var body: some View {
+        EpisodePicture(wanted: WantedStill(episode, genres: details.genres), backdrop: details.background, size: size, shape: shape,
+                       name: episode.episode.map(String.init), isNumber: true)
+            .overlay(alignment: .bottom) {
+                if let part = TitleWords.progress(of: episode, in: details) { ProgressLine(part: part, margin: margin) }
+            }
+    }
+}
+
+struct EpisodeRow: View {
+    let episode: Episode
+    let details: Title.Details
+    /// It is the one on screen.
+    var isPlaying = false
+    /// With what happens in it, as far as that is known.
+    var tells = false
+    @Environment(\.theme) private var theme
+    @Environment(\.measures) private var measures
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let isLarge = textSize.isAccessibilitySize, isNarrow = measures.kind == .phone || isLarge
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 13))
+        VStack(alignment: .leading, spacing: 8) {
+            layout {
+                EpisodeStill(episode: episode, details: details, size: CGSize(width: 132, height: 75), shape: .smallStill, margin: 7)
+                HStack(spacing: 13) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        EpisodeText(episode: episode, details: details, isPlaying: isPlaying, spacing: 3, lines: isLarge ? 5 : 3)
+                        if tells, !isNarrow, let story = episode.story { EpisodeStory(text: story, lines: 2) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if episode.watched { IconView(.check, size: 22).foregroundStyle(theme.ink) }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 75, alignment: .leading)
+            // Beside the still there is no room for it.
+            if tells, isNarrow, let story = episode.story { EpisodeStory(text: story, lines: isLarge ? 6 : 3) }
+        }
+    }
+}
+
+struct EpisodeCard: View {
+    let episode: Episode
+    let details: Title.Details
+    var isPlaying = false
+    /// Keeps room for what happens in it, and says it as far as that is known.
+    var tells = false
+    var size = CGSize(width: 252, height: 142)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            EpisodeStill(episode: episode, details: details, size: size, shape: .still, margin: 10)
+                .overlay(alignment: .topTrailing) {
+                    if episode.watched {
+                        IconView(.check, size: 17).foregroundStyle(.white)
+                            .frame(minWidth: 28, minHeight: 28)
+                            .background(.black.opacity(0.7), in: .circle)
+                            .padding(8)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 5) {
+                EpisodeText(episode: episode, details: details, isPlaying: isPlaying, spacing: 2, lines: 2)
+                if tells { EpisodeStory(text: episode.story ?? "", lines: 3, keepsRoom: true) }
+            }
+            .frame(width: size.width, alignment: .leading)
+        }
+    }
+}
+
+private struct EpisodeText: View {
+    let episode: Episode
+    let details: Title.Details
+    let isPlaying: Bool
+    let spacing: Double
+    let lines: Int
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            Text(TitleWords.name(of: episode)).lettering(16, .semibold).foregroundStyle(theme.text).lineLimit(lines)
+            let notes = [episode.overall.map { "\($0) overall" }, isPlaying ? "Playing now" : TitleWords.note(on: episode, in: details)].compactMap { $0 }
+            if !notes.isEmpty { Text(notes.joined(separator: ", ")).lettering(14).foregroundStyle(theme.muted) }
+        }
+        .multilineTextAlignment(.leading)
+    }
+}
+
+/// What happens in an episode, in a few lines.
+private struct EpisodeStory: View {
+    let text: String
+    let lines: Int
+    var keepsRoom = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(text).lettering(14).foregroundStyle(theme.muted)
+            .lineLimit(lines, reservesSpace: keepsRoom)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// In the place of the episodes until they are here.
+struct EpisodeBlanks: View {
+    let isWide: Bool
+    @Environment(\.theme) private var theme
+    @Environment(\.measures) private var measures
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isWide ? 16 : 15) {
+            TitleBlank(width: 120, height: 24).padding(.vertical, 10)
+            if isWide {
+                HStack(spacing: theme.gap) { ForEach(0..<3, id: \.self) { _ in card } }
+            } else {
+                ForEach(0..<4, id: \.self) { _ in row }
+            }
+        }
+        .padding(.horizontal, measures.margin)
+    }
+
+    private var card: some View {
+        RoundedRectangle(cornerRadius: theme.stillCorner).fill(theme.surface).frame(maxWidth: 252).frame(height: 142).accessibilityHidden(true)
+    }
+
+    private var row: some View {
+        HStack(spacing: 13) {
+            RoundedRectangle(cornerRadius: theme.smallCorner).fill(theme.surface).frame(width: 132, height: 75).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                TitleBlank(width: 150, height: 15)
+                TitleBlank(width: 70, height: 13)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
