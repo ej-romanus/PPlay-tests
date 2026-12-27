@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// From Play until the first picture.
+struct OpeningView<Ways: View>: View {
+    let about: FilmAbout
+    /// What happens now, such as "Opening 4K Dolby Vision from Home Cloud".
+    let note: String
+    let onClose: () -> Void
+    /// What else can be done while it takes long.
+    @ViewBuilder let ways: Ways
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        FilmBackdrop(about: about, onClose: onClose) {
+            Text(about.title).titleLettering(44).foregroundStyle(theme.heroText)
+                .lineLimit(2).minimumScaleFactor(0.5)
+                .accessibilityAddTraits(.isHeader)
+            if let detail = about.detail { Text(detail).lettering(16).foregroundStyle(Tone.filmMuted) }
+            FilmRing().padding(.top, 12).padding(.bottom, 2).accessibilityHidden(true)
+            Text(note).lettering(15).monospacedDigit().foregroundStyle(Tone.filmMuted)
+            ways
+        }
+    }
+}
+
+extension OpeningView where Ways == EmptyView {
+    init(about: FilmAbout, note: String, onClose: @escaping () -> Void) {
+        self.init(about: about, note: note, onClose: onClose) { EmptyView() }
+    }
+}
+
+/// The same for a film that a player is opening. For a torrent it also says how many people send it, and how fast.
+struct FilmOpening: View {
+    let model: PlayerModel
+    let about: FilmAbout
+    let onOtherSource: (() -> Void)?
+    let onClose: () -> Void
+    @State private var isSlow = false
+
+    var body: some View {
+        OpeningView(about: about, note: note, onClose: onClose) {
+            // A torrent that nobody sends never fails.
+            HStack(spacing: 10) {
+                if isSlow, let onOtherSource { Button("Try another source", action: onOtherSource) }
+                if model.videos.count > 1 { Button("Choose another video") { model.choosesVideo = true } }
+            }
+            .buttonStyle(.theme(.film, height: 50))
+            .padding(.top, 8)
+        }
+            .task {
+                try? await Task.sleep(for: .seconds(10))
+                if !Task.isCancelled { isSlow = true }
+            }
+            .task {
+                while model.item.magnet != nil, !Task.isCancelled {
+                    await model.refreshActivity()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+    }
+
+    private var note: String {
+        let opening = PlayerWords.opening(about.source)
+        return model.item.magnet == nil ? opening : opening + "\n" + (model.activity?.words ?? TorrentStats.looking)
+    }
+}
