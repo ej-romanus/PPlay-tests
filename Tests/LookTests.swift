@@ -1,0 +1,708 @@
+import CoreMedia
+import Foundation
+import Testing
+@testable import PPlay
+
+@Suite struct PicturePlanTests {
+    private let tablet = PicturePlan.Display(width: 2752, height: 2064, speed: 0.95)
+    private let film = PicturePlan.Source(width: 1920, height: 1080, megabits: 8)
+
+    private func with(_ source: PicturePlan.Source, _ change: (inout PicturePlan.Source) -> Void) -> PicturePlan.Source {
+        var source = source
+        change(&source)
+        return source
+    }
+
+    @Test func aFilmGetsTheNetworkWhenThereIsTimeForIt() {
+        var charging = tablet
+        charging.isCharging = true
+        #expect(PicturePlan.make(.automatic, for: film, on: tablet).luma == .ravu)
+        #expect(PicturePlan.make(.automatic, for: film, on: charging).luma == .network)
+        // Someone who says what it is gets more.
+        #expect(PicturePlan.make(.film, for: film, on: tablet).luma == .network)
+    }
+
+    @Test func leavesAloneWhatNeedsNothing() {
+        let plain = PicturePlan()
+        var saving = tablet
+        saving.savesPower = true
+        #expect(PicturePlan.make(.film, for: with(film) { $0.hdr = true }, on: tablet) == plain)
+        #expect(PicturePlan.make(.film, for: with(film) { ($0.width, $0.height) = (3840, 2160) }, on: tablet) == plain)
+        #expect(PicturePlan.make(.plain, for: film, on: tablet) == plain)
+        #expect(PicturePlan.make(.automatic, for: film, on: saving) == plain)
+        #expect(plain.shaders.isEmpty)
+    }
+
+    @Test func animeIsRestoredAndFilmsKeepTheirColours() {
+        let anime = with(film) { ($0.width, $0.height, $0.megabits, $0.kind) = (1280, 720, 1.5, .anime) }
+        #expect(PicturePlan.make(.automatic, for: anime, on: tablet).chroma == .fromLuma)
+        #expect(PicturePlan.make(.automatic, for: film, on: tablet).chroma == .plain)
+        let restored = PicturePlan.make(.animeRepair, for: anime, on: tablet)
+        #expect(restored.luma == .anime4K && restored.size == 1 && restored.bands == .strong)
+        #expect(restored.shaders.contains("Anime4K_Restore_CNN_L.glsl"))
+    }
+
+    /// Over Apple's player there is time for more, and a neural engine that does it beside the drawing.
+    @Test func appleGetsTheLargeNetworks() {
+        var display = tablet
+        (display.hasExtras, display.neural) = (true, 1.8)
+        let poor = with(film) { $0.megabits = 2 }, anime = with(film) { ($0.width, $0.height, $0.megabits, $0.kind) = (1280, 720, 1.5, .anime) }
+        #expect(PicturePlan.make(.film, for: poor, on: display).luma == .artCNN16Sharp)
+        #expect(PicturePlan.make(.film, for: poor, on: tablet).luma == .network)
+        #expect(PicturePlan.make(.anime, for: anime, on: display).luma == .artCNN32Sharp)
+        #expect(PicturePlan.make(.cinema, for: film, on: display).shaders == ["ravu-zoom-ar-r3.glsl"])
+        #expect(PicturePlan.make(.saver, for: film, on: display).shaders.isEmpty)
+        #expect(PicturePlan.make(.saver, for: anime, on: display).luma == .ravu)
+        // It would need more memory than there is.
+        #expect(PicturePlan.make(.anime, for: with(film) { ($0.megabits, $0.kind) = (2, .anime) }, on: display).luma == .artCNN16Sharp)
+    }
+
+    @Test func whatIsFixedByHandStays() {
+        let steps = PictureSteps(luma: .nnedi64, chroma: .bilateral, bands: 0, sharpens: true)
+        #expect(PicturePlan.make(.film, for: film, on: tablet, steps: steps).shaders == ["nnedi3-nns64-win8x4.glsl", "KrigBilateral.glsl", "adaptive-sharpen.glsl"])
+        #expect(PicturePlan.make(.plain, for: film, on: tablet, steps: steps).shaders.isEmpty)
+        #expect(!steps.areAutomatic && PictureSteps().areAutomatic)
+    }
+
+    /// What a device that can't keep up goes through.
+    @Test func everyStepIsLighterUntilNothingIsLeft() {
+        let sources = [film, with(film) { ($0.width, $0.height, $0.kind) = (1280, 720, .anime) }, with(film) { ($0.width, $0.height, $0.kind) = (720, 480, .drawn) }]
+        var large = tablet
+        (large.hasExtras, large.neural) = (true, 1.8)
+        for (source, tablet) in sources.flatMap({ [($0, tablet), ($0, large)] }) {
+            for preset in PicturePreset.allCases {
+                let plan = PicturePlan.make(preset, for: source, on: tablet)
+                #expect(plan.lighter(by: 12).shaders.isEmpty)
+                #expect(plan.ladder.first?.shaders == [] && plan.ladder.last == plan)
+                for step in 0..<12 { #expect(plan.lighter(by: step + 1).cost(source, tablet) <= plan.lighter(by: step).cost(source, tablet)) }
+            }
+        }
+    }
+
+    /// A name that isn't in the app would silently do nothing.
+    @Test func allShadersAreThere() {
+        var names = Set(ShaderSet.ready.flatMap(\.files))
+        for luma in PicturePlan.Luma.allCases where !luma.needsApple { names.formUnion(PicturePlan(luma: luma, keepsTexture: true, sharpens: true).shaders) }
+        for chroma in PicturePlan.Chroma.allCases { names.formUnion(PicturePlan(chroma: chroma).shaders) }
+        #expect(names.subtracting(Shaders.all()).isEmpty)
+    }
+
+    @Test func aShaderIsRecognised() {
+        #expect(Shaders.isShader(Data("// by me\n//!HOOK LUMA\n".utf8)))
+        #expect(!Shaders.isShader(Data("<html>".utf8)))
+        #expect(Shaders.name("Anime4K_Restore_CNN_M.glsl") == "Anime4K Restore CNN M")
+    }
+
+    @Test func chips() {
+        #expect(PicturePlan.speed(ofChip: "Apple M4 GPU") == 0.95)
+        #expect(PicturePlan.speed(ofChip: "Apple A17 Pro GPU") == 0.45)
+        #expect(PicturePlan.speed(ofChip: "Apple A12 GPU") == 0.2)
+    }
+
+    @Test func saysWhatItDoes() {
+        #expect(PictureState.plain.words == nil)
+        #expect(PictureState.working(["Deband", "FSRCNNX_x2_16-0-4-1.glsl"]).words
+            == "For this film PPlay enlarges it more finely and smooths bands in the sky and in shadows.")
+        #expect(PictureState.working(["mine.glsl"]).words == "Your shaders are on.")
+    }
+
+    /// Only what was left out for being much work can be kept on anyway.
+    @Test func saysWhereTheDeviceEasedOff() {
+        for state in [PictureState.lighter([]), .lighter(["mine.glsl"]), .tooMuch] { #expect(state.easedOff && state.words != nil) }
+        for state in [PictureState.plain, .leftAlone(hdr: true), .preparing([]), .working([]), .working(["mine.glsl"]), .stopped("Too warm"), .elsewhere("")] {
+            #expect(!state.easedOff)
+        }
+    }
+
+    /// In mpv, for presets as well as for the viewer's own.
+    @Test(arguments: [nil, ["ArtCNN_C4F32.glsl"]] as [[String]?]) func allOfItStaysForWhoWantsThat(own: [String]?) {
+        let film = PPFilmFacts()
+        (film.width, film.height, film.bits, film.fps, film.megabits) = (1280, 720, 8, 24, 4)
+        (film.screenWidth, film.screenHeight) = (2752, 1548)
+        func shaders(_ lighter: Int, easesOff: Bool) -> ([String], PictureState) {
+            film.lighter = lighter
+            return MPVBackend.shaders(own == nil ? .film : .own, for: film, kind: .film, own: own, steps: PictureSteps(), on: tablet, easesOff: easesOff)
+        }
+        let all = shaders(0, easesOff: true).0
+        #expect(!all.isEmpty)
+        #expect(shaders(12, easesOff: true).0 != all && shaders(12, easesOff: true).1.easedOff)
+        #expect(shaders(12, easesOff: false).0 == all && shaders(12, easesOff: false).1 == .working(all))
+    }
+}
+
+@Suite struct PictureLookTests {
+    private let dark = Film(codec: .hevc, width: 3840, height: 2160, bits: 10, dolbyProfile: 8, light: .pq)
+    private let ordinary = Film(codec: .h264, atmos: true)
+
+    @Test func onlyAShaderThatRemembersNeedsMPV() throws {
+        let remembers = try Shaders.add(Data("//!HOOK MAIN\n//!BIND HOOKED\n//!BIND kept\n//!DESC r\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n//!TEXTURE kept\n//!SIZE 8 8\n//!FORMAT rgba16f\n//!STORAGE\n".utf8), as: "test remembers.glsl")
+        defer { Shaders.delete(remembers) }
+        #expect(!PictureLook(preset: .film, colours: .init(brightness: 5), shape: .classic, reducesNoise: true).needsMPV)
+        #expect(!PictureLook(preset: .own, shaders: ShaderSet.anime4K(size: 1)).needsMPV)
+        #expect(PictureLook(preset: .own, shaders: [remembers]).needsMPV)
+        #expect(!PictureLook(preset: .film, shaders: [remembers]).needsMPV)
+        #expect(Shaders.problem(remembers)?.needsMPV == true && Shaders.problem("FSRCNNX_x2_16-0-4-1.glsl") == nil)
+    }
+
+    @Test func aTitleKeepsItsOwnShaders() throws {
+        let look = PictureLook(preset: .own, shaders: ["a.glsl"])
+        #expect(try JSONDecoder().decode(PictureLook.self, from: JSONEncoder().encode(look)) == look)
+        #expect(look.ownShaders == ["a.glsl"] && PictureLook(preset: .film, shaders: ["a.glsl"]).ownShaders == nil)
+        // From before there were any to keep.
+        let old = Data(#"{"preset":"own","colours":{"brightness":0,"contrast":0,"saturation":0,"gamma":0,"hue":0},"shape":"auto","reducesNoise":false}"#.utf8)
+        #expect(try JSONDecoder().decode(PictureLook.self, from: old) == PictureLook(preset: .own))
+    }
+}
+
+@Suite(.serialized) struct ShaderLibraryTests {
+    private let text = Data("//!HOOK LUMA\n//!BIND HOOKED\n//!DESC t\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n".utf8)
+
+    @Test func addsRenamesAndDeletes() throws {
+        let first = try Shaders.add(text, as: "test mine.glsl")
+        defer { Shaders.delete(first) }
+        #expect(try Shaders.add(text, as: "test mine.glsl") == first)
+        let other = try Shaders.add(text + Data("// 2".utf8), as: "test mine.glsl")
+        #expect(other == "test mine 2.glsl" && Shaders.isOwn(other) && !Shaders.isOwn("CfL_Prediction.glsl"))
+        #expect(throws: Shaders.Problem.nameTaken) { try Shaders.rename(other, to: "test mine") }
+        let next = try Shaders.rename(other, to: "test other")
+        #expect(Shaders.isThere(next) && !Shaders.isThere(other) && Shaders.group(of: next) == .yours)
+        Shaders.delete(next)
+        #expect(!Shaders.isThere(next))
+        // The app's own stay.
+        Shaders.delete("CfL_Prediction.glsl")
+        #expect(Shaders.isThere("CfL_Prediction.glsl"))
+        #expect(throws: Shaders.Problem.notShader) { try Shaders.add(Data("<html>".utf8), as: "a.glsl") }
+    }
+
+    @Test func aPageOnGitHubLeadsToItsFile() {
+        #expect(Shaders.link(from: "https://github.com/a/b/blob/main/x/y.glsl")?.absoluteString == "https://raw.githubusercontent.com/a/b/main/x/y.glsl")
+        #expect(Shaders.link(from: "https://example.com/y.glsl")?.absoluteString == "https://example.com/y.glsl")
+        #expect(Shaders.link(from: "hello") == nil)
+    }
+
+    @Test func lighterFormsAreTheSameShaders() {
+        #expect(ShaderSet.ladder(ShaderSet.anime4K(size: 2, soft: true)).count == 3)
+        #expect(ShaderSet.ladder(["ArtCNN_C4F32_DS.glsl", "a.glsl"]) == [["ArtCNN_C4F16_DS.glsl", "a.glsl"], ["ArtCNN_C4F32_DS.glsl", "a.glsl"]])
+        #expect(ShaderSet.ladder(["a.glsl"]) == [["a.glsl"]])
+        // Max as it was kept until 27 December.
+        for soft in [false, true] {
+            let max = ShaderSet.anime4K(size: 3, soft: soft), old = max.map { $0.replacingOccurrences(of: "x2_VL", with: "x2_UL") }
+            #expect(old != max && ShaderSet.today(old) == max && ShaderSet.today(max) == max)
+            #expect(PictureLook(preset: .own, shaders: old).ownShaders == max)
+            #expect(ShaderSet.today(old + ["a.glsl"]) == old + ["a.glsl"], "who put it together by hand keeps it")
+        }
+        #expect(Shaders.title(ShaderSet.anime4K(size: 0)) == "Anime4K Fast" && Shaders.title(["Deband"]) == "Smooth colours" && Shaders.title([]) == nil)
+    }
+}
+
+/// What is drawn over Apple's player for each kind of film.
+@Suite @MainActor struct FilmEffectsTests {
+    private let size = CGSize(width: 2752, height: 1548)
+
+    private func wish(_ film: Film, _ look: PictureLook, isAnime: Bool? = nil, isDrawn: Bool? = nil, showsHDR: Bool = false) -> FilmEffects.Wish {
+        let wishes = TrackWishes()
+        wishes.learn(isAnime: isAnime, isDrawn: isDrawn)
+        let effects = FilmEffects(film: film, fps: 24, megabits: 8, look: look, wishes: wishes, on: AppleSurface(frame: .init(origin: .zero, size: size)))
+        effects.showsHDR = showsHDR
+        return effects.wish(on: size)
+    }
+
+    @Test func onlyOrdinaryFilmsAreLiftedToHDR() {
+        let ordinary = Film(codec: .h264), bright = Film(codec: .hevc, bits: 10, light: .pq), natural = PictureLook(preset: .plain, lift: .natural)
+        #expect(wish(ordinary, natural, showsHDR: true).lift == .natural && !wish(ordinary, natural, showsHDR: true).isEmpty)
+        #expect(wish(ordinary, natural).lift == .off, "this screen can't")
+        let left = wish(bright, natural, isAnime: true, showsHDR: true)
+        #expect(left.isEmpty && left.lift == .off && !left.isDrawn, "it is in HDR already")
+        // What was filmed is treated with more care, also while nobody knows what it is.
+        #expect(wish(ordinary, natural, isAnime: true, showsHDR: true).isDrawn && wish(ordinary, natural, isDrawn: true, showsHDR: true).isDrawn)
+        #expect(!wish(ordinary, natural, showsHDR: true).isDrawn && !wish(ordinary, natural, isAnime: false, isDrawn: false, showsHDR: true).isDrawn)
+        for lift in [HDRLift.natural, .strong] { #expect(lift.peak(isDrawn: false) < lift.peak(isDrawn: true)) }
+        // It goes on top of shaders.
+        let both = wish(ordinary, PictureLook(preset: .own, shaders: ["CfL_Prediction.glsl"], lift: .strong), showsHDR: true)
+        #expect(both.lift == .strong && both.names == ["CfL_Prediction.glsl"])
+    }
+
+    @Test func stepsAreSmoothedWhereEightBitsLeaveThem() {
+        let mine = PictureLook(preset: .own, shaders: ShaderSet.anime4K(size: 2)), film = Film(codec: .h264)
+        #expect(wish(film, mine).isSmooth && wish(film, PictureLook(preset: .plain, colours: .init(hue: 3))).isSmooth)
+        #expect(wish(film, PictureLook(preset: .plain)).isSmooth, "enlarged that much it is drawn here")
+        #expect(!wish(Film(codec: .h264, width: 2560, height: 1440), PictureLook(preset: .plain)).isSmooth, "nothing is drawn")
+        #expect(!wish(film, PictureLook(preset: .cinema)).isSmooth, "as it was made")
+        #expect(!wish(film, PictureLook(preset: .own, shaders: ["Deband"])).isSmooth, "it is done already")
+        #expect(!wish(Film(codec: .hevc, bits: 10), mine).isSmooth && !wish(Film(codec: .hevc, bits: 10, light: .pq), mine).isSmooth)
+    }
+
+    @Test func onlyDrawingsAreHeld() {
+        let film = Film(codec: .h264), mine = PictureLook(preset: .own, shaders: ShaderSet.anime4K(size: 3))
+        #expect(wish(film, mine).isHeld && wish(film, PictureLook(preset: .plain), isAnime: true).isHeld && wish(film, PictureLook(preset: .anime)).isHeld)
+        #expect(!wish(film, PictureLook(preset: .film)).isHeld && !wish(film, PictureLook(preset: .plain, reducesNoise: true)).isHeld)
+        #expect(!wish(Film(codec: .hevc, bits: 10, light: .pq), mine).isHeld)
+    }
+
+    @Test func theSettingIsForAllOrdinaryFilms() {
+        let before = PictureSettings.lift, look = PictureLook()
+        defer { PictureSettings.lift = before }
+        PictureSettings.lift = .natural
+        #expect(look.lifted(savesPower: false) == .natural && look.lifted(savesPower: true) == .off)
+        #expect(PictureLook(lift: .off).lifted(savesPower: false) == .off)
+        #expect(PictureLook(lift: .strong).lifted(savesPower: true) == .strong)
+        #expect(wish(Film(codec: .h264), look, isAnime: false, showsHDR: true).lift == .natural)
+        PictureSettings.lift = .off
+        #expect(look.lifted(savesPower: false) == .off)
+    }
+
+    @Test func eachKindOfFilmGetsWhatItCanHave() {
+        let ordinary = Film(codec: .h264), bright = Film(codec: .hevc, width: 3840, height: 2160, bits: 10, light: .pq)
+        let dolby = Film(codec: .hevc, width: 3840, height: 2160, bits: 10, dolbyProfile: 8, light: .pq), mine = ["CfL_Prediction.glsl"]
+        #expect(wish(ordinary, PictureLook(preset: .film)).names.isEmpty == false)
+        // As it was made, it is still enlarged better than Apple does, and one that needs no enlarging is left to Apple.
+        let plain = wish(ordinary, PictureLook(preset: .plain))
+        #expect(plain.sizes == [[], ["ravu-zoom-ar-r3.glsl"]] && plain.isQuiet)
+        #expect(!wish(ordinary, PictureLook(preset: .film)).isQuiet && !wish(ordinary, PictureLook(preset: .own, shaders: mine)).isQuiet)
+        #expect(wish(Film(codec: .h264, width: 2560, height: 1440), PictureLook(preset: .plain)).isEmpty)
+        #expect(wish(Film(codec: .h264, width: 2560, height: 1440), PictureLook(preset: .plain, colours: .init(hue: 3))).sizes == [[]])
+        // Presets leave it alone, and what the viewer picks by hand counts.
+        #expect(wish(bright, PictureLook(preset: .film)).isEmpty && wish(bright, PictureLook(preset: .film)).isLeftAlone)
+        #expect(wish(bright, PictureLook(preset: .own, shaders: mine)).names == mine)
+        #expect(wish(bright, PictureLook(preset: .own, shaders: ["Strong detail"])).effect == 1)
+        #expect(wish(bright, PictureLook(preset: .plain, colours: .init(brightness: 5))).effect == 3)
+        #expect(wish(dolby, PictureLook(preset: .plain)).isEmpty && wish(dolby, PictureLook(preset: .plain)).dolby == nil)
+        #expect(wish(dolby, PictureLook(preset: .own, shaders: mine)).dolby == PictureSettings.dolby)
+        #expect(wish(dolby, PictureLook(preset: .own, shaders: ["not there.glsl"])).isEmpty)
+        #expect(wish(dolby, PictureLook(preset: .plain, reducesNoise: true)).names == ["Anime4K_Denoise_Bilateral_Mode.glsl"])
+    }
+}
+
+@Suite struct SoundLookTests {
+    @Test func stepsLeaveNoCrumbs() {
+        var look = SoundLook()
+        for _ in 0..<3 { look.delay(by: 0.05) }
+        #expect(look.delay == 0.15)
+        for _ in 0..<3 { look.delay(by: -0.05) }
+        #expect(look.delay == 0 && !look.changesSound)
+        for _ in 0..<50 { look.delay(by: -0.05) }
+        #expect(look.delay == -1)
+        for _ in 0..<20 { look.boost(by: 0.1) }
+        #expect(look.boost == 1 && look.engine.boost == 2)
+    }
+
+    @Test func eachOutputKeepsItsOwn() throws {
+        let name = "SoundLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        SoundSettings.keep(SoundLook(night: true, delay: 0.2), for: .bluetooth, in: store)
+        #expect(SoundSettings.look(for: .bluetooth, in: store) == SoundLook(night: true, delay: 0.2))
+        #expect(SoundSettings.look(for: .speakers, in: store) == SoundLook())
+        #expect(SoundLook().spatial && !SoundLook().changesSound)
+    }
+
+    #if os(iOS)
+    @Test func outputs() {
+        #expect(SoundOutput.of(.bluetoothA2DP) == .bluetooth && SoundOutput.of(.headphones) == .wired)
+        #expect(SoundOutput.of(.HDMI) == .screen && SoundOutput.of(.builtInSpeaker) == .speakers && SoundOutput.of(nil) == .speakers)
+    }
+    #endif
+}
+
+@Suite struct ShaderTrialTests {
+    private func answer(_ seconds: (Int) -> ShaderTrial.Second) -> Int? {
+        var trial = ShaderTrial()
+        while true {
+            if case .done(let best) = trial.count(seconds(trial.size)) { return best }
+        }
+    }
+
+    @Test func findsTheMostThatRunsWell() {
+        #expect(answer { _ in .init(share: 0.3) } == 3)
+        #expect(answer { .init(share: 0.3 * Double($0 + 1)) } == 1)
+        #expect(answer { .init(share: 0.3, skipped: $0 == 3 ? 2 : 0) } == 2)
+        #expect(answer { .init(gaveUp: $0 == 2) } == 1)
+        #expect(answer { _ in .init(gaveUp: true) } == nil)
+        #expect(answer { _ in .init(share: 2) } == nil)
+    }
+
+    @Test func theFirstPicturesAreSlowForEveryone() {
+        var trial = ShaderTrial()
+        for _ in 0..<2 { #expect(trial.count(.init(share: 3, skipped: 9)) == .goOn) }
+        #expect(trial.count(.init(share: 0.9)) == .goOn)       // one bad second is no reason either
+        for _ in 3..<7 { #expect(trial.count(.init(share: 0.2)) == .goOn) }
+        #expect(trial.count(.init(share: 0.2)) == .next(1) && trial.size == 1 && trial.part == 0.25)
+    }
+}
+
+@Suite struct SubtitleLookTests {
+    @Test func bothWaysToHoldItHaveTheirOwnPlace() {
+        var look = SubtitleLook()
+        look[true].scale = 9
+        look[false].up = 400
+        #expect(look.upright.scale == 3 && look.sideways.scale == 1 && look.sideways.up == 100 && look.upright.up == 0)
+    }
+
+    @Test func height() {
+        #expect(SubtitleLook.Place().position(isUpright: false, hasSecond: false) == 96)
+        #expect(SubtitleLook.Place(up: 100).position(isUpright: false, hasSecond: false) == 16)
+        #expect(SubtitleLook.Place(up: -100).position(isUpright: false, hasSecond: false) == 100)
+        #expect(SubtitleLook.Place().position(isUpright: false, hasSecond: true) == 84)
+        #expect(SubtitleLook.Place(up: 100).position(isUpright: true, hasSecond: false) == 96)
+        for up in [-100, -25, 0, 25, 60, 100] { #expect(SubtitleLook.Place.up(for: Double(SubtitleLook.Place(up: up).rest(isUpright: false))) == up) }
+    }
+
+    @Test func theyGoToTheSideOnlySideways() {
+        var look = SubtitleLook()
+        look[false].side = 400
+        look[true].side = 40
+        #expect(look.sideways.side == 100 && look.sideways.aside(isUpright: false) == 0.25)
+        #expect(look.engine(isUpright: false, hasSecond: false).side == 0.25 && look.engine(isUpright: true, hasSecond: false).side == 0)
+        look[false].side = -20
+        #expect(look.sideways.sideWords == "20 left" && SubtitleLook.Place().sideWords == "Middle")
+    }
+
+    /// Nobody can read what is behind the timeline.
+    @Test func standsAboveTheControls() {
+        let usual = SubtitleLook.Place(), high = SubtitleLook.Place(up: 60)
+        #expect(usual.position(isUpright: false, hasSecond: false, covered: 29) == 71)
+        #expect(usual.position(isUpright: false, hasSecond: true, covered: 29) == 59 && usual.rest(isUpright: false, covered: 29) == 71)
+        #expect(high.rest(isUpright: false, covered: 29) == high.rest(isUpright: false))        // it is above them already
+        #expect(usual.rest(isUpright: true, covered: 29) == 96)      // there they are above the dock from the start
+        let phone = PlayerLayout(size: CGSize(width: 844, height: 390), safe: .init(bottom: 21))
+        #expect(phone.covered(byDock: false) == 0 && phone.covered(byDock: true) == 29)
+        #expect(phone.covered(byDock: true, card: .pill) == 46 && phone.covered(byDock: false, card: .box) == 50)
+        #expect(PlayerLayout(size: .zero).covered(byDock: true) == 0)
+        // Above the sheet with the tracks there is only room on an iPad on its side.
+        let pad = PlayerLayout(size: CGSize(width: 1210, height: 834), safe: .init(bottom: 20))
+        #expect(pad.tracksLeaveSubtitles && pad.covered(byDock: true, tracks: true) == 60)
+        #expect(!phone.tracksLeaveSubtitles && phone.covered(byDock: true, tracks: true) == 29)
+        #expect(Double(phone.covered(byDock: true, bar: .speed)) / 100 * 390 >= phone.dockTop + phone.speedGap + 58)
+        #expect(pad.covered(byDock: true, bar: .speed) == pad.covered(byDock: true))
+        // Whoever moves the lines in time has to see them, so they stand above all four rows of that bar.
+        #expect(Double(pad.covered(byDock: true, bar: .timing)) / 100 * 834 >= pad.barGap + 230)
+    }
+
+    /// Decided: upright they never stand on the picture.
+    @Test(arguments: [4.0 / 3, 16.0 / 9, 2.39], [1.0, 1.5])
+    func uprightTheHighestIsStillBelowThePicture(shape: Double, scale: Double) {
+        let size = CGSize(width: 390, height: 844), picture = size.width / shape
+        for hasSecond in [false, true] {
+            var last = -Double.infinity
+            for up in stride(from: 100, through: -100, by: -20) {
+                let area = SubtitleArea.canvas(shape: shape, in: size, below: 34, place: .init(scale: scale, up: up), hasSecond: hasSecond, fills: false)
+                let place = SubtitleLook.Place(scale: scale, up: up)
+                let lowest = area.minY + area.height * Double(place.position(isUpright: true, hasSecond: hasSecond)) / 100 - picture * 28 / 720
+                #expect(lowest - 2 * picture * 52 / 720 * scale > size.height / 2 + picture / 2)
+                #expect(area.maxY >= last && area.maxY <= size.height)
+                last = area.maxY
+            }
+        }
+    }
+
+    @Test func kinds() {
+        #expect(SubtitleKind.of("ass") == .styled && SubtitleKind.of("S_TEXT/ASS") == .styled)
+        #expect(SubtitleKind.of("hdmv_pgs_subtitle") == .pictures && SubtitleKind.of("S_VOBSUB") == .pictures && SubtitleKind.of("sup") == .pictures)
+        #expect(SubtitleKind.of("subrip") == .plain && SubtitleKind.of("srt") == .plain && SubtitleKind.of("") == .plain)
+    }
+
+    @Test func theLettersCanDifferFromTheStyle() {
+        var look = SubtitleLook()
+        look.set(\.colour, to: "7CE8FF")
+        look.set(\.edge, to: 3)
+        look.set(\.isSlanted, to: true)
+        var engine = look.engine(isUpright: false, hasSecond: false)
+        #expect(engine.textColorHex == "#7CE8FF" && engine.borderSize == 3 && engine.italic && engine.bold)
+        #expect(engine.shadowOffset == 1.6 && engine.borderStyle == "outline-and-shadow" && engine.borderColorHex == "#000000")
+        // Another style starts afresh, and a box takes the edge's colour.
+        look.choose(.boxed)
+        look.set(\.edgeColour, to: "FFFFFF")
+        look.set(\.box, to: 0.5)
+        engine = look.engine(isUpright: false, hasSecond: false)
+        #expect(engine.textColorHex == "#FFFFFF" && engine.borderStyle == "background-box" && engine.borderSize == 0)
+        #expect(engine.backColorHex == "#FFFFFF" && engine.backOpacity == 0.5 && !engine.italic)
+        // The style without a shadow gets one that can be seen.
+        look.choose(.bold)
+        #expect(look.engine(isUpright: false, hasSecond: false).backOpacity == 0)
+        look.set(\.shadow, to: 2)
+        #expect(look.engine(isUpright: false, hasSecond: false).backOpacity == 0.6)
+    }
+
+    @Test func subtitlesWithALookOfTheirOwnCanTakeOurs() {
+        var look = SubtitleLook()
+        #expect(look.engine(isUpright: false, hasSecond: false).assOverride == "no" && !look.shapes(.styled) && look.shapes(.plain))
+        #expect(SubtitleKind.styled.words(look)?.contains("height") == true)
+        look.styled = .mine
+        #expect(look.engine(isUpright: false, hasSecond: false).assOverride == "spoken" && look.shapes(.styled) && !look.shapes(.pictures))
+        #expect(SubtitleKind.styled.words(look) == nil && SubtitleKind.pictures.words(look) != nil)
+        look.styled = .plain
+        #expect(look.engine(isUpright: false, hasSecond: false).assOverride == "strip")
+    }
+
+    /// From before the letters could be changed.
+    @Test func anOlderLookIsStillRead() throws {
+        let name = "SubtitleLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let old = #"{"style":"yellow","font":"Georgia","brightness":0.5,"sideways":{"scale":1.5,"up":10},"upright":{"scale":1,"up":0}}"#
+        store.set(Data(old.utf8), forKey: SubtitleSettings.key)
+        var look = SubtitleSettings.look(in: store)
+        #expect(look.style == .yellow && look.font == "Georgia" && look.sideways.scale == 1.5 && look.sideways.up == 10 && look.sideways.side == 0 && look.own == nil && look.styled == nil)
+        look.set(\.spacing, to: 1)
+        look.styled = .mine
+        SubtitleSettings.keep(look, in: store)
+        #expect(SubtitleSettings.look(in: store) == look)
+    }
+
+    @Test func animeCanHaveALookOfItsOwn() throws {
+        let name = "SubtitleLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let usual = SubtitleLook(style: .yellow, font: "Georgia")
+        SubtitleSettings.keep(usual, in: store)
+        // Nobody asked for one, so a change counts for all.
+        #expect(!SubtitleSettings.animeDiffers(in: store, given: nil) && SubtitleSettings.look(isAnime: true, in: store, given: nil) == usual)
+        // It starts as the others are, but for what people say.
+        SubtitleSettings.setAnimeDiffers(true, in: store)
+        var anime = SubtitleSettings.look(isAnime: true, in: store, given: nil)
+        #expect(anime.styled == .mine && anime.style == .yellow && anime.font == "Georgia")
+        anime.choose(.bold)
+        SubtitleSettings.keep(anime, isAnime: true, in: store, given: nil)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: nil) == anime && SubtitleSettings.look(in: store) == usual)
+        SubtitleSettings.setAnimeDiffers(false, in: store)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: nil) == usual)
+        SubtitleSettings.setAnimeDiffers(true, in: store)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: nil) == anime)
+    }
+
+    /// Someone who builds the app for their own devices can put a look into it.
+    @Test func aGivenLookForAnimeCountsUntilItIsChanged() throws {
+        let name = "SubtitleLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let file = #"{"style":"bold","font":"Georgia","brightness":1,"sideways":{"scale":0.924,"up":-50,"side":0},"upright":{"scale":0.924,"up":0,"side":0},"own":{"edge":2.6,"shadow":0.6},"styled":"mine"}"#
+        let given = try #require(Saved.read(Data(file.utf8), like: SubtitleLook()))
+        #expect(given.sideways.scale == 0.924 && given.letters.edge == 2.6 && given.letters.isBold && given.styled == .mine)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: given) == given && SubtitleSettings.look(in: store, given: given) == SubtitleLook())
+        var changed = given
+        changed.set(\.colour, to: "FFE45C")
+        SubtitleSettings.keep(changed, isAnime: true, in: store, given: given)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: given) == changed)
+        SubtitleSettings.setAnimeDiffers(false, in: store)
+        #expect(SubtitleSettings.look(isAnime: true, in: store, given: given) == SubtitleLook())
+    }
+
+    @Test func aFontOfTheViewersOwn() throws {
+        let bundled = try #require(Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil)?.first
+            ?? Bundle.main.urls(forResourcesWithExtension: "otf", subdirectory: nil)?.first)
+        let family = try #require(OwnFonts.family(of: bundled))
+        let file = URL.temporaryDirectory.appending(path: "Test \(UUID().uuidString).\(bundled.pathExtension)")
+        try FileManager.default.copyItem(at: bundled, to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(try OwnFonts.add(from: file) == family)
+        #expect(OwnFonts.families().contains(family))
+        OwnFonts.delete(family)
+        #expect(!OwnFonts.families().contains(family))
+        let text = URL.temporaryDirectory.appending(path: "Test \(UUID().uuidString).ttf")
+        try Data("no font".utf8).write(to: text)
+        defer { try? FileManager.default.removeItem(at: text) }
+        #expect(throws: OwnFonts.Problem.self) { try OwnFonts.add(from: text) }
+    }
+
+    @Test func theSecondLanguageIsKeptForTheTitle() throws {
+        let name = "SubtitleLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let english = TrackLabel(language: "eng", title: ""), french = TrackLabel(language: "fre", title: "")
+        let wishes = TrackWishes(title: "tt1", store: store)
+        #expect(wishes.now.second(among: [english, french], first: 0) == nil)
+        wishes.keep(second: french)
+        #expect(wishes.now.second(among: [english, french], first: 0) == 1)
+        #expect(wishes.now.second(among: [english, french], first: 1) == nil)       // it is the first already
+        #expect(wishes.now.second(among: [english, french], first: nil) == nil)
+    }
+
+    /// From before there was a look to keep.
+    @Test func olderChoicesStillCount() throws {
+        let old = Data(#"[{"title":"tt1","tracks":{"hidesSubtitles":true}}]"#.utf8)
+        let name = "SubtitleLookTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        store.set(old, forKey: "KeptTracks")
+        #expect(KeptTracks.of("tt1", in: store).hidesSubtitles)
+    }
+}
+
+/// Which player has the film when the viewer changes its picture or sound.
+@Suite @MainActor struct LookInPlayerTests {
+    private let item = PlayerItem(url: URL(string: "https://example.com/a.mkv")!, title: "A")
+
+    /// A film that Apple's player got.
+    private func playing(_ film: Film = Film(codec: .hevc, dolbyProfile: 8, light: .pq), kept: PictureLook? = nil)
+        throws -> (model: PlayerModel, made: () -> [StandIn], apple: StandIn, reader: StandInReader) {
+        let store = try #require(UserDefaults(suiteName: "LookInPlayerTests-\(UUID().uuidString)"))
+        let wishes = TrackWishes(title: "tt1", store: store)
+        if let kept { wishes.keep(picture: kept) }
+        final class Made { var all: [StandIn] = [] }
+        let made = Made(), reader = StandInReader(), apple = StandIn()
+        apple.film = film
+        let model = PlayerModel(item: item, mpv: { let one = StandIn(); made.all.append(one); return one }, reader: { reader }, wishes: wishes)
+        model.start()
+        reader.say(.apple(apple))
+        if model.usesApple { apple.say(.ready) }
+        return (model, { made.all }, apple, reader)
+    }
+
+    @Test func aLookStaysInApplesPlayer() throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        for look in [PictureLook(preset: .film), PictureLook(colours: .init(brightness: 10)), PictureLook(shape: .classic, reducesNoise: true),
+                     PictureLook(preset: .own, shaders: ["CfL_Prediction.glsl"])] {
+            model.setPicture(look)
+            #expect(model.usesApple && !apple.closed && apple.pictures.last == look)
+        }
+    }
+
+    @Test func aShaderThatRemembersMovesTheFilmToMPVAndBack() throws {
+        let remembers = try Shaders.add(Data("//!HOOK MAIN\n//!BIND HOOKED\n//!DESC r\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n//!TEXTURE kept\n//!SIZE 8 8\n//!FORMAT rgba16f\n//!STORAGE\n".utf8), as: "test moves.glsl")
+        defer { Shaders.delete(remembers) }
+        let (model, made, apple, reader) = try playing()
+        defer { model.close() }
+        model.setPicture(PictureLook(preset: .own, shaders: [remembers]))
+        #expect(!model.usesApple && apple.closed && model.notice != nil)
+        #expect(made().last?.opened.last?.choices.picture.shaders == [remembers])
+        #expect(reader.reads == 1)
+        made().last?.say(.ready)
+        model.setPicture(PictureLook())
+        #expect(reader.reads == 2)       // so Apple's player can get it again
+    }
+
+    /// Only Apple's player can show it, so the film is read again.
+    @Test func hdrMovesAnOrdinaryFilmToApplesPlayer() throws {
+        final class Made { var all: [StandIn] = [] }
+        let made = Made(), reader = StandInReader()
+        let model = PlayerModel(item: item, mpv: { let one = StandIn(); made.all.append(one); return one }, reader: { reader }, wishes: TrackWishes())
+        model.screenShowsHDR = { true }
+        model.start()
+        defer { model.close() }
+        reader.say(.mpv)
+        made.all.last?.say(.ready)
+        #expect(!model.usesApple && reader.reads == 1)
+        model.setPicture(PictureLook(lift: .natural))
+        #expect(reader.reads == 2 && model.lift == .natural)
+        // It can't play this one, and isn't asked over and over.
+        reader.say(.mpv)
+        made.all.last?.say(.ready)
+        model.setPicture(PictureLook(lift: .strong))
+        #expect(reader.reads == 2 && !model.usesApple)
+    }
+
+    @Test func applesPlayerHearsWhatKindOfFilmItIs() throws {
+        let (model, _, apple, _) = try playing(Film(codec: .h264))
+        defer { model.close() }
+        for isAnime in [true, true, nil] { model.wishes.learn(isAnime: isAnime, isDrawn: nil) }
+        #expect(apple.settingsChanges == 1)
+        model.wishes.learn(isAnime: nil, isDrawn: true)
+        #expect(apple.settingsChanges == 2)
+    }
+
+    /// Each size takes a quarter of the time more than the one before, so the third is too much.
+    @Test @MainActor func theTestFindsTheMostThatRunsWell() async throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        let before = ShaderTrial.last
+        defer { ShaderTrial.last = before }
+        let sizes = ShaderSet.sizes.indices.map { ShaderSet.anime4K(size: $0) }
+        let run = ShaderTrialRun()
+        let device = Task { @MainActor in
+            while !Task.isCancelled {
+                if let names = apple.pictures.last?.shaders, let size = sizes.firstIndex(of: names) {
+                    apple.pictureLoad = PictureLoad(milliseconds: 12 * Double(size + 1), limit: 40, skipped: 0, usesNeuralEngine: false)
+                    apple.say(.pictureState(.working(names)))
+                }
+                try? await Task.sleep(for: .milliseconds(2))
+            }
+        }
+        await run.run(model, soft: false, every: .milliseconds(10))
+        device.cancel()
+        #expect(run.state == .found(1) && ShaderTrial.last == 1)
+        #expect(model.choices.picture == PictureLook(preset: .own, shaders: sizes[1]) && apple.pictures.last == model.choices.picture)
+    }
+
+    @Test @MainActor func aStoppedTestLeavesTheFilmAsItWas() async throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        let look = PictureLook(preset: .film), run = ShaderTrialRun()
+        model.setPicture(look)
+        let task = Task { @MainActor in await run.run(model, soft: true, every: .seconds(5)) }
+        while apple.pictures.last?.shaders != ShaderSet.anime4K(size: 0, soft: true) { try await Task.sleep(for: .milliseconds(2)) }
+        #expect(model.choices.picture == look)
+        task.cancel()
+        await task.value
+        #expect(apple.pictures.last == look && model.choices.picture == look)
+    }
+
+    @Test func whatWasKeptCountsFromTheStart() throws {
+        let (model, _, apple, _) = try playing(kept: PictureLook(shape: .classic))
+        defer { model.close() }
+        #expect(model.usesApple && apple.opened.last?.choices.picture.shape == .classic)
+    }
+
+    @Test func onlySoundThatAppleCannotPlayMovesIt() throws {
+        let output = SoundOutput.current, before = SoundSettings.look(for: output)
+        defer { SoundSettings.keep(before, for: output) }
+        let (model, made, apple, _) = try playing()
+        defer { model.close() }
+        model.setSound(SoundLook(night: true))
+        #expect(model.usesApple && apple.sounds.last == SoundLook(night: true))
+        apple.playsSound = false
+        model.setSound(SoundLook(delay: 0.1))
+        #expect(!model.usesApple && made().last?.opened.last?.choices.sound.delay == 0.1)
+    }
+
+    @Test func subtitlesOffEndsTheSecondLanguageToo() throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        apple.say(.tracks(audio: [], subtitles: [PlayerTrack(id: 1, name: "a", selected: true), PlayerTrack(id: 2, name: "b", selected: false)]))
+        model.selectSecondSubtitles(2)
+        #expect(apple.seconds == [2] && model.choices.secondSubtitles == 2)
+        model.selectSubtitles(0)
+        #expect(model.choices.secondSubtitles == 0)
+    }
+
+    @Test func thePlayerHearsOfTheControlsOnce() throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        for part in [29, 29, 0] { model.setCovered(part) }
+        #expect(apple.covers == [29, 0] && model.choices.covered == 0)
+    }
+
+    @Test func aLinkHasToBeOne() throws {
+        let (model, _, apple, _) = try playing()
+        defer { model.close() }
+        #expect(!model.addSubtitles(at: "hello") && !model.addSubtitles(at: "file:///etc/hosts"))
+        #expect(model.addSubtitles(at: " https://example.com/My%20film.srt "))
+        #expect(apple.addedSubtitles == ["My film"])
+    }
+
+    @Test func appleDrawsTheChosenLookToo() throws {
+        var look = SubtitleLook()
+        look.style = .yellow
+        look.sideways.scale = 1.4
+        look.font = "Georgia"
+        let rule = try #require(look.appleRules.first).textMarkupAttributes
+        #expect(rule[kCMTextMarkupAttribute_ForegroundColorARGB as String] as? [Double] == [1, 1, 228.0 / 255, 92.0 / 255])
+        #expect(rule[kCMTextMarkupAttribute_BaseFontSizePercentageRelativeToVideoHeight as String] as? Double == 7)
+        #expect(rule[kCMTextMarkupAttribute_FontFamilyName as String] as? String == "Georgia")
+        #expect(SubtitleStyle.allCases.allSatisfy { style in
+            var look = SubtitleLook()
+            look.style = style
+            return look.appleRules.count == 1
+        })
+        look.set(\.colour, to: "00FF00")
+        look.set(\.isSlanted, to: true)
+        let changed = try #require(look.appleRules.first).textMarkupAttributes
+        #expect(changed[kCMTextMarkupAttribute_ForegroundColorARGB as String] as? [Double] == [1, 0, 1, 0])
+        #expect(changed[kCMTextMarkupAttribute_ItalicStyle as String] as? Bool == true)
+    }
+}
+
+@Suite struct DolbyModeTests {
+    @Test func theFilmsOwnDataStaysUntilSomeonePicksAnother() throws {
+        let name = "DolbyModeTests-\(UUID().uuidString)", store = try #require(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        #expect(DolbyMode.usual == .own)
+        #expect(PictureSettings.pickedDolby(in: store) == nil)
+        store.set(DolbyMode.edges.rawValue, forKey: PictureSettings.Key.dolby)
+        #expect(PictureSettings.pickedDolby(in: store) == .edges)
+    }
+}
