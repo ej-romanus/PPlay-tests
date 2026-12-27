@@ -1,0 +1,112 @@
+import SwiftUI
+
+enum PlayerPanel: String {
+    case speed, tracks, sound, findSubtitles, secondSubtitles, timing, moveSubtitles, letters, episodes, more, sleep, picture, colours, shaders, trial, steps, kept
+    case chapters, moment, upNext, buttons
+
+    /// Changes something that has to be seen in the film, so that stays bright.
+    var showsFilm: Bool { self == .speed || self == .timing || self == .colours || self == .moveSubtitles || self == .trial || self == .moment || self == .tracks }
+
+    /// `nil` for a button that does something at once.
+    init?(_ button: PlayerButton) {
+        switch button {
+        case .speed: self = .speed
+        case .tracks: self = .tracks
+        case .picture: self = .picture
+        case .chapters: self = .chapters
+        case .moment: self = .moment
+        case .sleep: self = .sleep
+        case .episodes: self = .episodes
+        case .sources, .lock, .next, .airplay, .window, .fill, .turn: return nil
+        }
+    }
+}
+
+/// The panel that is open. What is beside it is in `PlayerControls`: a tap there closes it, or opens another one at once.
+struct PlayerPanels: View {
+    let model: PlayerModel
+    let companion: Companion
+    let layout: PlayerLayout
+    @Binding var open: PlayerPanel?
+    @Binding var showsStatistics: Bool
+    @Binding var dragging: Bool
+    let onAddFile: () -> Void
+    let onAddLink: () -> Void
+    let buttons: [PlayerButton]
+    let possible: Set<PlayerButton>
+    let act: (PlayerButton) -> Void
+    let download: (name: String, act: () -> Void)?
+    /// Hands out a picture of the film, to keep or send.
+    let onPicture: (URL) -> Void
+    let fingers: Fingers
+    /// The viewer writes, so keys are letters.
+    @Binding var isWriting: Bool
+    /// How many sources there are, if that is known.
+    let sourceCount: Int?
+    let touch: () -> Void
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        ZStack {
+            if let open {
+                panel(open)
+                    .environment(\.theme, open == .tracks ? theme : theme.onPanel)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape, close)
+                    .transition(AnyTransition.opacity.combined(with: AnyTransition.offset(y: 14)))
+            }
+        }
+        .animation(Motion.quick(reduced: reducesMotion), value: open)
+    }
+
+    @ViewBuilder private func panel(_ open: PlayerPanel) -> some View {
+        switch open {
+        case .speed: SpeedBar(model: model, layout: layout, touch: touch)
+        case .tracks:
+            TracksPanel(model: model, layout: layout, note: kept("What you pick"), found: companion.showing?.found, open: $open, touch: touch,
+                        onAddFile: onAddFile, onAddLink: onAddLink, close: close)
+        case .sound: SoundPanel(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .secondSubtitles: SecondSubtitlesPanel(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .timing: TimingBar(model: model, layout: layout, touch: touch, close: close)
+        case .moveSubtitles: SubtitleMover(model: model, layout: layout, close: close)
+        case .letters: LettersPanel(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .picture: PicturePanel(model: model, layout: layout, note: kept("What you pick"), open: $open, touch: touch, close: close)
+        case .colours: ColoursBar(model: model, layout: layout, touch: touch, close: close)
+        case .shaders: ShadersPanel(model: model, layout: layout, note: kept("What you pick"), open: $open, isWriting: $isWriting, touch: touch, close: close)
+        case .trial: TrialBar(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .kept: KeptPanel(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .steps: StepsPanel(model: model, layout: layout, open: $open, touch: touch, close: close)
+        case .findSubtitles:
+            FindSubtitlesPanel(model: model, layout: layout, isSeeking: companion.showing?.found.isSeeking ?? false, open: $open, touch: touch, close: close)
+        case .sleep: SleepBar(timer: companion.sleep, isEpisode: companion.showing?.title?.isSeries ?? false, layout: layout, close: close)
+        case .episodes:
+            if let showing = companion.showing, let details = showing.details {
+                EpisodesPanel(details: details, current: showing.title?.video, layout: layout, isWriting: $isWriting, play: companion.goOn, playNext: showing.playNext, close: close)
+            }
+        case .chapters: ChaptersPanel(model: model, skipper: companion.skipper, previews: companion.previews, layout: layout, touch: touch, close: close)
+        case .moment: MomentBar(model: model, fingers: fingers, companion: companion, dragging: $dragging, layout: layout, onPicture: onPicture, touch: touch, close: close)
+        case .upNext: if let showing = companion.showing { UpNextPanel(showing: showing, layout: layout, touch: touch, close: close) }
+        case .buttons: ButtonsPanel(layout: layout, close: close)
+        case .more:
+            MorePanel(model: model, sleep: companion.sleep, layout: layout, buttons: buttons, possible: possible, open: $open, showsStatistics: $showsStatistics,
+                      sourceCount: sourceCount, download: download, act: act, fromStart: fromStart, touch: touch, close: close)
+        }
+    }
+
+    private func kept(_ what: String) -> String? {
+        companion.showing?.title.map { "\(what) is kept for this \($0.isSeries ? "series" : "film")." }
+    }
+
+    private func fromStart() {
+        fingers.jump(toTenth: 0)
+        if model.paused { model.togglePlay() }
+        close()
+    }
+
+    private func close() {
+        open = nil
+        touch()
+    }
+}
