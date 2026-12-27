@@ -1,0 +1,383 @@
+import Foundation
+import Observation
+
+/// What fingers, a trackpad and a keyboard do with the film, and what the screen says about it meanwhile.
+@MainActor @Observable
+final class Fingers {
+    enum Shown: Equatable {
+        /// So many seconds in all, for as long as the taps keep coming. Below 0 for back.
+        case skipped(Int)
+        /// A finger moves through the film, and hasn't let go.
+        case moving(from: TimeInterval, to: TimeInterval)
+        case brightness(Double), volume(Double)
+        /// Faster for as long as a finger holds, or for good.
+        case fast(stays: Bool)
+        case paused(Bool)
+        case word(String)
+    }
+
+    enum Loop: Equatable {
+        case from(TimeInterval)
+        case between(TimeInterval, TimeInterval)
+    }
+
+    private(set) var shown: Shown?
+    /// A finger moves through the film, so nothing else may. Apart from `shown`, which changes with every move of the finger.
+    private(set) var isMoving = false
+    /// Only the button that unlocks it takes touches.
+    private(set) var isLocked: Bool
+    private(set) var showsUnlock = false
+    /// Where the film was before it was moved far.
+    private(set) var cameFrom: TimeInterval?
+    private(set) var loop: Loop?
+
+    @ObservationIgnored private let model: PlayerModel
+    @ObservationIgnored let levels: Levels?
+    /// A light tap from the device.
+    @ObservationIgnored var feel: () -> Void = {}
+
+    @ObservationIgnored private var hiding: Task<Void, Never>?
+    @ObservationIgnored private var hidingUnlock: Task<Void, Never>?
+    @ObservationIgnored private var forgetting: Task<Void, Never>?
+    /// While a finger holds, and whether it slid up.
+    @ObservationIgnored private var speedBefore: Double?
+    @ObservationIgnored private var keepsSpeed = false
+    @ObservationIgnored private var swipe: Swipe?
+    @ObservationIgnored private var swipeIsOnLeft = false
+    /// Where the finger was when it became clear what it does, and what that was then.
+    @ObservationIgnored private var origin = CGPoint.zero
+    @ObservationIgnored private var start = 0.0
+    @ObservationIgnored private var lastSubtitles: Int?
+
+    static let fast = 2.0
+
+    init(model: PlayerModel, levels: Levels? = nil, isLocked: Bool = false) {
+        (self.model, self.levels, self.isLocked) = (model, levels, isLocked)
+    }
+
+    private func show(_ next: Shown, for time: Duration? = nil) {
+        hiding?.cancel()
+        shown = next
+        guard let time else { return }
+        hiding = Task { [weak self] in
+            try? await Task.sleep(for: time)
+            if !Task.isCancelled { self?.shown = nil }
+        }
+    }
+
+    func say(_ word: String) { show(.word(word), for: .seconds(1.6)) }
+
+    // MARK: Taps
+
+    /// - Parameter part: from 0 at the left edge to 1 at the right.
+    /// - Returns: false when it did nothing, and is for the controls.
+    func tapped(at part: Double) -> Bool {
+        if isLocked {
+            offerUnlock()
+            return true
+        }
+        guard isSkipping(at: part), let side = Swipe.side(at: part) else { return false }
+        skip(side)
+        return true
+    }
+
+    func tappedTwice(at part: Double) {
+        guard !isLocked else { return offerUnlock() }
+        if let side = Swipe.side(at: part) { skip(side) } else { togglePlay() }
+    }
+
+    /// Every further tap there counts for as long as the last skip shows.
+    func isSkipping(at part: Double) -> Bool {
+        if case .skipped(let sum) = shown { Swipe.side(at: part) == sum.signum() } else { false }
+    }
+
+    /// - Parameter way: 1 for forward, -1 for back.
+    func skip(_ way: Int) {
+        guard !isLocked, model.takesSkips else { return }
+        let step = PlaybackSettings.skipStep * way
+        var sum = step
+        if case .skipped(let before) = shown, before.signum() == way { sum += before }
+        model.skip(TimeInterval(step))
+        feel()
+        show(.skipped(sum), for: .seconds(0.9))
+    }
+
+    func togglePlay() {
+        guard !isLocked else { return }
+        model.togglePlay()
+        feel()
+        show(.paused(model.paused), for: .seconds(0.6))
+    }
+
+    // MARK: Holding for double speed
+
+    func holds() {
+        guard !isLocked, PlaybackSettings.holdsForSpeed, speedBefore == nil, model.phase == .ready, !model.paused,
+              model.choices.speed < Self.fast else { return }
+        (speedBefore, keepsSpeed) = (model.choices.speed, false)
+        model.setSpeed(Self.fast)
+        feel()
+        show(.fast(stays: false))
+    }
+
+    /// - Parameter up: how far the finger is above where it began to hold.
+    func holds(up: Double) {
+        guard speedBefore != nil, !keepsSpeed, up >= 40 else { return }
+        keepsSpeed = true
+        feel()
+        show(.fast(stays: true))
+    }
+
+    func letsGo() {
+        guard let speedBefore else { return }
+        self.speedBefore = nil
+        if keepsSpeed { return show(.fast(stays: true), for: .seconds(1.2)) }
+        model.setSpeed(speedBefore)
+        if shown == .fast(stays: false) { shown = nil }
+    }
+
+    // MARK: Swipes
+
+    func swipeBegins(at part: Double) {
+        swipe = nil
+        swipeIsOnLeft = part < 0.5
+    }
+
+    /// - Parameters: how far the finger has come, to the right and down, and how wide the film's area is.
+    func swipes(x: Double, y: Double, width: Double) {
+        guard !isLocked, speedBefore == nil else { return }
+        if swipe == nil {
+            guard let next = Swipe.begins(x: x, y: y, onLeft: swipeIsOnLeft, changesLevels: PlaybackSettings.swipesForLevels),
+                  begin(next) else { return }
+            origin = CGPoint(x: x, y: y)
+        }
+        let x = x - origin.x, y = y - origin.y
+        switch swipe {
+        case .across:
+            show(.moving(from: start, to: Swipe.stays(x: x) ? start : Swipe.place(from: start, x: x, width: width, duration: model.duration)))
+        case .brightness:
+            let level = Swipe.level(from: start, y: y)
+            levels?.brightness = level
+            show(.brightness(level))
+        case .volume: setVolume(Swipe.level(from: start, y: y))
+        case nil: break
+        }
+    }
+
+    private func begin(_ next: Swipe) -> Bool {
+        switch next {
+        case .across:
+            guard model.duration > 0, model.takesSkips else { return false }
+            start = model.time
+            isMoving = true
+            feel()
+        case .brightness:
+            guard let brightness = levels?.brightness else { return false }
+            start = brightness
+        case .volume:
+            levels?.open()
+            start = volume
+        }
+        swipe = next
+        return true
+    }
+
+    /// - Parameter isMeant: false when the system took the finger.
+    func swipeEnds(isMeant: Bool = true) {
+        defer { swipe = nil }
+        switch swipe {
+        case .across:
+            isMoving = false
+            guard case .moving(let from, let to) = shown else { return }
+            shown = nil
+            guard isMeant, from != to else { return }
+            let now = model.time
+            model.drag(to: to)
+            moved(from: now)
+        case .brightness, .volume:
+            if swipe == .volume { levels?.close() }
+            if let shown { show(shown, for: .seconds(0.5)) }
+        case nil: break
+        }
+    }
+
+    // MARK: Sound
+
+    /// The device's own, or else the film's.
+    private var volume: Double { levels?.volume ?? model.choices.volume }
+
+    private func setVolume(_ volume: Double) {
+        if levels?.volume != nil {
+            levels?.volume = volume
+            if model.choices.volume == 0 { model.setVolume(1) }
+        } else {
+            model.setVolume(volume)
+        }
+        show(.volume(volume))
+    }
+
+    private func louder(by step: Double) {
+        levels?.open()
+        setVolume(min(1, max(0, volume + step)))
+        levels?.close()
+        if let shown { show(shown, for: .seconds(1)) }
+    }
+
+    // MARK: Back to where it was
+
+    /// The film has just gone to another place. A long way off, it offers to go back.
+    func moved(from place: TimeInterval) {
+        forgetting?.cancel()
+        guard abs(model.time - place) >= 30 else { return cameFrom = nil }
+        cameFrom = place
+        forgetting = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { self?.cameFrom = nil }
+        }
+    }
+
+    func goBack() {
+        guard let cameFrom else { return }
+        forgetting?.cancel()
+        self.cameFrom = nil
+        model.seek(to: cameFrom)
+        feel()
+    }
+
+    // MARK: Lock
+
+    func lock() {
+        letsGo()
+        isLocked = true
+        feel()
+        offerUnlock()
+    }
+
+    func unlock() {
+        guard isLocked else { return }
+        hidingUnlock?.cancel()
+        (isLocked, showsUnlock) = (false, false)
+        feel()
+    }
+
+    func offerUnlock() {
+        showsUnlock = true
+        hidingUnlock?.cancel()
+        // Nobody could find it again without seeing the screen.
+        guard !Device.readsScreenAloud else { return }
+        hidingUnlock = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { self?.showsUnlock = false }
+        }
+    }
+
+    /// A finger is on the button.
+    func keepsUnlock() { hidingUnlock?.cancel() }
+
+    /// It let go too early.
+    func letsUnlockGo() { if isLocked { offerUnlock() } }
+
+    // MARK: Keys
+
+    /// Does nothing for a key that is about more than the film.
+    func press(_ key: FilmKey) {
+        switch key {
+        case .play: togglePlay()
+        case .back: skip(-1)
+        case .forward: skip(1)
+        case .louder: louder(by: 1.0 / 16)
+        case .quieter: louder(by: -1.0 / 16)
+        case .mute:
+            model.setVolume(model.choices.volume > 0 ? 0 : 1)
+            say(model.choices.volume > 0 ? "Sound on" : "Sound off")
+        case .slower: changeSpeed(to: PlayerModel.speeds.last { $0 < model.choices.speed - 0.01 })
+        case .faster: changeSpeed(to: PlayerModel.speeds.first { $0 > model.choices.speed + 0.01 })
+        case .skip: nextSubtitles()
+        case .subtitles: toggleSubtitles()
+        case .sound: nextSound()
+        case .earlier: moveSubtitles(by: -0.1)
+        case .later: moveSubtitles(by: 0.1)
+        case .fill: setFills(!model.choices.fills)
+        case .window: if model.smallWindow != .unavailable { model.toggleSmallWindow() } else { say("No small window for this film") }
+        case .frame: model.step(1)
+        case .lastFrame: model.step(-1)
+        case .loop: markLoop()
+        case .next, .episodes, .statistics, .take, .close: break
+        }
+    }
+
+    func setFills(_ fills: Bool) {
+        guard !isLocked else { return }
+        model.setFills(fills)
+        say(fills ? "Fills the screen" : "Shows the whole picture")
+    }
+
+    private func changeSpeed(to speed: Double?) {
+        guard let speed else { return }
+        model.setSpeed(speed)
+        say("Speed \(PlayerWords.speed(speed))")
+    }
+
+    private func select(_ track: PlayerTrack?) {
+        model.selectSubtitles(track?.id ?? 0)
+        say(track.map { "Subtitles: \($0.name)" } ?? "Subtitles off")
+    }
+
+    private func toggleSubtitles() {
+        let tracks = model.subtitles
+        guard !tracks.isEmpty else { return say("This film has no subtitles") }
+        if let now = tracks.first(where: \.selected) {
+            lastSubtitles = now.id
+            select(nil)
+        } else {
+            select(tracks.first { $0.id == lastSubtitles } ?? model.readableSubtitles ?? tracks[0])
+        }
+    }
+
+    private func nextSubtitles() {
+        let tracks = model.subtitles
+        guard !tracks.isEmpty else { return say("This film has no subtitles") }
+        let next = (tracks.firstIndex(where: \.selected) ?? -1) + 1
+        select(next < tracks.count ? tracks[next] : nil)
+    }
+
+    private func nextSound() {
+        let tracks = model.audio
+        guard tracks.count > 1 else { return say("This film has one sound track") }
+        let next = tracks[((tracks.firstIndex(where: \.selected) ?? -1) + 1) % tracks.count]
+        model.selectAudio(next.id)
+        say("Sound: \(next.name)")
+    }
+
+    private func moveSubtitles(by step: Double) {
+        model.setSubtitleDelay(model.choices.subtitleDelay + step)
+        let delay = model.choices.subtitleDelay, seconds = abs(delay).formatted(.number.precision(.fractionLength(1)))
+        say(delay == 0 ? "Subtitles on time" : "Subtitles \(seconds) s \(delay < 0 ? "earlier" : "later")")
+    }
+
+    // MARK: Loop
+
+    /// The first time it starts here, then it ends here, and then there is none.
+    private func markLoop() {
+        guard model.phase == .ready else { return }
+        switch loop {
+        case nil:
+            loop = .from(model.time)
+            say("The part starts here")
+        case .from(let start):
+            let from = min(start, model.time), to = max(start, model.time)
+            guard to - from >= 0.5 else { return say("Too short to repeat") }
+            loop = .between(from, to)
+            model.seek(to: from)
+            say("Repeating this part")
+        case .between:
+            loop = nil
+            say("No longer repeating")
+        }
+    }
+
+    /// Goes back at the loop's end. Someone who has moved the film out of it isn't pulled in again.
+    func plays(at time: TimeInterval) {
+        if case .between(let from, let to) = loop, time >= to, time < to + 2, !model.paused { model.seek(to: from) }
+    }
+}
