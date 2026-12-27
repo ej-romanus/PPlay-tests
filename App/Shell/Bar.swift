@@ -1,0 +1,106 @@
+import SwiftUI
+
+extension Place {
+    var name: String {
+        switch self {
+        case .home: "Home"
+        case .search: "Search"
+        case .discover: "Discover"
+        case .library: "Library"
+        case .calendar: "Calendar"
+        case .addons: "Add-ons"
+        case .settings: "Settings"
+        }
+    }
+
+    var icon: Icon {
+        switch self {
+        case .home: .home
+        case .search: .search
+        case .discover: .film
+        case .library: .library
+        case .calendar: .calendar
+        case .addons: .puzzle
+        case .settings: .gear
+        }
+    }
+}
+
+extension TopChoice {
+    var name: String {
+        switch self {
+        case .place(let place): place.name
+        case .only(let kind): kind.name
+        }
+    }
+
+    var icon: Icon {
+        switch self {
+        case .place(let place): place.icon
+        case .only(let kind): kind == .films ? .film : .tv
+        }
+    }
+}
+
+/// The places on an iPhone and in a small window, from edge to edge, in one solid colour.
+struct Bar: View {
+    @Environment(Look.self) private var look
+    @Environment(\.measures) private var measures
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let theme = look.theme(tint: look.tint)
+        HStack(spacing: 0) {
+            ForEach(Array(Place.inBottomBar.enumerated()), id: \.element) { BarButton(place: $1, number: $0 + 1) }
+        }
+        .frame(maxWidth: 520)
+        .frame(height: Measures.bar)
+        .padding(.horizontal, 8)
+        .padding(.bottom, measures.barBelow)
+        .frame(maxWidth: .infinity)
+        .background { theme.background.color.animation(Motion.quick(reduced: reducesMotion), value: theme.background) }
+        .overlay(alignment: .top) { theme.line.color.frame(height: 0.5).accessibilityHidden(true) }
+        .environment(\.theme, theme)
+        // Like the system's own bars, it stays as it is with larger text, and shows it large when it is held.
+        .dynamicTypeSize(.large)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Main")
+        .accessibilityAddTraits(.isTabBar)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        // Also of the keyboard, which covers the bar.
+        .ignoresSafeArea()
+    }
+}
+
+private struct BarButton: View {
+    let place: Place
+    let number: Int
+    @Environment(Places.self) private var places
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let isCurrent = places.current == place
+        Button { places.choose(place) } label: {
+            VStack(spacing: 4) {
+                IconView(place.icon, size: 24).scaleEffect(isCurrent && !reducesMotion ? 1.1 : 1).animation(.spring(duration: 0.32, bounce: 0.55), value: isCurrent)
+                Text(place.name).font(theme.fixedFont(11, .semibold)).lineLimit(1)
+            }
+            .foregroundStyle(isCurrent ? theme.text : theme.muted)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .goes(to: place.name, number: number, isCurrent: isCurrent)
+        .accessibilityShowsLargeContentViewer { Label { Text(place.name) } icon: { Image("icon-\(place.icon.rawValue)") } }
+    }
+}
+
+extension View {
+    /// What every button to a place has, in both bars.
+    func goes(to name: String, number: Int, isCurrent: Bool) -> some View {
+        keyboardShortcut(KeyEquivalent(Character("\(number)")), modifiers: .command)
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
