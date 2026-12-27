@@ -1,0 +1,242 @@
+import Foundation
+import Observation
+
+/// Where the bar at the top or at the bottom leads.
+enum Place: String, CaseIterable, Identifiable {
+    case home, search, discover, library, calendar, addons, settings
+
+    var id: Self { self }
+
+    /// There is less room at the bottom. The lists of Discover are reached from Search and Home, the settings from the viewer's
+    /// picture on Home, and the add-ons are a page of Settings.
+    static let inBottomBar: [Place] = [.home, .search, .calendar, .library]
+}
+
+/// What the bar at the top offers: a place, or films or series alone on Home.
+enum TopChoice: Hashable {
+    case place(Place), only(HomeKind)
+
+    /// The add-ons and the settings are in the menu beside these.
+    static let all: [TopChoice] = [.place(.search), .place(.home), .only(.series), .only(.films), .place(.discover), .place(.library), .place(.calendar)]
+}
+
+/// A page on top of a place's first one, wherever there are titles.
+enum PageStep: Hashable {
+    case title(TitleRef)
+    /// A list of an add-on, by the id of its row or of a choice. `nil` for the first there is.
+    case discover(choice: String?)
+}
+
+/// A page of Settings or of an add-on.
+enum SettingsStep: Hashable {
+    case account, letterboxd, letterboxdFilms, addons, shop, appearance, playback, buttons, languages, picture, shaders, sound, subtitles, animeSubtitles, letters, animeLetters, downloads, homeRows, notices, ratings, link, version, acknowledgements
+    /// By its address.
+    case addon(String)
+    case licence(Licence)
+}
+
+/// The notice of one piece of open-source software.
+struct Licence: Identifiable, Hashable {
+    let id: Int
+    var name: String
+    var text: String
+}
+
+/// Which page is on screen, and how each place was left. Main thread only.
+@MainActor @Observable
+final class Places {
+    /// The first page of Discover is made anew for each of these.
+    struct DiscoverStart: Equatable {
+        let id = UUID()
+        var choice: String?
+    }
+
+    private(set) var current = Place.home
+    /// Home shows films or series alone.
+    private(set) var only: HomeKind?
+    /// A place is made when it is first gone to, and stays as it was left.
+    private(set) var visited: Set<Place> = [.home]
+    private(set) var hasTopBar = false
+
+    /// What lies on the first page of the places with titles.
+    var pages: [Place: [PageStep]] = [:]
+    var addons: [SettingsStep] = []
+    var settings: [SettingsStep] = []
+
+    private(set) var discoverStart = DiscoverStart()
+    /// The list that was last chosen on a place's page of Discover.
+    @ObservationIgnored var chosen: [Place: PageStep] = [:]
+    /// All the choices that led to the last one, by that one.
+    @ObservationIgnored var trails: [String: [String]] = [:]
+    /// The page that the core's one open list is for.
+    var discoverOwner: UUID?
+
+    /// Grows each time the viewer asks for Search, which then brings up the keyboard.
+    private(set) var searchCalls = 0
+    /// To search for at once. The page puts it into its field.
+    var searchText: String?
+
+    /// The sheet that adds an add-on.
+    var addsAddon = false
+    /// What it looks at right away. The sheet takes it.
+    var addonLink: String?
+    /// A link from outside that can't be opened. Its page puts it into the field, where the note under it says why.
+    var badLink: String?
+    /// Where the way to the account, to Letterboxd or to the downloads began, to go back there from it.
+    private(set) var cameFrom: Place?
+    /// The place before Settings. The bar at the bottom doesn't have Settings, so its first page leads back there.
+    private var beforeSettings = Place.home
+
+    func path(of place: Place) -> [PageStep] { pages[place] ?? [] }
+
+    // MARK: Going somewhere
+
+    /// The place was tapped. A second tap goes back to its first page.
+    func choose(_ place: Place) {
+        cameFrom = nil
+        if place == .search { searchCalls += 1 }
+        if place == current { goToStart() } else { show(place) }
+    }
+
+    /// Home with films or series alone, or with everything. Whatever lay on it goes.
+    func choose(only kind: HomeKind?) {
+        cameFrom = nil
+        pages[.home] = []
+        only = kind
+        show(.home)
+    }
+
+    /// At the top, Home stands beside films and series, so it always means everything. At another place it is still as it was left.
+    func choose(_ choice: TopChoice) {
+        switch choice {
+        case .place(.home): if only == nil { choose(.home) } else { choose(only: nil) }
+        case .place(let place): choose(place)
+        case .only(let kind): if only == kind { choose(.home) } else { choose(only: kind) }
+        }
+    }
+
+    var topChoice: TopChoice { current == .home ? only.map(TopChoice.only) ?? .place(.home) : .place(current) }
+
+    func show(_ place: Place) {
+        if place == .settings, current != .settings { beforeSettings = current }
+        visited.insert(place)
+        current = place
+    }
+
+    func open(_ step: SettingsStep) {
+        cameFrom = [.account, .letterboxd, .downloads].contains(step) && current != .settings ? current : nil
+        if step == .addons, hasTopBar {
+            addons = []
+            show(.addons)
+        } else {
+            settings = [step]
+            show(.settings)
+        }
+    }
+
+    /// Opens a title's page from outside the app.
+    func open(_ title: TitleRef) {
+        cameFrom = nil
+        if path(of: .home).last != .title(title) { pages[.home, default: []].append(.title(title)) }
+        show(.home)
+    }
+
+    /// Opens a list where Discover is in this window.
+    func openDiscover(_ choice: String? = nil) {
+        if hasTopBar { startDiscover(.discover(choice: choice), []) } else { pages[.search] = [.discover(choice: choice)] }
+        show(hasTopBar ? .discover : .search)
+    }
+
+    func goBack() {
+        switch current {
+        case .home, .search, .discover, .library, .calendar: _ = pages[current]?.popLast()
+        case .addons: _ = addons.popLast()
+        case .settings:
+            if settings.isEmpty { return leaveSettings() }
+            _ = settings.popLast()
+            if settings.isEmpty, let place = cameFrom {
+                cameFrom = nil
+                show(place)
+            }
+        }
+    }
+
+    private func leaveSettings() {
+        cameFrom = nil
+        // The bar may have moved in the meantime, and these two are only places beside the one at the top.
+        show(!hasTopBar && [.addons, .discover].contains(beforeSettings) ? .home : beforeSettings)
+    }
+
+    private func goToStart() {
+        switch current {
+        case .home, .search, .discover, .library, .calendar: pages[current] = []
+        case .addons: addons = []
+        case .settings: settings = []
+        }
+    }
+
+    /// The bar went to the top or to the bottom. Whoever is at the add-ons or at Discover stays there.
+    func layOut(hasTopBar: Bool) {
+        guard hasTopBar != self.hasTopBar else { return }
+        self.hasTopBar = hasTopBar
+        if hasTopBar {
+            if settings.first == .addons {
+                addons = Array(settings.dropFirst())
+                settings = []
+                if current == .settings { show(.addons) }
+            }
+            if let first = path(of: .search).first, case .discover = first {
+                startDiscover(chosen[.search] ?? first, Array(path(of: .search).dropFirst()))
+                pages[.search] = []
+                if current == .search { show(.discover) }
+            }
+        } else if current == .addons {
+            settings = [.addons] + addons
+            addons = []
+            show(.settings)
+        } else if current == .discover {
+            pages[.search] = [chosen[.discover] ?? .discover(choice: discoverStart.choice)] + path(of: .discover)
+            chosen[.search] = chosen[.discover]
+            pages[.discover] = []
+            show(.search)
+        }
+    }
+
+    private func startDiscover(_ step: PageStep, _ above: [PageStep]) {
+        guard case .discover(let choice) = step else { return }
+        discoverStart = DiscoverStart(choice: choice)
+        chosen[.discover] = step
+        pages[.discover] = above
+    }
+
+    func addAddon(_ link: String? = nil) {
+        addonLink = link
+        addsAddon = true
+    }
+
+    // MARK: What is on screen
+
+    func isAtStart(of place: Place) -> Bool {
+        guard place == current else { return false }
+        return switch place {
+        case .home, .search, .discover, .library, .calendar: path(of: place).isEmpty
+        case .addons: addons.isEmpty
+        case .settings: settings.isEmpty
+        }
+    }
+
+    func isOnTop(_ step: PageStep, in place: Place) -> Bool { place == current && path(of: place).last == step }
+
+    /// A page of Discover lies in this place, maybe under others.
+    func holdsDiscover(_ place: Place) -> Bool {
+        if place == .discover { return !path(of: place).isEmpty }
+        return path(of: place).contains { if case .discover = $0 { true } else { false } }
+    }
+
+    /// Home and a title have a colour of their own.
+    var hasTint: Bool {
+        guard let top = path(of: current).last else { return current == .home }
+        if case .title = top { return true }
+        return false
+    }
+}
