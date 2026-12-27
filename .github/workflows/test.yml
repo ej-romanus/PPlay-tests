@@ -1,0 +1,99 @@
+# Tests the app on GitHub's Macs, only when someone starts it with scripts/cloud.sh. Those Macs are free for a public
+# repository and cost money for a private one, so this does nothing in a private one.
+name: Test
+run-name: Test ${{ github.ref_name }}${{ inputs.ipad && ' iPad' || '' }}${{ inputs.iphone && ' iPhone' || '' }}${{ inputs.mac && ' Mac' || '' }}${{ inputs.shots && ' pictures' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      ipad: { type: boolean, default: true, description: In a simulated iPad }
+      iphone: { type: boolean, default: false, description: In a simulated iPhone }
+      mac: { type: boolean, default: false, description: As a Mac app }
+      shots: { type: boolean, default: false, description: Take pictures of Home and the player in the demo }
+      from: { type: string, default: '', description: Only put the pictures of this earlier run on their branch }
+      only: { type: string, default: '', description: 'Only these tests, such as "SkipTests UpNextTests"' }
+permissions:
+  contents: read
+# A new run of a branch ends the one before.
+concurrency:
+  group: test-${{ github.ref }}${{ inputs.from && '-from' || '' }}
+  cancel-in-progress: true
+jobs:
+  test:
+    if: ${{ !github.event.repository.private && (inputs.ipad || inputs.iphone || inputs.mac) }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # The newest Xcode here that has its own simulators.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      # A branch can use what main has kept, but not what another branch has. So start a run on main when this key changes.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/MPV/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      - name: Test
+        env:
+          IPAD: ${{ inputs.ipad }}
+          IPHONE: ${{ inputs.iphone }}
+          MAC: ${{ inputs.mac }}
+          ONLY: ${{ inputs.only }}
+        run: scripts/cloud-run.sh
+  # Each device on a Mac of its own, because the first start of the app in a simulator takes minutes there.
+  shots:
+    if: ${{ inputs.shots && !github.event.repository.private }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { device: [ipad, iphone] }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/MPV/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      # Its artwork is made up. It is on a branch of its own, because it isn't part of the app.
+      - uses: actions/checkout@v7
+        with: { ref: demo-pictures, path: build/demo/pictures, persist-credentials: false }
+      # When the time is up, what there is by then is still worth a look.
+      - timeout-minutes: 35
+        run: scripts/demo/cloud-shots.sh build/shots ${{ matrix.device }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: "shots-${{ matrix.device }}", path: build/shots, retention-days: 7 }
+  # On a branch too, because not every computer that may use GitHub gets to where it keeps a run's files.
+  pictures:
+    needs: shots
+    if: ${{ !cancelled() && !github.event.repository.private && (inputs.shots || inputs.from) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.from || github.run_id }}
+      BRANCH: pictures/${{ github.ref_name }}
+    steps:
+      - run: |
+          mkdir pictures && cd pictures
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'shots-*' --dir .
+          git init -q
+          git add .
+          git -c user.name=PPlay -c user.email=noreply@example.com commit -qm "Run $RUN"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"

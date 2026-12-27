@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Makes the models that do Anime4K's Restore on the neural engine from the shaders in Resources/mpv/shaders.
+
+They have the very weights of the shaders: a picture in red, green and blue goes in, and comes out restored. Upscale stays with
+the graphics chip, which works at the same time. The app writes the size of the film into a copy (SMPVFrameStage.mm).
+
+    pip install coremltools numpy
+    scripts/models/anime4k.py                # writes Resources/mpv/models/Anime4K_Restore_*.mlmodel
+    scripts/models/anime4k.py --check        # draws a picture with the shaders' sums and with the models' layers
+
+On an M1 Pro, for a film of 1920 by 1080 (measured 26 December 2026):
+
+    Restore UL on the neural engine                  36.4 ms, and 38.6 with the graphics chip at work beside it
+    Restore VL on the neural engine                  28.0 ms, and 30.8
+    both networks UL on the neural engine            82.8 ms, so that isn't done
+    the whole set UL on the graphics chip alone      41.9 ms, where a film leaves 41.7
+
+The neural engine is slow at moving values around, not at sums. So a convolution makes each value and its opposite, and cutting
+both off below zero gives the two parts that the shaders want. What each layer adds to the picture is added at once, so that
+nothing has to be kept. The same sums in the shaders' own order took 51 ms.
+"""
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+SHADERS, MODELS = ROOT / "Resources/mpv/shaders", ROOT / "Resources/mpv/models"
+# A size that no weight can be mistaken for. The app looks for both in the file and puts the film's in their place.
+WIDTH, HEIGHT = 1920, 1080
+NUMBER = r"[-+0-9.e]+"
+
+
+class Layer:
+    """One convolution: every four results are a pass of their own in the shader."""
+
+    def __init__(self, sources, split):
+        self.sources, self.split = sources, split   # the names it reads, and whether it sees them as positive and negative parts
+        self.names, self.weights, self.bias = [], [], []
+
+
+def passes(text):
+    for part in re.split(r"(?=^//!DESC)", text, flags=re.M)[1:]:
+        tags = {}
+        for key, value in re.findall(r"^//!(\w+) (.*)$", part, flags=re.M):
+            tags.setdefault(key, []).append(value.strip())
+        yield tags, part
+
+
+def read(path):
+    """The layers of a shader, in order. The last one's results are added to the picture."""
+    layers = []
+    for tags, code in passes(path.read_text()):
+        # What each go_0(x, y) or g_0 stands for: a texture, and whether it is turned round before what is below zero is cut off.
+        inputs = {}
+        for name, body in re.findall(r"^#define (go?_\d+)(?:\(x_off, y_off\))? (.*)$", code, flags=re.M):
+            sign = -1 if "-(" in body else 1
+            inputs[name] = (re.search(r"(\w+)_tex(?:Off)?\(", body)[1], sign, "max(" in body)
+        sources = list(dict.fromkeys(source for source, _, _ in inputs.values()))
+        split = any(cut for _, _, cut in inputs.values())
+        assert all(cut == split for _, _, cut in inputs.values())
+        kernel = 3 if "_texOff" in code else 1
+        # Results, then the positive and the negative part of every value, then down and across.
+        weights = np.zeros((4, 2 if split else 1, len(sources) * 4, kernel, kernel), np.float64)
+        terms = re.findall(rf"mat4\(([^)]*)\) \* (go?_\d+)(?:\(({NUMBER}), ({NUMBER})\))?;", code)
+        assert len(terms) == len(inputs) * kernel * kernel == code.count("mat4("), path
+        for numbers, name, x, y in terms:
+            source, sign, _ = inputs[name]
+            at = sources.index(source) * 4
+            # GLSL writes matrices column by column, and a column belongs to one value that comes in.
+            matrix = np.array([float(n) for n in numbers.split(",")]).reshape(4, 4).T
+            place = (int(float(y)) + 1, int(float(x)) + 1) if kernel == 3 else (0, 0)
+            weights[(slice(None), 0 if sign > 0 else 1, slice(at, at + 4)) + place] += matrix
+        bias = [float(n) for n in re.search(r"result \+= vec4\(([^)]*)\);", code)[1].split(",")]
+        if not layers or layers[-1].sources != sources:
+            layers.append(Layer(sources, split))
+        layers[-1].names.append(tags.get("SAVE", ["MAIN"])[0])
+        layers[-1].weights.append(weights)
+        layers[-1].bias.append(bias)
+        if re.search(r"return result \+ MAIN_tex\(MAIN_pos\)", code):
+            layers[-1].names[-1] = "MAIN"
+    for layer in layers:
+        layer.weights, layer.bias = np.concatenate(layer.weights), np.concatenate(layer.bias)
+    return layers
+
+
+def network(name):
+    """The steps of a model: (kind, name, inputs, weights, bias)."""
+    *layers, last = read(SHADERS / f"{name}.glsl")
+    assert layers[0].sources == ["MAIN"] and all(layer.sources == before.names for before, layer in zip(layers, layers[1:]))
+    steps = []
+
+    def step(kind, name, inputs, weights=None, bias=None):
+        steps.append((kind, name, inputs, weights, bias))
+        return name
+
+    def both_ways(weights, bias):
+        return np.concatenate([weights, -weights]), np.concatenate([bias, -bias])
+
+    def both_parts(weights):
+        return np.concatenate([weights[:, 0], weights[:, 1]], axis=1)
+
+    total = "film"
+    for number, layer in enumerate(layers):
+        # The picture's fourth value counts for nothing.
+        weights = both_parts(layer.weights) if number else layer.weights[:, 0, :3]
+        made = step("conv", f"restore {number}", [f"restore {number - 1} above"] if number else ["film"], *both_ways(weights, layer.bias))
+        cut = step("relu", f"restore {number} above", [made])
+        at = [last.sources.index(name) * 4 + k for name in layer.names if name in last.sources for k in range(4)]
+        if at:
+            assert len(at) == len(layer.names) * 4
+            adds = step("conv", f"restore {number} gives", [cut], both_parts(last.weights[np.ix_(range(3), [0, 1], at)]),
+                        last.bias[:3] if layer is layers[-1] else np.zeros(3))
+            total = step("add", f"restore {number} sum", [adds, total])
+    assert at, "the last layer has to count, or its bias is lost"
+    steps[-1] = ("add", "larger") + steps[-1][2:]
+    return steps
+
+
+def model(steps):
+    from coremltools.proto import FeatureTypes_pb2, Model_pb2, NeuralNetwork_pb2
+    made = Model_pb2.Model(specificationVersion=7)
+    for features, name in ((made.description.input, "film"), (made.description.output, "larger")):
+        feature = features.add(name=name)
+        feature.type.multiArrayType.shape.extend([1, 3, HEIGHT, WIDTH])
+        feature.type.multiArrayType.dataType = FeatureTypes_pb2.ArrayFeatureType.FLOAT16
+    network = made.neuralNetwork
+    network.arrayInputShapeMapping = NeuralNetwork_pb2.EXACT_ARRAY_MAPPING
+    for kind, name, inputs, weights, bias in steps:
+        layer = network.layers.add(name=name, input=inputs, output=[name])
+        if kind == "conv":
+            conv = layer.convolution
+            conv.outputChannels, conv.kernelChannels = weights.shape[:2]
+            conv.nGroups, conv.hasBias = 1, True
+            conv.kernelSize.extend(weights.shape[2:])
+            conv.stride.extend([1, 1])
+            conv.dilationFactor.extend([1, 1])
+            conv.same.SetInParent()
+            conv.weights.float16Value = weights.astype("<f2").tobytes()
+            conv.bias.float16Value = np.asarray(bias).astype("<f2").tobytes()
+        elif kind == "relu":
+            layer.activation.ReLU.SetInParent()
+        else:
+            layer.add.SetInParent()
+    data = made.SerializeToString()
+    # Batch, colours, height and width, as the app looks for them.
+    size = FeatureTypes_pb2.ArrayFeatureType(shape=[1, 3, HEIGHT, WIDTH]).SerializeToString()
+    assert data.count(size[2:]) == 2, "the size has to be there once for each"
+    return data
+
+
+def convolved(value, weights, bias, edge):
+    """Beyond the picture its edge goes on, as in a shader, or there is nothing, as in a model."""
+    reach = weights.shape[-1] // 2
+    around = np.pad(value, ((0, 0), (reach, reach), (reach, reach)), mode="edge" if edge else "constant")
+    height, width = value.shape[1:]
+    result = np.zeros((weights.shape[0], height, width))
+    for y in range(weights.shape[2]):
+        for x in range(weights.shape[3]):
+            result += np.tensordot(weights[:, :, y, x], around[:, y:y + height, x:x + width], 1)
+    return result + np.asarray(bias)[:, None, None]
+
+
+def drawn_by_shader(picture, name):
+    """Step by step what the shader says, without any of the shortcuts above."""
+    textures = {"MAIN": np.concatenate([picture, np.ones((1,) + picture.shape[1:])])}
+    for layer in read(SHADERS / f"{name}.glsl"):
+        value = np.concatenate([textures[name] for name in layer.sources])
+        if layer.split:
+            value = np.concatenate([np.maximum(value, 0), np.maximum(-value, 0)])
+        weights = np.concatenate([layer.weights[:, part] for part in range(layer.weights.shape[1])], axis=1)
+        result = convolved(value, weights, layer.bias, edge=True)
+        textures.update({name: result[4 * at:4 * at + 4] for at, name in enumerate(layer.names)})
+    return picture + result[:3]
+
+
+def drawn_by_model(picture, steps):
+    values = {"film": picture}
+    for kind, name, inputs, weights, bias in steps:
+        first = values[inputs[0]]
+        if kind == "conv":
+            values[name] = convolved(first, weights, bias, edge=False)
+        else:
+            values[name] = np.maximum(first, 0) if kind == "relu" else first + values[inputs[1]]
+    return values["larger"]
+
+
+def main():
+    random = np.random.default_rng(1)
+    picture = np.clip(np.kron(random.random((3, 12, 14)), np.ones((5, 5))) + random.normal(0, .02, (3, 60, 70)), 0, 1)
+    for name in ("Anime4K_Restore_CNN_VL", "Anime4K_Restore_CNN_UL", "Anime4K_Restore_CNN_Soft_VL", "Anime4K_Restore_CNN_Soft_UL"):
+        steps = network(name)
+        if "--check" not in sys.argv:
+            data = model(steps)
+            (MODELS / f"{name}.mlmodel").write_bytes(data)
+            print(f"{name}: {len(data)} bytes")
+            continue
+        # Every layer sees one dot further. Nearer to the edge than that the two see something else beyond it.
+        apart = np.abs(drawn_by_shader(picture, name) - drawn_by_model(picture, steps))[:, 17:-17, 17:-17].max()
+        print(f"{name}: at most {apart:.1e} from the shader")
+        assert apart < 1e-9
+
+
+if __name__ == "__main__":
+    main()
