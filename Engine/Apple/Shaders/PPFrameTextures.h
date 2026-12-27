@@ -1,0 +1,15 @@
+#import <CoreVideo/CoreVideo.h>
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+
+// The dots of decoded frames as textures, without copying them.
+//
+// The graphics chip may still be drawing when a film is closed, and only gives a texture back when it is done. The texture then
+// tells the cache that made it, so whoever keeps a texture keeps that cache as well. Textures come back on other threads than
+// they are made on, one at a time.
+@interface PPFrameTextures : NSObject
+- (instancetype)initWithDevice:(id<MTLDevice>)device;
+// One plane, or the frame itself where it has none. Good for as long as what was put into the list is there. Nil if it can't be made.
+- (id<MTLTexture>)textureOf:(CVPixelBufferRef)frame plane:(size_t)plane format:(MTLPixelFormat)format usage:(MTLTextureUsage)usage
+                       keep:(NSMutableArray *)held;
+@end
