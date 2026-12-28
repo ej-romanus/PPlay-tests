@@ -1,0 +1,228 @@
+#if DEBUG
+import ImageIO
+import SwiftUI
+
+/// Opens one page at the start, to look at it without touching anything: `-show appearance`, `-show search/night`,
+/// `-show title/movie/tt1254207`. `-panel picture` opens that panel once a film plays, and `-pause YES` pauses it. `-turn landscape` lays an iPhone or iPad on its side first.
+/// `-down 4000` moves down the page by that much, a screen at a time.
+struct Showcase: ViewModifier {
+    private struct Choosing: Identifiable {
+        var title: TitleRef
+        var video: String?
+        var id: String { title.id }
+    }
+
+    @Environment(Core.self) private var core
+    @Environment(Look.self) private var look
+    @Environment(Stage.self) private var stage
+    @Environment(Places.self) private var places
+    @State private var choosing: Choosing?
+
+    /// Goes to a page while the app runs, for a test that looks at many.
+    static var open: ((String) async -> Void)?
+    /// What a tap on a title's card does, by the title's id.
+    static var cards: [String: () -> Void] = [:]
+    /// What a pointer that rests on it does.
+    static var rests: [String: () -> Void] = [:]
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                Self.open = { page in
+                    choosing = nil
+                    stage.close()
+                    await show(page)
+                }
+                turn()
+                await pretendProfile()
+                if let page = UserDefaults.standard.string(forKey: "show") { await show(page) }
+                await goDown()
+            }
+            .sheet(item: $choosing) { choosing in
+                SourceSheet(title: choosing.title, video: choosing.video, about: FilmAbout(title: core.title?.details?.name ?? ""),
+                            openAddons: { places.open(.addons) })
+                    .themed(tint: look.tint)
+            }
+    }
+
+    private func show(_ page: String) async {
+        guard await wait(until: { core.phase == .ready }) else { return }
+        // Ids can have slashes in them.
+        let parts = page.split(separator: "/", maxSplits: 2).map(String.init)
+        switch parts.first {
+        case "home": places.choose(only: nil)
+        case "series": places.choose(only: .series)
+        case "films": places.choose(only: .films)
+        case "library": places.show(.library)
+        case "past": places.openPast()
+        case "person":
+            guard parts.count > 2 else { return }
+            let name = parts[2].replacingOccurrences(of: "_", with: " ")
+            let picture = Faces.small("http://commons.wikimedia.org/wiki/Special:FilePath/the-long-low-tide-poster.jpg")
+            places.open(Person(id: parts[1], name: name, picture: picture, about: "Made-up actor and director (born 1984)"))
+        case "search":
+            if parts.count > 1 { places.searchText = parts.dropFirst().joined(separator: "/") }
+            places.show(.search)
+        // Home without a connection, with something on the device.
+        case "offline":
+            // The first word about the real connection is on its way.
+            try? await Task.sleep(for: .seconds(1))
+            core.pretendOffline()
+            pretendDownloads()
+        case "discover": places.openDiscover()
+        case "calendar": places.show(.calendar)
+        case "downloads": places.open(.downloads)
+        // The same page with some there, some on their way, and a season that still needs its sources.
+        case "loading":
+            pretendDownloads(areAllThere: false)
+            places.open(.downloads)
+        case "settings":
+            places.settings = []
+            places.show(.settings)
+        case "appearance": places.open(.appearance)
+        case "playback": places.open(.playback)
+        case "languages": places.open(.languages)
+        case "picture": places.open(.picture)
+        case "sound": places.open(.sound)
+        case "subtitles": places.open(.subtitles)
+        case "anime":
+            places.open(.subtitles)
+            places.settings.append(.animeSubtitles)
+        case "letters":
+            places.open(.subtitles)
+            places.settings.append(.letters)
+        case "addons": places.open(.addons)
+        case "shop":
+            places.open(.addons)
+            if places.hasTopBar { places.addons = [.shop] } else { places.settings.append(.shop) }
+        case "account": places.open(.account)
+        case "letterboxd": places.open(.letterboxd)
+        case "letterboxdfilms": places.open(.letterboxdFilms)
+        case "homerows": places.open(.homeRows)
+        case "copy": places.open(.copy)
+        case "version": places.open(.version)
+        case "widgets": places.open(.widgets)
+        case "notices": places.open(.notices)
+        case "ratings": places.open(.ratings)
+        case "acknowledgements": places.open(.acknowledgements)
+        case "add": places.addAddon()
+        case "link": places.open(.link)
+        // Taps its card on Home, and goes back from its page. To be filmed.
+        case "tap":
+            guard parts.count > 1, await wait(until: { Self.cards[parts[1]] != nil }) else { return }
+            do {
+                try await Task.sleep(for: .seconds(6))
+                Self.cards[parts[1]]?()
+                try await Task.sleep(for: .seconds(3))
+                places.goBack()
+            } catch {}
+        case "rest":
+            guard parts.count > 1, await wait(until: { Self.rests[parts[1]] != nil }) else { return }
+            try? await Task.sleep(for: .seconds(4))
+            Self.rests[parts[1]]?()
+        case "title", "sources", "play":
+            guard parts.count == 3 else { return }
+            let title = TitleRef(type: parts[1], id: parts[2], name: "")
+            if parts[0] == "play" { return stage.play(await named(title), with: core) }
+            places.pages[.home] = [.title(title)]
+            places.show(.home)
+            guard parts[0] == "sources", await wait(until: { core.title?.id == title.id && core.title?.details != nil }) else { return }
+            choosing = Choosing(title: title, video: core.title?.details.flatMap(NextUp.of)?.id)
+        default: break
+        }
+    }
+
+    /// `-letterboxd <address of a picture>` puts a made-up profile with it into the corner. Without a picture there, its first letter.
+    private func pretendProfile() async {
+        guard let address = UserDefaults.standard.string(forKey: "letterboxd") else { return }
+        var picture: CGImage?
+        if let place = URL(string: address), let data = try? await URLSession.shared.data(from: place).0,
+           let source = CGImageSourceCreateWithData(data as CFData, nil) { picture = CGImageSourceCreateImageAtIndex(source, 0, nil) }
+        Letterboxd.shared.pretend(LetterboxdProfile(username: "marlow_films", name: "Marlow"), portrait: picture, films: [
+            LetterboxdFilm(name: "The Long Low Tide", year: 2025, rating: 4.5, watchedOn: "2026-12-23", isLiked: true, isReviewed: true),
+            LetterboxdFilm(name: "The Glass Regent", year: 2023, rating: 4, watchedOn: "2026-12-19"),
+            LetterboxdFilm(name: "Dust Choir", year: 2026, rating: 2.5, watchedOn: "2026-12-12"),
+            LetterboxdFilm(name: "Half Past Never", year: 2025, watchedOn: "2026-11-30"),
+            LetterboxdFilm(name: "Under Glass", year: 2024, rating: 5, ratedOn: "2025-06-02"),
+        ])
+    }
+
+    private func pretendDownloads(areAllThere: Bool = true) {
+        guard let server = CoreNetwork.demoServer else { return }
+        func made(_ type: String, _ id: String, _ name: String, _ slug: String, _ detail: String?, _ gigabytes: Int64) -> Download {
+            let art = server.appending(path: "pictures/\(slug)-wide.jpg")
+            return Download(id: UUID(), title: TitleRef(type: type, id: id, name: name), about: FilmAbout(title: name, detail: detail, art: art), state: .done,
+                            bytes: gigabytes << 30, origin: Download.Origin(source: "", saved: ""), file: "none")
+        }
+        var moving: [Download] = []
+        if !areAllThere {
+            moving = [made("movie", "tt9000004", "Nine Floors Down", "nine-floors-down", "2026", 6), made("movie", "tt9000005", "Under Glass", "under-glass", "2024", 2)]
+            (moving[0].state, moving[0].size, moving[0].speed) = (.running, 14 << 30, 24_000_000)
+            (moving[1].state, moving[1].size) = (.waiting, 8 << 30)
+            let getter = DownloadGetter.shared, art = server.appending(path: "pictures/dust-choir-wide.jpg")
+            getter.isFree = { _ in false }
+            getter.get((3...7).map { number in
+                (title: TitleRef(type: "series", id: "tt9000009", name: "Dust Choir", background: art, video: "tt9000009:1:\(number)"),
+                 about: FilmAbout(title: "Dust Choir", detail: "S1 E\(number)"))
+            }, with: core)
+        }
+        Downloads.shared.pretend(moving + [
+            made("series", "tt9000001", "Kestrel Station", "kestrel-station", "S1 E2, Night Shift", 3), made("movie", "tt9000003", "North of Nothing", "north-of-nothing", "2024", 9),
+            made("movie", "tt9000002", "The Long Low Tide", "the-long-low-tide", "2025", 12),
+        ])
+    }
+
+    /// The name is in the player too, and a page would have given it.
+    private func named(_ title: TitleRef) async -> TitleRef {
+        core.send(.openTitle(type: title.type, id: title.id, video: nil))
+        guard await wait(until: { core.title?.id == title.id && core.title?.details != nil }) else { return title }
+        var title = title
+        title.name = core.title?.details?.name ?? ""
+        return title
+    }
+
+    /// Nothing outside the app can turn a simulator that shows no window of its own.
+    private func turn() {
+        #if os(iOS)
+        guard UserDefaults.standard.string(forKey: "turn") == "landscape" else { return }
+        let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { print("Couldn't turn: \($0)") }
+        #endif
+    }
+
+    /// In steps, so that a list that makes its rows as they come into sight has them by then.
+    private func goDown() async {
+        #if os(iOS)
+        var left = UserDefaults.standard.double(forKey: "down")
+        guard left > 0 else { return }
+        do {
+            try await Task.sleep(for: .seconds(3))
+            while left > 0 {
+                guard let list = Self.tallest else { return }
+                let step = min(left, list.bounds.height / 2)
+                list.contentOffset.y = min(list.contentOffset.y + step, max(0, list.contentSize.height - list.bounds.height))
+                left -= step
+                try await Task.sleep(for: .milliseconds(300))
+            }
+        } catch {}
+        #endif
+    }
+
+    #if os(iOS)
+    /// The list with the most to scroll up and down.
+    private static var tallest: UIScrollView? {
+        func lists(in view: UIView) -> [UIScrollView] { [view as? UIScrollView].compactMap { $0 } + view.subviews.flatMap(lists) }
+        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).flatMap(lists)
+            .filter { $0.contentSize.width <= $0.bounds.width + 1 }.max { $0.contentSize.height < $1.contentSize.height }
+    }
+    #endif
+
+    /// False once the window is gone.
+    private func wait(until isThere: () -> Bool) async -> Bool {
+        while !isThere() {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return false }
+        }
+        return true
+    }
+}
+#endif
