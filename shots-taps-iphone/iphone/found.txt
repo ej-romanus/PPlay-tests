@@ -1,0 +1,510 @@
+home-side | cut off | Text clipped | “2026” | 294,235 34x19
+home-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+home-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+title/series/tt9000001-side | small for a finger | Hit area is too small | “29 min left in Night Shift” | 62,348 750x19
+title/series/tt9000001-side | cut off | Text clipped | “2 seasons” | 183,286 70x19
+title/series/tt9000001-side | cut off | Text clipped | “Science fiction” | 62,286 100x19
+title/movie/tt9000004-side | small for a finger | Hit area is too small | “41 min left” | 62,348 750x19
+sources/series/tt9000001-side | cut off | Text clipped | “Choose a source” | 90,22 180x30
+library-side | small for a finger | Hit area is too small | “Select” | 767,27 44x19
+library-side | cut off | Text clipped | “2026” | 294,235 34x19
+library-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+library-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+past-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+past-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+past-side | cut off | Text clipped | “2026” | 294,235 34x19
+search/night-side | cut off | Text clipped | “2026” | 294,235 34x19
+search/night-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+search/night-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+discover-side | cut off | Text clipped | “2026” | 294,235 34x19
+discover-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+discover-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+calendar-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+calendar-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+calendar-side | cut off | Text clipped | “2026” | 294,235 34x19
+settings-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+settings-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+settings-side | cut off | Text clipped | “2026” | 294,235 34x19
+appearance-side | cut off | Text clipped | “2026” | 294,235 34x19
+appearance-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+appearance-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+downloads-side | cut off | Text clipped | “2 seasons” | 203,235 69x19
+downloads-side | cut off | Text clipped | “2026” | 294,235 34x19
+downloads-side | cut off | Text clipped | “Science fiction” | 82,235 100x19
+title/series/tt9000001-large | cut off | Text clipped | “29 min left in Night Shift” | 107,538 275x41
+sources/series/tt9000001-large | cut off | Text clipped | “Choose a source” | 27,239 147x176
+sources/series/tt9000001-large | cut off | Text clipped | “1080p” | 185,468 123x42
+sources/series/tt9000001-large | cut off | Text clipped | “HDR frames” | 190,239 130x42
+sources/series/tt9000001-large | cut off | Text clipped | “Best quality and compatibility” | 27,596 217x72
+sources/series/tt9000001-large | cut off | Text clipped | “Plays in mpv” | 27,798 160x37
+sources/series/tt9000001-large | cut off | Text clipped | “7 sources” | 27,417 124x37
+sources/series/tt9000001-large | cut off | Text clipped | “All” | 27,468 70x42
+sources/series/tt9000001-large | cut off | Text clipped | “9.8 GB from Open Catalogue” | 27,720 209x74
+library-large | cut off | Text clipped | “Search your library” | 20,172 362x52
+search-large | cut off | Text clipped | “Search films, series and people” | 20,132 362x52
+search/night-large | cut off | Text clipped | “Search films, series and people” | 94,133 230x50
+discover-large | cut off | Text clipped | “Popular films” | 20,168 270x44
+home | small for a finger | Hit area is too small | “Science fiction, 2 seasons, 2026, IMDb 8.7, Metacritic 84” | 71,542 258x19
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+home | cut off | Text clipped | ? | ?
+home | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+home | contrast | Contrast failed | “Discover” | 183,114 96x44
+title/series/tt9000001 | small for a finger | Hit area is too small | “Science fiction, 2 seasons, 2026, IMDb 8.7, Metacritic 84” | 20,477 258x19
+title/series/tt9000001 | small for a finger | Hit area is too small | “29 min left in Night Shift” | 20,538 362x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Continue S1 E2” | 20,571 362x54
+title/series/tt9000001 | cut off | Text clipped | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 20,713 361x89
+title/series/tt9000001 | cut off | Text clipped | “29 min left in Night Shift” | 218,538 163x19
+title/movie/tt9000004 | small for a finger | Hit area is too small | “Thriller, 1 h 34 min, 2026, IMDb 7.4” | 20,438 259x19
+title/movie/tt9000004 | small for a finger | Hit area is too small | “41 min left” | 20,538 362x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “TOP” | 24,469 17x10
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.4” | 212,438 18x18
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 163,438 32x18
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Thriller” | 20,438 45x18
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 34 min” | 82,438 64x18
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 243,439 31x17
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Number 6 in popular films” | 53,472 177x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “10” | 24,478 15x17
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Continue” | 20,571 362x54
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+title/movie/tt9000004 | cut off | Text clipped | “1 h 34 min” | 82,438 64x18
+title/movie/tt9000004 | cut off | Text clipped | “The building has eight. A night caretaker answers a call from a floor that is not on the plans.” | 20,734 359x43
+title/movie/tt9000004 | cut off | Text clipped | “Thriller” | 20,438 45x18
+title/movie/tt9000004 | cut off | Text clipped | “2026” | 163,438 32x18
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Plays in Apple’s player” | 119,625 132x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Opus stereo” | 241,772 72x16
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “WEB-DL” | 119,663 61x20
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 27,792 71x18
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2.4 GB from Archive Direct” | 119,604 158x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Digital Plus 5.1” | 140,688 106x20
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “AV1” | 196,772 24x16
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 27,602 71x18
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “4K” | 27,515 48x27
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1.9 GB from Open Catalogue” | 119,794 171x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “HEVC” | 196,665 35x16
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “4K” | 27,423 48x27
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Plays in Apple’s player” | 119,732 132x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “3.1 GB from Home Cloud” | 119,712 149x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “H.264” | 227,582 35x16
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Plays in mpv, uses more battery” | 119,815 186x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “WEBRip” | 119,770 60x20
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Encode” | 155,580 55x20
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 27,697 71x18
+sources/series/tt9000001 | cut off | Text clipped | “Plays in Apple’s player” | 119,625 132x17
+sources/series/tt9000001 | cut off | Text clipped | “All” | 27,330 50x42
+sources/series/tt9000001 | cut off | Text clipped | “3.1 GB from Home Cloud” | 119,712 149x17
+sources/series/tt9000001 | cut off | Text clipped | “WEB-DL” | 119,663 61x20
+sources/series/tt9000001 | cut off | Text clipped | “2.4 GB from Archive Direct” | 119,604 158x17
+sources/series/tt9000001 | cut off | Text clipped | “WEB-DL” | 119,498 61x20
+sources/series/tt9000001 | cut off | Text clipped | “Opus stereo” | 241,772 72x16
+sources/series/tt9000001 | cut off | Text clipped | “Smaller” | 227,330 84x42
+sources/series/tt9000001 | cut off | Text clipped | “7 sources” | 27,299 57x17
+sources/series/tt9000001 | cut off | Text clipped | “1080p” | 144,330 75x42
+sources/series/tt9000001 | cut off | Text clipped | “Atmos 5.1” | 291,498 72x20
+sources/series/tt9000001 | cut off | Text clipped | “Digital Plus 5.1” | 140,688 106x20
+sources/series/tt9000001 | cut off | Text clipped | “HDR frames” | 207,239 113x42
+sources/series/tt9000001 | cut off | Text clipped | “Plays in Apple’s player” | 119,542 132x17
+sources/series/tt9000001 | cut off | Text clipped | “Plays in mpv, uses more battery” | 119,815 186x17
+sources/series/tt9000001 | cut off | Text clipped | “Plays in mpv” | 119,460 75x17
+sources/series/tt9000001 | cut off | Text clipped | “1.9 GB from Open Catalogue” | 119,794 171x17
+sources/series/tt9000001 | cut off | Text clipped | “Choose a source” | 27,239 88x57
+sources/series/tt9000001 | cut off | Text clipped | “9.8 GB from Open Catalogue” | 119,439 172x17
+sources/series/tt9000001 | cut off | Text clipped | “14.2 GB from Home Cloud” | 119,522 156x17
+sources/series/tt9000001 | cut off | Text clipped | “Best quality and compatibility” | 119,395 174x16
+sources/series/tt9000001 | cut off | Text clipped | “Plays in Apple’s player” | 119,732 132x17
+sources/series/tt9000001 | contrast | Contrast failed | “WEB-DL” | 119,853 61x20
+sources/series/tt9000001 | contrast | Contrast failed | “H.264” | 196,855 35x16
+library | small for a finger | Hit area is too small | ? | ?
+library | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+library | cut off | Text clipped | ? | ?
+library | cut off | Text clipped | ? | ?
+library | cut off | Text clipped | “Search your library” | 20,132 362x52
+library | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+library | contrast | Contrast failed | “Discover” | 183,114 96x44
+library | contrast | Contrast failed | “Continue watching” | 20,657 166x25
+library | contrast | Contrast failed | “2 seasons” | 71,542 65x18
+library | contrast | Contrast failed | “2026” | 154,542 32x18
+library | contrast | Contrast failed | “8.7” | 203,542 20x18
+library | contrast | Contrast failed | “84” | 289,542 16x18
+library | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+library | contrast | Contrast failed | “In library” | 205,575 159x46
+library | contrast | Contrast failed | “Watched” | 384,204 96x44
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+past | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+past | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+past | cut off | Text clipped | ? | ?
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+search | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+search | cut off | Text clipped | “Search films, series and people” | 20,132 362x52
+search | cut off | Text clipped | ? | ?
+search | name | Element has no description | “” | 0,546 134x44
+search | name | Element has no description | “” | 134,546 134x44
+search | name | Element has no description | “” | 268,546 134x44
+search | contrast | Contrast failed | “Search” | 104,794 96x54
+search | contrast | Contrast failed | “Calendar” | 201,794 96x54
+search | contrast | Contrast failed | “Library” | 297,794 96x54
+search | contrast | Contrast failed | “Discover” | 183,114 96x44
+search | contrast | Contrast failed | “Continue watching” | 20,657 166x25
+search | contrast | Contrast failed | “2 seasons” | 71,542 65x18
+search | contrast | Contrast failed | “2026” | 154,542 32x18
+search | contrast | Contrast failed | “8.7” | 203,542 20x18
+search | contrast | Contrast failed | “IMDb” | 235,543 31x17
+search | contrast | Contrast failed | “84” | 289,542 16x18
+search | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+search | contrast | Contrast failed | “In library” | 205,575 159x46
+search | contrast | Contrast failed | “Adventure” | 20,204 177x112
+search | contrast | Contrast failed | “Animation” | 205,204 177x112
+search | contrast | Contrast failed | “Comedy” | 20,324 177x112
+search | contrast | Contrast failed | “Documentary” | 205,324 177x112
+search | contrast | Contrast failed | “Drama” | 20,444 177x112
+search | contrast | Contrast failed | “Family” | 205,444 177x112
+search | contrast | Contrast failed | “Horror” | 20,564 177x112
+search | contrast | Contrast failed | “Mystery” | 205,564 177x112
+search | contrast | Contrast failed | “Romance” | 20,684 177x112
+search | contrast | Contrast failed | “Science fiction” | 205,684 177x112
+search | contrast | Contrast failed | “Western” | 205,804 177x112
+search | contrast | Contrast failed | “S1 E2, 29 min left” | 20,850 100x17
+search | contrast | Contrast failed | “Nine Floors Down” | 240,829 124x19
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+search/night | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+search/night | cut off | Text clipped | ? | ?
+search/night | cut off | Text clipped | “Search films, series and people” | 68,146 256x24
+search/night | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+search/night | contrast | Contrast failed | “Discover” | 183,114 96x44
+search/night | contrast | Contrast failed | “2 seasons” | 71,542 65x18
+search/night | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 156,784 25x15
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 279,784 25x15
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 33,603 25x15
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+discover | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+discover | cut off | Text clipped | ? | ?
+discover | contrast | Contrast failed | “Continue watching” | 20,657 166x25
+discover | contrast | Contrast failed | “2 seasons” | 71,542 65x18
+discover | contrast | Contrast failed | “8.7” | 203,542 20x18
+discover | contrast | Contrast failed | “IMDb” | 235,543 31x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sun” | 28,138 24x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “27” | 29,159 22x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “28” | 82,159 22x25
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mon” | 81,138 26x17
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “29” | 136,159 22x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1” | 302,159 11x25
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2” | 355,159 11x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Tue” | 136,138 22x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sat” | 351,138 20x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Wed” | 187,138 26x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “31” | 242,159 22x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “30” | 189,159 22x25
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Thu” | 242,138 23x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Fri” | 299,138 16x17
+calendar | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+calendar | cut off | Text clipped | ? | ?
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+person/Q900/Marit_Oduya | contrast | Contrast failed | “Made-up actor and director (born 1984)” | 132,193 205x44
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+settings | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+settings | cut off | Text clipped | “Find a setting” | 20,168 362x52
+settings | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+settings | cut off | Text clipped | ? | ?
+settings | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+settings | contrast | Contrast failed | “In library” | 205,575 159x46
+account | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+account | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+account | cut off | Text clipped | ? | ?
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 32,460 47x14
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 284,268 45x17
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 158,460 42x14
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+appearance | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 32,268 56x15
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPLAY” | 158,268 45x19
+appearance | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+appearance | cut off | Text clipped | ? | ?
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+homerows | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+homerows | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+homerows | cut off | Text clipped | “What you were watching” | 178,185 160x19
+homerows | cut off | Text clipped | ? | ?
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+playback | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+playback | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+playback | cut off | Text clipped | ? | ?
+playback | cut off | Text clipped | “After 3 episodes” | 231,677 107x19
+playback | kind | Value duplicates traits | “Openings” | 20,259 362x54
+playback | kind | Value duplicates traits | “Recaps” | 20,314 362x54
+playback | kind | Value duplicates traits | “Credits” | 20,369 362x54
+playback | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+playback | contrast | Contrast failed | “In library” | 205,575 159x46
+buttons | small for a finger | Hit area is too small | “Science fiction, 2 seasons, 2026, IMDb 8.7, Metacritic 84” | 71,542 258x19
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+buttons | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+buttons | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+buttons | cut off | Text clipped | ? | ?
+buttons | contrast | Contrast failed | “Discover” | 183,114 96x44
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+languages | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+languages | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+languages | cut off | Text clipped | ? | ?
+languages | contrast | Contrast failed | “84” | 289,542 16x18
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+picture | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+picture | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+picture | cut off | Text clipped | ? | ?
+picture | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+picture | contrast | Contrast failed | “In library” | 205,575 159x46
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,637 44x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,637 44x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,692 44x44
+sound | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,692 44x44
+sound | cut off | Text clipped | “0.00 s” | 278,704 42x19
+sound | cut off | Text clipped | “Off” | 289,649 21x19
+sound | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+sound | cut off | Text clipped | ? | ?
+sound | contrast | Contrast failed | “2 seasons” | 71,542 65x18
+sound | contrast | Contrast failed | “2026” | 154,542 32x18
+sound | contrast | Contrast failed | “8.7” | 203,542 20x18
+sound | contrast | Contrast failed | “IMDb” | 235,543 31x17
+sound | contrast | Contrast failed | “84” | 289,542 16x18
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,648 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,593 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,758 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 187,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 260,403 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,758 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,648 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 261,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 227,538 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 259,403 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 260,401 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 261,401 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 335,402 25x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 114,402 25x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,538 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 260,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 259,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 260,403 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 261,403 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 329,593 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 261,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 40,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 260,401 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 259,402 27x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 261,403 27x16
+subtitles | cut off | Text clipped | “Middle” | 276,660 47x19
+subtitles | cut off | Text clipped | “Clean” | 35,441 36x17
+subtitles | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+subtitles | cut off | Text clipped | “Yellow” | 181,441 38x17
+subtitles | cut off | Text clipped | “100%” | 279,550 41x19
+subtitles | cut off | Text clipped | “100%” | 279,770 41x19
+subtitles | cut off | Text clipped | “Usual” | 279,605 40x19
+subtitles | cut off | Text clipped | “Boxed” | 108,441 38x17
+subtitles | cut off | Text clipped | ? | ?
+subtitles | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+subtitles | contrast | Contrast failed | “In library” | 205,575 159x46
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+ratings | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+ratings | cut off | Text clipped | “MDBList key” | 20,300 362x52
+ratings | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+ratings | cut off | Text clipped | “Get a key at mdblist.com” | 20,430 362x50
+ratings | cut off | Text clipped | ? | ?
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+downloads | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+downloads | cut off | Text clipped | ? | ?
+downloads | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+notices | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+notices | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+notices | cut off | Text clipped | ? | ?
+link | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+link | cut off | Text clipped | ? | ?
+link | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+copy | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+copy | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+copy | cut off | Text clipped | ? | ?
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+version | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+version | cut off | Text clipped | ? | ?
+version | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “H” | 34,401 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “A” | 34,547 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 20,112 188x36
+addons | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 34,620 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 34,474 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 34,328 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 34,693 44x44
+addons | cut off | Text clipped | ? | ?
+addons | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+addons | contrast | Contrast failed | “Continue watching” | 20,657 166x25
+addons | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “A” | 34,524 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Rows and sources” | 91,823 117x18
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 34,433 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Open Captions” | 91,598 112x21
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “H” | 34,332 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Rows” | 91,722 36x18
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 34,717 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Added” | 297,629 41x18
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Adds a row of new festival films each week.” | 91,743 194x36
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Subtitles” | 91,621 56x18
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Finds subtitles in 60 languages.” | 91,642 107x36
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Night Owl Films” | 91,800 117x21
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Festival Picks” | 91,699 103x21
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 34,616 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Added” | 298,730 41x18
+shop | cut off | Text clipped | “Search these add-ons” | 20,168 362x52
+shop | cut off | Text clipped | ? | ?
+shop | cut off | Text clipped | “Adds rows of films in the public domain, and plays them.” | 91,458 192x36
+shop | cut off | Text clipped | “Finds copies in public archives.” | 91,559 192x18
+shop | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+shop | cut off | Text clipped | “Adds a row of new festival films each week.” | 91,743 194x36
+shop | cut off | Text clipped | “Finds the films and series kept on your own storage.” | 91,357 189x36
+shop | cut off | Text clipped | “Finds subtitles in 60 languages.” | 91,642 107x36
+shop | contrast | Contrast failed | “Continue S1 E2” | 38,575 159x46
+shop | contrast | Contrast failed | “In library” | 205,575 159x46
+letterboxd | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+letterboxd | cut off | Text clipped | ? | ?
+letterboxd | cut off | Text clipped | “Nine Floors Down” | 240,829 124x19
+letterboxd | cut off | Text clipped | “Sign in to Letterboxd” | 20,254 362x49
+settings-large | cut off | Text clipped | “Find a setting” | 20,168 362x52
+homerows-large | cut off | Text clipped | “What you were watching” | 34,225 202x83
+subtitles-large | cut off | Text clipped | “100%” | 260,641 69x41
+subtitles-large | cut off | Text clipped | “Middle” | 262,754 67x41
+subtitles-large | cut off | Text clipped | “Yellow” | 167,428 67x29
+subtitles-large | cut off | Text clipped | “Clean” | 20,427 66x31
+subtitles-large | cut off | Text clipped | “Boxed” | 93,428 67x30
+subtitles-large | cut off | Text clipped | “Usual” | 256,698 72x41
+ratings-large | cut off | Text clipped | “MDBList key” | 20,661 362x52
+ratings-large | cut off | Text clipped | “Get a key at mdblist.com” | 20,791 362x50
+shop-large | cut off | Text clipped | “Search these add-ons” | 20,168 362x52
+shop-large | cut off | Text clipped | “Finds the films and series kept on your own storage.” | 91,448 128x77
+letterboxd-large | cut off | Text clipped | “Sign in to Letterboxd” | 20,471 362x49
