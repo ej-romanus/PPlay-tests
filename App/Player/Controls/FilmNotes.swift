@@ -1,0 +1,129 @@
+import Accessibility
+import SwiftUI
+
+/// The film waits for more of itself.
+struct FilmWaiting: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    /// The play button has the middle then.
+    let showsControls: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            FilmRing()
+            if model.item.magnet != nil { TorrentWait(model: model) }
+        }
+        .position(x: layout.size.width / 2, y: showsControls ? layout.middle + layout.play / 2 + 40 : layout.size.height / 2)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Something to know about this film, for a few seconds under the top bar.
+struct FilmNote: View {
+    let text: String
+    let layout: PlayerLayout
+    /// Takes back what the text tells of.
+    var undo: (() -> Void)?
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(text).lettering(14, .medium).lineSpacing(2)
+                .multilineTextAlignment(undo == nil ? .center : .leading)
+                .padding(.vertical, 10)
+            if let undo {
+                Button(action: undo) {
+                    Text("Undo").lettering(14, .bold).underline().padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.press)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 14).padding(.trailing, undo == nil ? 14 : 0)
+        .background(.black.opacity(0.78), in: .rect(cornerRadius: theme.stillCorner))
+        .frame(maxWidth: 440)
+        .padding(.horizontal, layout.side)
+        .padding(.top, layout.underLabels(typeSize))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(undo != nil)
+        .onChange(of: text, initial: true) { AccessibilityNotification.Announcement(text).post() }
+    }
+}
+
+/// The picture is on a television, and this screen works as its remote.
+struct TelevisionNote: View {
+    /// The television's own name, if it gave one.
+    let name: String?
+    let layout: PlayerLayout
+
+    var body: some View {
+        ZStack(alignment: layout.isTall ? .top : .bottom) {
+            Color.black.opacity(0.62)
+            VStack(spacing: 6) {
+                HStack(spacing: 10) {
+                    IconView(.tv, size: 26)
+                    Text(name.map { tr("Playing on \($0)") } ?? tr("Playing on a television")).lettering(layout.isBig ? 24 : 19, .bold)
+                }
+                Text(tr("This \(device) is the remote now.")).lettering(15).foregroundStyle(Tone.filmMuted)
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .combine)
+            .padding(.horizontal, layout.side)
+            .padding(.top, layout.isTall ? layout.size.height / 2 + layout.size.width * 9 / 32 + 16 : 0)
+            .padding(.bottom, layout.isTall ? 0 : layout.dockTop + (layout.isBig ? 28 : 12))
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var device: String {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #else
+        "Mac"
+        #endif
+    }
+}
+
+/// What the player is doing right now. Read once a second, and only while it is on screen.
+struct StatisticsCard: View {
+    let model: PlayerModel
+    let layout: PlayerLayout
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
+            ForEach(model.info?.rows ?? []) { row in
+                GridRow {
+                    Text(row.name).lettering(layout.isBig ? 15 : 14).foregroundStyle(Tone.filmMuted)
+                    Text(row.value).lettering(layout.isBig ? 15 : 14, .semibold)
+                }
+            }
+        }
+        .monospacedDigit()
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(.black.opacity(0.78), in: .rect(cornerRadius: theme.stillCorner))
+        .opacity(model.info == nil ? 0 : 1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.leading, layout.side)
+        .padding(.top, layout.underLabels(typeSize))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .task {
+            while !Task.isCancelled {
+                model.refreshInfo()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+}
+
+extension PlayerLayout {
+    /// From the top to what stands below the title and its labels.
+    func underLabels(_ size: DynamicTypeSize) -> Double {
+        top + (isCompact ? 100 : 60) + (isCompact && size > .xLarge ? 16 : 0)
+    }
+}
