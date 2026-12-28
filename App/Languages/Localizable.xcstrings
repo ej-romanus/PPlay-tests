@@ -1,0 +1,5352 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ a picture" : {
+      "extractionState" : "manual"
+    },
+    "%@ and %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ can’t be used. %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ channels" : {
+      "extractionState" : "manual"
+    },
+    "%@ connected, %@ found" : {
+      "extractionState" : "manual"
+    },
+    "%@ didn’t answer" : {
+      "extractionState" : "manual"
+    },
+    "%@ doesn’t work. %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ encode" : {
+      "extractionState" : "manual"
+    },
+    "%@ episodes have played without a touch." : {
+      "extractionState" : "manual"
+    },
+    "%@ everyone is watching" : {
+      "extractionState" : "manual"
+    },
+    "%@ films" : {
+      "extractionState" : "manual"
+    },
+    "%@ For films, series and anime that aren’t made in HDR. PPlay does it while they play, in Apple’s player, and it uses more battery. In Low Power Mode it is off. For one title, choose it in the player under Picture." : {
+      "extractionState" : "manual"
+    },
+    "%@ fps" : {
+      "extractionState" : "manual"
+    },
+    "%@ from %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ from the 2000s" : {
+      "extractionState" : "manual"
+    },
+    "%@ from the 2010s" : {
+      "extractionState" : "manual"
+    },
+    "%@ from the 70s" : {
+      "extractionState" : "manual"
+    },
+    "%@ from the 80s" : {
+      "extractionState" : "manual"
+    },
+    "%@ from the 90s" : {
+      "extractionState" : "manual"
+    },
+    "%@ GB" : {
+      "extractionState" : "manual"
+    },
+    "%@ h" : {
+      "extractionState" : "manual"
+    },
+    "%@ h %@ min" : {
+      "extractionState" : "manual"
+    },
+    "%@ icon" : {
+      "extractionState" : "manual"
+    },
+    "%@ in %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ is kept for this film." : {
+      "extractionState" : "manual"
+    },
+    "%@ is kept for this series." : {
+      "extractionState" : "manual"
+    },
+    "%@ is out." : {
+      "extractionState" : "manual"
+    },
+    "%@ is ready" : {
+      "extractionState" : "manual"
+    },
+    "%@ is the best for this device" : {
+      "extractionState" : "manual"
+    },
+    "%@ isn’t used. %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ late" : {
+      "extractionState" : "manual"
+    },
+    "%@ left" : {
+      "extractionState" : "manual"
+    },
+    "%@ MB" : {
+      "extractionState" : "manual"
+    },
+    "%@ min" : {
+      "extractionState" : "manual"
+    },
+    "%@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ of %@ ms" : {
+      "extractionState" : "manual"
+    },
+    "%@ of %@ ms per frame" : {
+      "extractionState" : "manual"
+    },
+    "%@ on mobile data" : {
+      "extractionState" : "manual"
+    },
+    "%@ out of 5" : {
+      "extractionState" : "manual"
+    },
+    "%@ overall" : {
+      "extractionState" : "manual"
+    },
+    "%@ percent" : {
+      "extractionState" : "manual"
+    },
+    "%@ posters" : {
+      "extractionState" : "manual"
+    },
+    "%@ right" : {
+      "extractionState" : "manual"
+    },
+    "%@ s" : {
+      "extractionState" : "manual"
+    },
+    "%@ s earlier" : {
+      "extractionState" : "manual"
+    },
+    "%@ s later" : {
+      "extractionState" : "manual"
+    },
+    "%@ series" : {
+      "extractionState" : "manual"
+    },
+    "%@ so far" : {
+      "extractionState" : "manual"
+    },
+    "%@ so far. Still asking %@." : {
+      "extractionState" : "manual"
+    },
+    "%@ takes up %@." : {
+      "extractionState" : "manual"
+    },
+    "%@ times" : {
+      "extractionState" : "manual"
+    },
+    "%@ to %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ under 95 minutes" : {
+      "extractionState" : "manual"
+    },
+    "%@ used by PPlay, %@ free" : {
+      "extractionState" : "manual"
+    },
+    "%@ was the most this device kept up with when you tested it." : {
+      "extractionState" : "manual"
+    },
+    "%@ watched" : {
+      "extractionState" : "manual"
+    },
+    "%@ with Atmos" : {
+      "extractionState" : "manual"
+    },
+    "%@ you may have missed" : {
+      "extractionState" : "manual"
+    },
+    "%@, %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@, another" : {
+      "extractionState" : "manual"
+    },
+    "%@, described" : {
+      "extractionState" : "manual"
+    },
+    "%@, drawn in part" : {
+      "extractionState" : "manual"
+    },
+    "%@, drawn once" : {
+      "extractionState" : "manual"
+    },
+    "%@, lighter" : {
+      "extractionState" : "manual"
+    },
+    "%@, new" : {
+      "extractionState" : "manual"
+    },
+    "%@, rate or review" : {
+      "extractionState" : "manual"
+    },
+    "%@, signs" : {
+      "extractionState" : "manual"
+    },
+    "%@. Presets work in both players, and leave films in HDR or 4K as they were made. Your own shaders and the colours work on every film. For one film or series, choose it in the player." : {
+      "extractionState" : "manual"
+    },
+    "%@.%@ GB" : {
+      "extractionState" : "manual"
+    },
+    "%lld add-ons" : {
+      "extractionState" : "manual"
+    },
+    "%lld add-ons#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld add-on" } }
+      }
+    },
+    "%lld days" : {
+      "extractionState" : "manual"
+    },
+    "%lld days#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld day" } }
+      }
+    },
+    "%lld episodes" : {
+      "extractionState" : "manual"
+    },
+    "%lld episodes are missing" : {
+      "extractionState" : "manual"
+    },
+    "%lld episodes are missing#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One episode is missing" } }
+      }
+    },
+    "%lld episodes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld episode" } }
+      }
+    },
+    "%lld found" : {
+      "extractionState" : "manual"
+    },
+    "%lld found#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld found" } }
+      }
+    },
+    "%lld hours" : {
+      "extractionState" : "manual"
+    },
+    "%lld hours#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld hour" } }
+      }
+    },
+    "%lld minutes" : {
+      "extractionState" : "manual"
+    },
+    "%lld minutes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld minute" } }
+      }
+    },
+    "%lld new" : {
+      "extractionState" : "manual"
+    },
+    "%lld new episodes" : {
+      "extractionState" : "manual"
+    },
+    "%lld new episodes are out." : {
+      "extractionState" : "manual"
+    },
+    "%lld new episodes are out.#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld new episode is out." } }
+      }
+    },
+    "%lld new episodes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New episode" } }
+      }
+    },
+    "%lld new#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New episode" } }
+      }
+    },
+    "%lld people share it" : {
+      "extractionState" : "manual"
+    },
+    "%lld people share it#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld person shares it" } }
+      }
+    },
+    "%lld people, %@" : {
+      "extractionState" : "manual"
+    },
+    "%lld people, %@#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld person, %@" } }
+      }
+    },
+    "%lld picked" : {
+      "extractionState" : "manual"
+    },
+    "%lld picked#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld picked" } }
+      }
+    },
+    "%lld results" : {
+      "extractionState" : "manual"
+    },
+    "%lld results#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld result" } }
+      }
+    },
+    "%lld seasons" : {
+      "extractionState" : "manual"
+    },
+    "%lld seasons#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld season" } }
+      }
+    },
+    "%lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "%lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld second" } }
+      }
+    },
+    "%lld shaders" : {
+      "extractionState" : "manual"
+    },
+    "%lld shaders#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld shader" } }
+      }
+    },
+    "%lld sources" : {
+      "extractionState" : "manual"
+    },
+    "%lld sources#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld source" } }
+      }
+    },
+    "%lld titles" : {
+      "extractionState" : "manual"
+    },
+    "%lld titles#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld title" } }
+      }
+    },
+    "%lld wait for a connection" : {
+      "extractionState" : "manual"
+    },
+    "%lld wait for a connection#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld waits for a connection" } }
+      }
+    },
+    ", " : {
+      "extractionState" : "manual"
+    },
+    "1 hour" : {
+      "extractionState" : "manual"
+    },
+    "1080p, up to 8 GB" : {
+      "extractionState" : "manual"
+    },
+    "2× stays on" : {
+      "extractionState" : "manual"
+    },
+    "2×. Slide up to keep it" : {
+      "extractionState" : "manual"
+    },
+    "720p, up to 3 GB" : {
+      "extractionState" : "manual"
+    },
+    "80s and 90s films" : {
+      "extractionState" : "manual"
+    },
+    "A file that ends in .ttf, .otf or .ttc" : {
+      "extractionState" : "manual"
+    },
+    "A Korean film plays in Korean, for example." : {
+      "extractionState" : "manual"
+    },
+    "A larger card comes up when the pointer rests on a poster" : {
+      "extractionState" : "manual"
+    },
+    "A link to a .glsl or .hook file. Its page on GitHub works too." : {
+      "extractionState" : "manual"
+    },
+    "A look of their own" : {
+      "extractionState" : "manual"
+    },
+    "A new episode is out." : {
+      "extractionState" : "manual"
+    },
+    "A new version is ready" : {
+      "extractionState" : "manual"
+    },
+    "A row of what you kept and haven’t started" : {
+      "extractionState" : "manual"
+    },
+    "A television gets the film itself, so shaders and colours don’t show there. With Screen Mirroring they do." : {
+      "extractionState" : "manual"
+    },
+    "A to Z" : {
+      "extractionState" : "manual"
+    },
+    "a TV or AirPlay" : {
+      "extractionState" : "manual"
+    },
+    "Abc" : {
+      "extractionState" : "manual"
+    },
+    "About" : {
+      "extractionState" : "manual"
+    },
+    "About %@" : {
+      "extractionState" : "manual"
+    },
+    "Accent colour" : {
+      "extractionState" : "manual"
+    },
+    "Account" : {
+      "extractionState" : "manual"
+    },
+    "Account and settings" : {
+      "extractionState" : "manual"
+    },
+    "Acknowledgements" : {
+      "extractionState" : "manual"
+    },
+    "Action" : {
+      "extractionState" : "manual"
+    },
+    "Action comedies" : {
+      "extractionState" : "manual"
+    },
+    "Action thrillers" : {
+      "extractionState" : "manual"
+    },
+    "Action-packed crime series" : {
+      "extractionState" : "manual"
+    },
+    "Action-packed westerns" : {
+      "extractionState" : "manual"
+    },
+    "Add" : {
+      "extractionState" : "manual"
+    },
+    "Add %@" : {
+      "extractionState" : "manual"
+    },
+    "Add a file" : {
+      "extractionState" : "manual"
+    },
+    "Add a font" : {
+      "extractionState" : "manual"
+    },
+    "Add a link" : {
+      "extractionState" : "manual"
+    },
+    "Add a shader" : {
+      "extractionState" : "manual"
+    },
+    "Add an add-on" : {
+      "extractionState" : "manual"
+    },
+    "Add an Add-on…" : {
+      "extractionState" : "manual"
+    },
+    "Add the extra layer" : {
+      "extractionState" : "manual"
+    },
+    "Add to library" : {
+      "extractionState" : "manual"
+    },
+    "Add-on" : {
+      "extractionState" : "manual"
+    },
+    "Add-ons" : {
+      "extractionState" : "manual"
+    },
+    "Add-ons come from other people. Add only what you trust." : {
+      "extractionState" : "manual"
+    },
+    "Add-ons find where films and series can be played." : {
+      "extractionState" : "manual"
+    },
+    "Added" : {
+      "extractionState" : "manual"
+    },
+    "Added, %@ ms a picture" : {
+      "extractionState" : "manual"
+    },
+    "Adjust" : {
+      "extractionState" : "manual"
+    },
+    "Adjusted" : {
+      "extractionState" : "manual"
+    },
+    "Adventure" : {
+      "extractionState" : "manual"
+    },
+    "After %lld episodes" : {
+      "extractionState" : "manual"
+    },
+    "After %lld episodes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "After %lld episode" } }
+      }
+    },
+    "After skipping back" : {
+      "extractionState" : "manual"
+    },
+    "After that day it opens again once a newly signed version is installed over it. Nothing of yours gets lost." : {
+      "extractionState" : "manual"
+    },
+    "All" : {
+      "extractionState" : "manual"
+    },
+    "All %lld episodes" : {
+      "extractionState" : "manual"
+    },
+    "All %lld episodes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld episode" } }
+      }
+    },
+    "All by the preset" : {
+      "extractionState" : "manual"
+    },
+    "All of them are here" : {
+      "extractionState" : "manual"
+    },
+    "All your films came in on %@. New entries come from your public diary. What you only rate or mark as watched there comes when you bring in all your films again." : {
+      "extractionState" : "manual"
+    },
+    "Always" : {
+      "extractionState" : "manual"
+    },
+    "Always leave free" : {
+      "extractionState" : "manual"
+    },
+    "An add-on" : {
+      "extractionState" : "manual"
+    },
+    "An add-on that covers more may have its details." : {
+      "extractionState" : "manual"
+    },
+    "An upright iPhone has room for six below the timeline. Whatever isn’t there is under More in the player." : {
+      "extractionState" : "manual"
+    },
+    "Animal series" : {
+      "extractionState" : "manual"
+    },
+    "Animals" : {
+      "extractionState" : "manual"
+    },
+    "Animated action" : {
+      "extractionState" : "manual"
+    },
+    "Animated comedies" : {
+      "extractionState" : "manual"
+    },
+    "Animated family films" : {
+      "extractionState" : "manual"
+    },
+    "Animated fantasy" : {
+      "extractionState" : "manual"
+    },
+    "Animated films" : {
+      "extractionState" : "manual"
+    },
+    "Animated series" : {
+      "extractionState" : "manual"
+    },
+    "Animation" : {
+      "extractionState" : "manual"
+    },
+    "Anime" : {
+      "extractionState" : "manual"
+    },
+    "Anime often has them. %@" : {
+      "extractionState" : "manual"
+    },
+    "Anime, poor quality" : {
+      "extractionState" : "manual"
+    },
+    "Anime, true to the original" : {
+      "extractionState" : "manual"
+    },
+    "Anime4K %@, softer lines" : {
+      "extractionState" : "manual"
+    },
+    "Anime4K test" : {
+      "extractionState" : "manual"
+    },
+    "Another name" : {
+      "extractionState" : "manual"
+    },
+    "Another source carries on from there." : {
+      "extractionState" : "manual"
+    },
+    "Another source may work." : {
+      "extractionState" : "manual"
+    },
+    "Any %@" : {
+      "extractionState" : "manual"
+    },
+    "Any colour" : {
+      "extractionState" : "manual"
+    },
+    "Any genre" : {
+      "extractionState" : "manual"
+    },
+    "App icon" : {
+      "extractionState" : "manual"
+    },
+    "Appearance" : {
+      "extractionState" : "manual"
+    },
+    "Apple can’t open this file type" : {
+      "extractionState" : "manual"
+    },
+    "Apple can’t play this film’s video format" : {
+      "extractionState" : "manual"
+    },
+    "Apple can’t play this MKV’s audio format" : {
+      "extractionState" : "manual"
+    },
+    "Apple can’t play this MKV’s video format" : {
+      "extractionState" : "manual"
+    },
+    "Apple’s" : {
+      "extractionState" : "manual"
+    },
+    "Apple’s player" : {
+      "extractionState" : "manual"
+    },
+    "Apple’s upscaler" : {
+      "extractionState" : "manual"
+    },
+    "Approve it in the browser" : {
+      "extractionState" : "manual"
+    },
+    "ArtCNN, cleaner" : {
+      "extractionState" : "manual"
+    },
+    "ArtCNN, cleaner and sharper" : {
+      "extractionState" : "manual"
+    },
+    "ArtCNN, cleaner and sharper, large" : {
+      "extractionState" : "manual"
+    },
+    "ArtCNN, cleaner, large" : {
+      "extractionState" : "manual"
+    },
+    "ArtCNN, large" : {
+      "extractionState" : "manual"
+    },
+    "As an ordinary picture" : {
+      "extractionState" : "manual"
+    },
+    "As HDR always" : {
+      "extractionState" : "manual"
+    },
+    "As in films that came out in both. Titles that were compared follow their own HDR version. Of the others, anime gets slightly deeper shade and no brighter lights, and the rest gets about half as bright again, with lights up to four times as bright." : {
+      "extractionState" : "manual"
+    },
+    "As in the file" : {
+      "extractionState" : "manual"
+    },
+    "As it is shown" : {
+      "extractionState" : "manual"
+    },
+    "As it was made" : {
+      "extractionState" : "manual"
+    },
+    "As plain text" : {
+      "extractionState" : "manual"
+    },
+    "As they were made" : {
+      "extractionState" : "manual"
+    },
+    "As usual" : {
+      "extractionState" : "manual"
+    },
+    "As you picked" : {
+      "extractionState" : "manual"
+    },
+    "Ask again" : {
+      "extractionState" : "manual"
+    },
+    "Ask if you’re still there" : {
+      "extractionState" : "manual"
+    },
+    "Asked %@" : {
+      "extractionState" : "manual"
+    },
+    "Asking %@" : {
+      "extractionState" : "manual"
+    },
+    "Asking %@." : {
+      "extractionState" : "manual"
+    },
+    "Asking for a code" : {
+      "extractionState" : "manual"
+    },
+    "Asking your add-ons" : {
+      "extractionState" : "manual"
+    },
+    "Asks what to do with it" : {
+      "extractionState" : "manual"
+    },
+    "Asks your subtitle add-ons when a film has none." : {
+      "extractionState" : "manual"
+    },
+    "At sea" : {
+      "extractionState" : "manual"
+    },
+    "At the end" : {
+      "extractionState" : "manual"
+    },
+    "At the film’s speed" : {
+      "extractionState" : "manual"
+    },
+    "At the top" : {
+      "extractionState" : "manual"
+    },
+    "Audio" : {
+      "extractionState" : "manual"
+    },
+    "Audio & subs" : {
+      "extractionState" : "manual"
+    },
+    "Audio & subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Audio and subtitles" : {
+      "extractionState" : "manual"
+    },
+    "audio and subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Australian %@" : {
+      "extractionState" : "manual"
+    },
+    "Automatic" : {
+      "extractionState" : "manual"
+    },
+    "Award-winning %@" : {
+      "extractionState" : "manual"
+    },
+    "Back" : {
+      "extractionState" : "manual"
+    },
+    "Back %lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "Back %lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Back %lld second" } }
+      }
+    },
+    "Back to %@" : {
+      "extractionState" : "manual"
+    },
+    "Back to how the file has them" : {
+      "extractionState" : "manual"
+    },
+    "Back to the credits" : {
+      "extractionState" : "manual"
+    },
+    "Back to the main window" : {
+      "extractionState" : "manual"
+    },
+    "Back to the opening" : {
+      "extractionState" : "manual"
+    },
+    "Back to the preview" : {
+      "extractionState" : "manual"
+    },
+    "Back to the recap" : {
+      "extractionState" : "manual"
+    },
+    "Based on real lives" : {
+      "extractionState" : "manual"
+    },
+    "Battery saver" : {
+      "extractionState" : "manual"
+    },
+    "Because you loved %@" : {
+      "extractionState" : "manual"
+    },
+    "Because you watched %@" : {
+      "extractionState" : "manual"
+    },
+    "Below others, this film can only show subtitles from a file." : {
+      "extractionState" : "manual"
+    },
+    "Below the timeline" : {
+      "extractionState" : "manual"
+    },
+    "Best" : {
+      "extractionState" : "manual"
+    },
+    "Best compatibility" : {
+      "extractionState" : "manual"
+    },
+    "Best for mobile data" : {
+      "extractionState" : "manual"
+    },
+    "Best known for" : {
+      "extractionState" : "manual"
+    },
+    "Best on SeaDex" : {
+      "extractionState" : "manual"
+    },
+    "Best quality" : {
+      "extractionState" : "manual"
+    },
+    "Best quality and compatibility" : {
+      "extractionState" : "manual"
+    },
+    "Better without Anime4K" : {
+      "extractionState" : "manual"
+    },
+    "Biographical series" : {
+      "extractionState" : "manual"
+    },
+    "Biographies" : {
+      "extractionState" : "manual"
+    },
+    "Biography" : {
+      "extractionState" : "manual"
+    },
+    "Bittersweet comedies" : {
+      "extractionState" : "manual"
+    },
+    "Black" : {
+      "extractionState" : "manual"
+    },
+    "Black bars" : {
+      "extractionState" : "manual"
+    },
+    "Blackout" : {
+      "extractionState" : "manual"
+    },
+    "Blue" : {
+      "extractionState" : "manual"
+    },
+    "Bold" : {
+      "extractionState" : "manual"
+    },
+    "Bold, restored lines for anime. Each size has more detail and more work." : {
+      "extractionState" : "manual"
+    },
+    "Bolder lines, further from the original" : {
+      "extractionState" : "manual"
+    },
+    "Box" : {
+      "extractionState" : "manual"
+    },
+    "Boxed" : {
+      "extractionState" : "manual"
+    },
+    "Brazilian %@" : {
+      "extractionState" : "manual"
+    },
+    "Brightness" : {
+      "extractionState" : "manual"
+    },
+    "Brightness and volume by swiping" : {
+      "extractionState" : "manual"
+    },
+    "Brightness on the left half, volume on the right." : {
+      "extractionState" : "manual"
+    },
+    "Brightness over HDR" : {
+      "extractionState" : "manual"
+    },
+    "Bring in all your films" : {
+      "extractionState" : "manual"
+    },
+    "Bring in all your films again" : {
+      "extractionState" : "manual"
+    },
+    "Bringing in your films" : {
+      "extractionState" : "manual"
+    },
+    "Brings back sharpness after enlarging" : {
+      "extractionState" : "manual"
+    },
+    "Brings out fine texture" : {
+      "extractionState" : "manual"
+    },
+    "Brings voices forward and the rest back a little." : {
+      "extractionState" : "manual"
+    },
+    "British %@" : {
+      "extractionState" : "manual"
+    },
+    "British series" : {
+      "extractionState" : "manual"
+    },
+    "Built in" : {
+      "extractionState" : "manual"
+    },
+    "Button for 3 seconds" : {
+      "extractionState" : "manual"
+    },
+    "Buttons" : {
+      "extractionState" : "manual"
+    },
+    "By the preset" : {
+      "extractionState" : "manual"
+    },
+    "Calendar" : {
+      "extractionState" : "manual"
+    },
+    "Canadian %@" : {
+      "extractionState" : "manual"
+    },
+    "Cancel" : {
+      "extractionState" : "manual"
+    },
+    "Carry on" : {
+      "extractionState" : "manual"
+    },
+    "Carry on with all" : {
+      "extractionState" : "manual"
+    },
+    "Cartoons for the family" : {
+      "extractionState" : "manual"
+    },
+    "Cast" : {
+      "extractionState" : "manual"
+    },
+    "Change" : {
+      "extractionState" : "manual"
+    },
+    "Changed" : {
+      "extractionState" : "manual"
+    },
+    "Channel" : {
+      "extractionState" : "manual"
+    },
+    "Channels" : {
+      "extractionState" : "manual"
+    },
+    "Chapter %@" : {
+      "extractionState" : "manual"
+    },
+    "Chapter %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Chapters" : {
+      "extractionState" : "manual"
+    },
+    "Check again" : {
+      "extractionState" : "manual"
+    },
+    "Check for updates" : {
+      "extractionState" : "manual"
+    },
+    "Check for Updates…" : {
+      "extractionState" : "manual"
+    },
+    "Check the link" : {
+      "extractionState" : "manual"
+    },
+    "Check the link and your connection. The add-on may also be down for now." : {
+      "extractionState" : "manual"
+    },
+    "Check the spelling, or try the name of someone in it." : {
+      "extractionState" : "manual"
+    },
+    "Checking" : {
+      "extractionState" : "manual"
+    },
+    "Checking the key" : {
+      "extractionState" : "manual"
+    },
+    "Chinese %@" : {
+      "extractionState" : "manual"
+    },
+    "Choose a month" : {
+      "extractionState" : "manual"
+    },
+    "Choose a source" : {
+      "extractionState" : "manual"
+    },
+    "Choose a video" : {
+      "extractionState" : "manual"
+    },
+    "Choose another video" : {
+      "extractionState" : "manual"
+    },
+    "Choose Download on a film’s page, or the arrow beside a season. It then plays without a connection." : {
+      "extractionState" : "manual"
+    },
+    "Choose the buttons" : {
+      "extractionState" : "manual"
+    },
+    "Choose the first ones before." : {
+      "extractionState" : "manual"
+    },
+    "Christmas films" : {
+      "extractionState" : "manual"
+    },
+    "Cinema" : {
+      "extractionState" : "manual"
+    },
+    "Classic %@" : {
+      "extractionState" : "manual"
+    },
+    "Classics" : {
+      "extractionState" : "manual"
+    },
+    "Clean" : {
+      "extractionState" : "manual"
+    },
+    "Clean colour edges" : {
+      "extractionState" : "manual"
+    },
+    "Clean edges and smooth colours" : {
+      "extractionState" : "manual"
+    },
+    "Cleans off what heavy compression left" : {
+      "extractionState" : "manual"
+    },
+    "cleans up its colours" : {
+      "extractionState" : "manual"
+    },
+    "Clear" : {
+      "extractionState" : "manual"
+    },
+    "Clearer speech" : {
+      "extractionState" : "manual"
+    },
+    "Click Export your data on this page, and PPlay takes the file. You don’t have to save or open it." : {
+      "extractionState" : "manual"
+    },
+    "Click the plus on any film or series and it waits for you here, on every device you sign in on." : {
+      "extractionState" : "manual"
+    },
+    "Close" : {
+      "extractionState" : "manual"
+    },
+    "Close Film" : {
+      "extractionState" : "manual"
+    },
+    "Close film" : {
+      "extractionState" : "manual"
+    },
+    "Close Small Window" : {
+      "extractionState" : "manual"
+    },
+    "Closed" : {
+      "extractionState" : "manual"
+    },
+    "Closer than plain sizing, with next to no work" : {
+      "extractionState" : "manual"
+    },
+    "Closer, with seven times the work" : {
+      "extractionState" : "manual"
+    },
+    "Code %@" : {
+      "extractionState" : "manual"
+    },
+    "Colour" : {
+      "extractionState" : "manual"
+    },
+    "Colour bands" : {
+      "extractionState" : "manual"
+    },
+    "Colour detail" : {
+      "extractionState" : "manual"
+    },
+    "Colour of the box" : {
+      "extractionState" : "manual"
+    },
+    "Colour of the edge" : {
+      "extractionState" : "manual"
+    },
+    "Colours" : {
+      "extractionState" : "manual"
+    },
+    "Comedies" : {
+      "extractionState" : "manual"
+    },
+    "Comedy" : {
+      "extractionState" : "manual"
+    },
+    "Comedy dramas" : {
+      "extractionState" : "manual"
+    },
+    "Comes out %@" : {
+      "extractionState" : "manual"
+    },
+    "Coming this week" : {
+      "extractionState" : "manual"
+    },
+    "Commentary" : {
+      "extractionState" : "manual"
+    },
+    "Compare" : {
+      "extractionState" : "manual"
+    },
+    "Compare side by side" : {
+      "extractionState" : "manual"
+    },
+    "Comparing with the film" : {
+      "extractionState" : "manual"
+    },
+    "Connect to the internet, then ask again." : {
+      "extractionState" : "manual"
+    },
+    "Connect to the internet, then try again." : {
+      "extractionState" : "manual"
+    },
+    "Continue" : {
+      "extractionState" : "manual"
+    },
+    "Continue watching" : {
+      "extractionState" : "manual"
+    },
+    "Continue without an account" : {
+      "extractionState" : "manual"
+    },
+    "Contrast" : {
+      "extractionState" : "manual"
+    },
+    "Cool" : {
+      "extractionState" : "manual"
+    },
+    "Copy the add-on’s whole link. It usually ends in manifest.json." : {
+      "extractionState" : "manual"
+    },
+    "Copy your settings" : {
+      "extractionState" : "manual"
+    },
+    "Country" : {
+      "extractionState" : "manual"
+    },
+    "Courtroom series" : {
+      "extractionState" : "manual"
+    },
+    "Covers the picture and name of episodes you haven’t watched." : {
+      "extractionState" : "manual"
+    },
+    "Crashes" : {
+      "extractionState" : "manual"
+    },
+    "Created" : {
+      "extractionState" : "manual"
+    },
+    "Credits" : {
+      "extractionState" : "manual"
+    },
+    "Crime" : {
+      "extractionState" : "manual"
+    },
+    "Crime comedies" : {
+      "extractionState" : "manual"
+    },
+    "Crime dramas" : {
+      "extractionState" : "manual"
+    },
+    "Crime thrillers" : {
+      "extractionState" : "manual"
+    },
+    "Crisper edges, further from the original" : {
+      "extractionState" : "manual"
+    },
+    "CuNNy, large" : {
+      "extractionState" : "manual"
+    },
+    "Dark blue" : {
+      "extractionState" : "manual"
+    },
+    "Dark fantasy" : {
+      "extractionState" : "manual"
+    },
+    "Dark grey" : {
+      "extractionState" : "manual"
+    },
+    "Darker lines in anime" : {
+      "extractionState" : "manual"
+    },
+    "Daylight" : {
+      "extractionState" : "manual"
+    },
+    "Decoding" : {
+      "extractionState" : "manual"
+    },
+    "Delete" : {
+      "extractionState" : "manual"
+    },
+    "Delete %@?" : {
+      "extractionState" : "manual"
+    },
+    "Detail" : {
+      "extractionState" : "manual"
+    },
+    "Details" : {
+      "extractionState" : "manual"
+    },
+    "Detective series" : {
+      "extractionState" : "manual"
+    },
+    "Detectives and mysteries" : {
+      "extractionState" : "manual"
+    },
+    "Detectives on the case" : {
+      "extractionState" : "manual"
+    },
+    "Device" : {
+      "extractionState" : "manual"
+    },
+    "Directed" : {
+      "extractionState" : "manual"
+    },
+    "Director" : {
+      "extractionState" : "manual"
+    },
+    "Directors" : {
+      "extractionState" : "manual"
+    },
+    "Discover" : {
+      "extractionState" : "manual"
+    },
+    "Documentaries" : {
+      "extractionState" : "manual"
+    },
+    "Documentaries about history" : {
+      "extractionState" : "manual"
+    },
+    "Documentary" : {
+      "extractionState" : "manual"
+    },
+    "Dolby Atmos and DTS:X play as ordinary surround while one of these is on." : {
+      "extractionState" : "manual"
+    },
+    "Dolby Vision and most HDR films play in Apple’s player, which shows them in full. This is for the others." : {
+      "extractionState" : "manual"
+    },
+    "Dolby Vision can’t be made for this here. The film shows in HDR." : {
+      "extractionState" : "manual"
+    },
+    "Dolby Vision from 4K Blu-rays" : {
+      "extractionState" : "manual"
+    },
+    "Dolby Vision stays as it is. Your shaders only bring out edges." : {
+      "extractionState" : "manual"
+    },
+    "Done" : {
+      "extractionState" : "manual"
+    },
+    "Download" : {
+      "extractionState" : "manual"
+    },
+    "Download %@" : {
+      "extractionState" : "manual"
+    },
+    "Download episodes" : {
+      "extractionState" : "manual"
+    },
+    "Download failed" : {
+      "extractionState" : "manual"
+    },
+    "Download it" : {
+      "extractionState" : "manual"
+    },
+    "Download paused" : {
+      "extractionState" : "manual"
+    },
+    "Download speed" : {
+      "extractionState" : "manual"
+    },
+    "Download this one instead" : {
+      "extractionState" : "manual"
+    },
+    "Downloaded" : {
+      "extractionState" : "manual"
+    },
+    "Downloaded ahead" : {
+      "extractionState" : "manual"
+    },
+    "Downloading" : {
+      "extractionState" : "manual"
+    },
+    "Downloads" : {
+      "extractionState" : "manual"
+    },
+    "Downloads from a link carry on while PPlay is closed. Torrents only carry on while it is open." : {
+      "extractionState" : "manual"
+    },
+    "Drag the line to move it" : {
+      "extractionState" : "manual"
+    },
+    "Drag to move, pinch to resize" : {
+      "extractionState" : "manual"
+    },
+    "Drama" : {
+      "extractionState" : "manual"
+    },
+    "Dramas" : {
+      "extractionState" : "manual"
+    },
+    "Drawing" : {
+      "extractionState" : "manual"
+    },
+    "Drawn by mpv" : {
+      "extractionState" : "manual"
+    },
+    "Drive-in" : {
+      "extractionState" : "manual"
+    },
+    "Dropped frames" : {
+      "extractionState" : "manual"
+    },
+    "Dutch %@" : {
+      "extractionState" : "manual"
+    },
+    "DVD remux" : {
+      "extractionState" : "manual"
+    },
+    "Each output keeps its own settings, so your headphones don’t change the speakers." : {
+      "extractionState" : "manual"
+    },
+    "Each size plays for some seconds. This takes about half a minute." : {
+      "extractionState" : "manual"
+    },
+    "Ease off again" : {
+      "extractionState" : "manual"
+    },
+    "Ease off when it’s too much work" : {
+      "extractionState" : "manual"
+    },
+    "Edge" : {
+      "extractionState" : "manual"
+    },
+    "Email" : {
+      "extractionState" : "manual"
+    },
+    "Emmy winners" : {
+      "extractionState" : "manual"
+    },
+    "Encode" : {
+      "extractionState" : "manual"
+    },
+    "End the part here" : {
+      "extractionState" : "manual"
+    },
+    "End-of-the-world series" : {
+      "extractionState" : "manual"
+    },
+    "Ends at %@" : {
+      "extractionState" : "manual"
+    },
+    "Enlarge" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges and sharpens" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges anime and takes off noise" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges anime from poor streams" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges anime from poor streams, with more detail" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges anime with bold lines" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges drawings" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges drawings, with more detail" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges films and series, the closest to the original" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges films with next to no work" : {
+      "extractionState" : "manual"
+    },
+    "enlarges it more finely" : {
+      "extractionState" : "manual"
+    },
+    "Enlarges without halos" : {
+      "extractionState" : "manual"
+    },
+    "Enlarging" : {
+      "extractionState" : "manual"
+    },
+    "Enter a web address that starts with http or https, or a magnet link." : {
+      "extractionState" : "manual"
+    },
+    "Episode" : {
+      "extractionState" : "manual"
+    },
+    "Episode %@" : {
+      "extractionState" : "manual"
+    },
+    "episode %@" : {
+      "extractionState" : "manual"
+    },
+    "Episodes" : {
+      "extractionState" : "manual"
+    },
+    "Episodes %@" : {
+      "extractionState" : "manual"
+    },
+    "Even loudness" : {
+      "extractionState" : "manual"
+    },
+    "Even more %@" : {
+      "extractionState" : "manual"
+    },
+    "Even the smallest size is too much here. The film plays as before." : {
+      "extractionState" : "manual"
+    },
+    "Every episode that is out is on this device or on its way." : {
+      "extractionState" : "manual"
+    },
+    "Every film about as loud as the last." : {
+      "extractionState" : "manual"
+    },
+    "Every film and episode you finish comes together here, month by month." : {
+      "extractionState" : "manual"
+    },
+    "Every film gets these shaders now." : {
+      "extractionState" : "manual"
+    },
+    "Every film sounds like this on %@." : {
+      "extractionState" : "manual"
+    },
+    "Every film starts with %@ now." : {
+      "extractionState" : "manual"
+    },
+    "Every language" : {
+      "extractionState" : "manual"
+    },
+    "Every ordinary film shows in HDR now." : {
+      "extractionState" : "manual"
+    },
+    "Everything you chose in Settings, in one small file. Send it to your other device and open it here on that one. Your account, add-ons, searches and what you watched aren’t in it." : {
+      "extractionState" : "manual"
+    },
+    "Family" : {
+      "extractionState" : "manual"
+    },
+    "Family adventures" : {
+      "extractionState" : "manual"
+    },
+    "Fantasy" : {
+      "extractionState" : "manual"
+    },
+    "Fantasy adventure series" : {
+      "extractionState" : "manual"
+    },
+    "Fantasy adventures" : {
+      "extractionState" : "manual"
+    },
+    "Fantasy dramas" : {
+      "extractionState" : "manual"
+    },
+    "Fantasy romances" : {
+      "extractionState" : "manual"
+    },
+    "Fast" : {
+      "extractionState" : "manual"
+    },
+    "Faster" : {
+      "extractionState" : "manual"
+    },
+    "Featured" : {
+      "extractionState" : "manual"
+    },
+    "Fighters and assassins" : {
+      "extractionState" : "manual"
+    },
+    "Fill screen" : {
+      "extractionState" : "manual"
+    },
+    "Fill the Screen" : {
+      "extractionState" : "manual"
+    },
+    "Fill the screen" : {
+      "extractionState" : "manual"
+    },
+    "Fill the screen or not" : {
+      "extractionState" : "manual"
+    },
+    "Fill the screen, or show the whole picture" : {
+      "extractionState" : "manual"
+    },
+    "Fills the screen" : {
+      "extractionState" : "manual"
+    },
+    "Film" : {
+      "extractionState" : "manual"
+    },
+    "Film-Noir" : {
+      "extractionState" : "manual"
+    },
+    "Films" : {
+      "extractionState" : "manual"
+    },
+    "Films from a Blu-ray often have black above and below them, and old series at their sides. In Apple’s player the film then takes that room." : {
+      "extractionState" : "manual"
+    },
+    "Films from Letterboxd count as seen in suggestions, and aren’t marked as watched in Stremio. PPlay looks up the ones you rated highly by name in Stremio’s public list of films." : {
+      "extractionState" : "manual"
+    },
+    "Films in 4K need no Anime4K. Play something smaller first." : {
+      "extractionState" : "manual"
+    },
+    "Films larger than the screen" : {
+      "extractionState" : "manual"
+    },
+    "Films say in their chapters where these parts are. For the rest PPlay asks public lists, which only get the film’s number and length." : {
+      "extractionState" : "manual"
+    },
+    "Films start with" : {
+      "extractionState" : "manual"
+    },
+    "Films under 90 minutes" : {
+      "extractionState" : "manual"
+    },
+    "films, for %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "films" } }
+      }
+    },
+    "films, for %lld#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "film" } }
+      }
+    },
+    "Films, poor quality" : {
+      "extractionState" : "manual"
+    },
+    "Films, series and people" : {
+      "extractionState" : "manual"
+    },
+    "Films, sharp" : {
+      "extractionState" : "manual"
+    },
+    "Films, with little work" : {
+      "extractionState" : "manual"
+    },
+    "Find a setting" : {
+      "extractionState" : "manual"
+    },
+    "Find add-ons" : {
+      "extractionState" : "manual"
+    },
+    "Find an add-on" : {
+      "extractionState" : "manual"
+    },
+    "Find missing ones by itself" : {
+      "extractionState" : "manual"
+    },
+    "Find more" : {
+      "extractionState" : "manual"
+    },
+    "Find something" : {
+      "extractionState" : "manual"
+    },
+    "Find subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Find the best size for this device" : {
+      "extractionState" : "manual"
+    },
+    "Finding %lld sources" : {
+      "extractionState" : "manual"
+    },
+    "Finding %lld sources#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Finding a source" } }
+      }
+    },
+    "Finding a source" : {
+      "extractionState" : "manual"
+    },
+    "Finds colour edges in the brightness" : {
+      "extractionState" : "manual"
+    },
+    "Find…" : {
+      "extractionState" : "manual"
+    },
+    "Fine" : {
+      "extractionState" : "manual"
+    },
+    "Fine-tune the presets" : {
+      "extractionState" : "manual"
+    },
+    "Finished downloads" : {
+      "extractionState" : "manual"
+    },
+    "First picture" : {
+      "extractionState" : "manual"
+    },
+    "Fit their timing to the film" : {
+      "extractionState" : "manual"
+    },
+    "Fit them to the film" : {
+      "extractionState" : "manual"
+    },
+    "Fit to screen" : {
+      "extractionState" : "manual"
+    },
+    "Fits the film, the screen and the battery" : {
+      "extractionState" : "manual"
+    },
+    "Fonts and colours stay as the film’s makers chose them. The size and height follow yours, and signs keep their places." : {
+      "extractionState" : "manual"
+    },
+    "For a moment, even when subtitles are off." : {
+      "extractionState" : "manual"
+    },
+    "For accounts without a password, such as those made with Facebook or Apple." : {
+      "extractionState" : "manual"
+    },
+    "For all anime." : {
+      "extractionState" : "manual"
+    },
+    "For anime from poor streams" : {
+      "extractionState" : "manual"
+    },
+    "For clean drawings" : {
+      "extractionState" : "manual"
+    },
+    "For drawings with noise or blocks" : {
+      "extractionState" : "manual"
+    },
+    "For DVDs and old broadcasts" : {
+      "extractionState" : "manual"
+    },
+    "For every film." : {
+      "extractionState" : "manual"
+    },
+    "For Halloween" : {
+      "extractionState" : "manual"
+    },
+    "For high windows, below the film." : {
+      "extractionState" : "manual"
+    },
+    "For other languages" : {
+      "extractionState" : "manual"
+    },
+    "For sideways. Upright has its own place." : {
+      "extractionState" : "manual"
+    },
+    "For the whole family" : {
+      "extractionState" : "manual"
+    },
+    "For this film PPlay %@." : {
+      "extractionState" : "manual"
+    },
+    "For upright. Sideways has its own place." : {
+      "extractionState" : "manual"
+    },
+    "For Valentine’s Day" : {
+      "extractionState" : "manual"
+    },
+    "Forget" : {
+      "extractionState" : "manual"
+    },
+    "Forget %@" : {
+      "extractionState" : "manual"
+    },
+    "Forget all of it" : {
+      "extractionState" : "manual"
+    },
+    "Forget my place" : {
+      "extractionState" : "manual"
+    },
+    "Forgot password?" : {
+      "extractionState" : "manual"
+    },
+    "Forward %lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "Forward %lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Forward %lld second" } }
+      }
+    },
+    "Frame rate" : {
+      "extractionState" : "manual"
+    },
+    "French %@" : {
+      "extractionState" : "manual"
+    },
+    "From %@" : {
+      "extractionState" : "manual"
+    },
+    "From a link" : {
+      "extractionState" : "manual"
+    },
+    "From an add-on" : {
+      "extractionState" : "manual"
+    },
+    "From brightness" : {
+      "extractionState" : "manual"
+    },
+    "From Files" : {
+      "extractionState" : "manual"
+    },
+    "From the models folder in Files" : {
+      "extractionState" : "manual"
+    },
+    "From your add-ons" : {
+      "extractionState" : "manual"
+    },
+    "From your library" : {
+      "extractionState" : "manual"
+    },
+    "Full disc" : {
+      "extractionState" : "manual"
+    },
+    "Full screen" : {
+      "extractionState" : "manual"
+    },
+    "Game shows" : {
+      "extractionState" : "manual"
+    },
+    "Game-Show" : {
+      "extractionState" : "manual"
+    },
+    "Genre" : {
+      "extractionState" : "manual"
+    },
+    "Genres" : {
+      "extractionState" : "manual"
+    },
+    "German %@" : {
+      "extractionState" : "manual"
+    },
+    "Get a key at mdblist.com" : {
+      "extractionState" : "manual"
+    },
+    "Get something to watch" : {
+      "extractionState" : "manual"
+    },
+    "Getting a new link" : {
+      "extractionState" : "manual"
+    },
+    "Getting ready" : {
+      "extractionState" : "manual"
+    },
+    "Getting ready…" : {
+      "extractionState" : "manual"
+    },
+    "Getting your picture" : {
+      "extractionState" : "manual"
+    },
+    "Ghost series" : {
+      "extractionState" : "manual"
+    },
+    "Gives you" : {
+      "extractionState" : "manual"
+    },
+    "Gives you %@" : {
+      "extractionState" : "manual"
+    },
+    "Go" : {
+      "extractionState" : "manual"
+    },
+    "Go back on resuming" : {
+      "extractionState" : "manual"
+    },
+    "Go to %@" : {
+      "extractionState" : "manual"
+    },
+    "Go to today" : {
+      "extractionState" : "manual"
+    },
+    "Goes on with another one by itself. Otherwise there is a button." : {
+      "extractionState" : "manual"
+    },
+    "Good night. Click for 10 more minutes." : {
+      "extractionState" : "manual"
+    },
+    "Good night. Tap for 10 more minutes." : {
+      "extractionState" : "manual"
+    },
+    "Green" : {
+      "extractionState" : "manual"
+    },
+    "Grey" : {
+      "extractionState" : "manual"
+    },
+    "Hardware" : {
+      "extractionState" : "manual"
+    },
+    "Hardware, with a copy" : {
+      "extractionState" : "manual"
+    },
+    "Haunted houses and ghosts" : {
+      "extractionState" : "manual"
+    },
+    "HDR for every film" : {
+      "extractionState" : "manual"
+    },
+    "HDR in mpv" : {
+      "extractionState" : "manual"
+    },
+    "HDR, high dynamic range" : {
+      "extractionState" : "manual"
+    },
+    "HDR, up to %@ times as bright as white" : {
+      "extractionState" : "manual"
+    },
+    "Heavy" : {
+      "extractionState" : "manual"
+    },
+    "Height" : {
+      "extractionState" : "manual"
+    },
+    "Height of the subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Heists and robberies" : {
+      "extractionState" : "manual"
+    },
+    "Hidden gems" : {
+      "extractionState" : "manual"
+    },
+    "Hide" : {
+      "extractionState" : "manual"
+    },
+    "Hide spoilers" : {
+      "extractionState" : "manual"
+    },
+    "Highly rated %@" : {
+      "extractionState" : "manual"
+    },
+    "Historical dramas" : {
+      "extractionState" : "manual"
+    },
+    "Historical films" : {
+      "extractionState" : "manual"
+    },
+    "Historical series" : {
+      "extractionState" : "manual"
+    },
+    "History" : {
+      "extractionState" : "manual"
+    },
+    "History documentaries" : {
+      "extractionState" : "manual"
+    },
+    "Hold a row and drag it to move it. What you were watching always comes before them." : {
+      "extractionState" : "manual"
+    },
+    "Hold for double speed" : {
+      "extractionState" : "manual"
+    },
+    "Hold to compare" : {
+      "extractionState" : "manual"
+    },
+    "Hold to unlock" : {
+      "extractionState" : "manual"
+    },
+    "Home" : {
+      "extractionState" : "manual"
+    },
+    "Home and “More like this” leave these out. Search still finds them." : {
+      "extractionState" : "manual"
+    },
+    "Home didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "Horror" : {
+      "extractionState" : "manual"
+    },
+    "Horror comedies" : {
+      "extractionState" : "manual"
+    },
+    "Horror dramas" : {
+      "extractionState" : "manual"
+    },
+    "Horror mysteries" : {
+      "extractionState" : "manual"
+    },
+    "Hospitals and doctors" : {
+      "extractionState" : "manual"
+    },
+    "Hot" : {
+      "extractionState" : "manual"
+    },
+    "hours, for %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "hours" } }
+      }
+    },
+    "hours, for %lld#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "hour" } }
+      }
+    },
+    "How downloads work" : {
+      "extractionState" : "manual"
+    },
+    "How long they stay" : {
+      "extractionState" : "manual"
+    },
+    "IMDb’s and Metacritic’s scores stand beside a title’s year. Metacritic’s is there for most films and a few series. With a key from MDBList it is there for more of them, and Rotten Tomatoes and Letterboxd come with it." : {
+      "extractionState" : "manual"
+    },
+    "In HDR, %@" : {
+      "extractionState" : "manual"
+    },
+    "In library" : {
+      "extractionState" : "manual"
+    },
+    "In my style" : {
+      "extractionState" : "manual"
+    },
+    "In New York" : {
+      "extractionState" : "manual"
+    },
+    "In the kitchen" : {
+      "extractionState" : "manual"
+    },
+    "In the player you can also drag them to where you want them: Subtitles, then Style and place." : {
+      "extractionState" : "manual"
+    },
+    "In the player you can test which size this device keeps up with: Picture, then My shaders." : {
+      "extractionState" : "manual"
+    },
+    "In the small window iOS shows the film as it was made." : {
+      "extractionState" : "manual"
+    },
+    "In use" : {
+      "extractionState" : "manual"
+    },
+    "In your library" : {
+      "extractionState" : "manual"
+    },
+    "Indian %@" : {
+      "extractionState" : "manual"
+    },
+    "Irish %@" : {
+      "extractionState" : "manual"
+    },
+    "It answers from the next film you open." : {
+      "extractionState" : "manual"
+    },
+    "It belongs to every account and can't be changed." : {
+      "extractionState" : "manual"
+    },
+    "It changes the film before its colours are known, which only mpv can do." : {
+      "extractionState" : "manual"
+    },
+    "It comes in as soon as you’re online again." : {
+      "extractionState" : "manual"
+    },
+    "It compares neighbouring dots in a way that only mpv can do." : {
+      "extractionState" : "manual"
+    },
+    "It crashed" : {
+      "extractionState" : "manual"
+    },
+    "It didn’t come through." : {
+      "extractionState" : "manual"
+    },
+    "It downloads while you watch" : {
+      "extractionState" : "manual"
+    },
+    "It has a mistake in it, or needs something that only mpv has." : {
+      "extractionState" : "manual"
+    },
+    "It has a table in a form that only mpv can read." : {
+      "extractionState" : "manual"
+    },
+    "It has to be set up on its own page first." : {
+      "extractionState" : "manual"
+    },
+    "It is already there." : {
+      "extractionState" : "manual"
+    },
+    "It is also taken out of your sets." : {
+      "extractionState" : "manual"
+    },
+    "It is downloaded." : {
+      "extractionState" : "manual"
+    },
+    "It is no longer in your library." : {
+      "extractionState" : "manual"
+    },
+    "It is no longer there." : {
+      "extractionState" : "manual"
+    },
+    "It keeps notes from one picture to the next, which only mpv can do." : {
+      "extractionState" : "manual"
+    },
+    "It keeps up with all of them. This film has the largest now." : {
+      "extractionState" : "manual"
+    },
+    "It may be busy, or your connection may be weak." : {
+      "extractionState" : "manual"
+    },
+    "It opens for %lld more days" : {
+      "extractionState" : "manual"
+    },
+    "It opens for %lld more days#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "It opens for %lld more day" } }
+      }
+    },
+    "It opens until tomorrow" : {
+      "extractionState" : "manual"
+    },
+    "It stood still" : {
+      "extractionState" : "manual"
+    },
+    "It uses too many pictures at once." : {
+      "extractionState" : "manual"
+    },
+    "It wasn’t added" : {
+      "extractionState" : "manual"
+    },
+    "Italian %@" : {
+      "extractionState" : "manual"
+    },
+    "Its link" : {
+      "extractionState" : "manual"
+    },
+    "It’s one of your add-ons already" : {
+      "extractionState" : "manual"
+    },
+    "It’s there the next time you open PPlay." : {
+      "extractionState" : "manual"
+    },
+    "Japanese %@" : {
+      "extractionState" : "manual"
+    },
+    "Japanese for anime" : {
+      "extractionState" : "manual"
+    },
+    "Keep it on anyway" : {
+      "extractionState" : "manual"
+    },
+    "Keep it, sharpen edges" : {
+      "extractionState" : "manual"
+    },
+    "Keep texture" : {
+      "extractionState" : "manual"
+    },
+    "Keep the film’s data" : {
+      "extractionState" : "manual"
+    },
+    "Keep the next episodes ready" : {
+      "extractionState" : "manual"
+    },
+    "Keep watching" : {
+      "extractionState" : "manual"
+    },
+    "Keeps other Anime4K steps from adding bright edges" : {
+      "extractionState" : "manual"
+    },
+    "Keeps texture when a film is larger than the screen" : {
+      "extractionState" : "manual"
+    },
+    "Keeps the next Anime4K step from doing too much" : {
+      "extractionState" : "manual"
+    },
+    "Kept for this title" : {
+      "extractionState" : "manual"
+    },
+    "Kids" : {
+      "extractionState" : "manual"
+    },
+    "Kind" : {
+      "extractionState" : "manual"
+    },
+    "Kings, queens and thrones" : {
+      "extractionState" : "manual"
+    },
+    "Korean %@" : {
+      "extractionState" : "manual"
+    },
+    "Korean series" : {
+      "extractionState" : "manual"
+    },
+    "Language" : {
+      "extractionState" : "manual"
+    },
+    "Language of the subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Languages" : {
+      "extractionState" : "manual"
+    },
+    "Larger" : {
+      "extractionState" : "manual"
+    },
+    "Last skip" : {
+      "extractionState" : "manual"
+    },
+    "Last watched" : {
+      "extractionState" : "manual"
+    },
+    "Later" : {
+      "extractionState" : "manual"
+    },
+    "Later than in the file" : {
+      "extractionState" : "manual"
+    },
+    "Latest" : {
+      "extractionState" : "manual"
+    },
+    "Lawyers and courtrooms" : {
+      "extractionState" : "manual"
+    },
+    "Leave a source that stalls" : {
+      "extractionState" : "manual"
+    },
+    "Leave alone" : {
+      "extractionState" : "manual"
+    },
+    "Leave Full Screen" : {
+      "extractionState" : "manual"
+    },
+    "Leave full screen" : {
+      "extractionState" : "manual"
+    },
+    "Leave out bars that are part of a film" : {
+      "extractionState" : "manual"
+    },
+    "Leave Picture in Picture" : {
+      "extractionState" : "manual"
+    },
+    "Left alone" : {
+      "extractionState" : "manual"
+    },
+    "Left out, this device can’t add it" : {
+      "extractionState" : "manual"
+    },
+    "Left out, too much for this device" : {
+      "extractionState" : "manual"
+    },
+    "Length" : {
+      "extractionState" : "manual"
+    },
+    "Less" : {
+      "extractionState" : "manual"
+    },
+    "Less noise" : {
+      "extractionState" : "manual"
+    },
+    "Let go here to stay" : {
+      "extractionState" : "manual"
+    },
+    "Lets headphones that can do it spread stereo around you." : {
+      "extractionState" : "manual"
+    },
+    "Letterboxd didn’t open" : {
+      "extractionState" : "manual"
+    },
+    "Letterboxd, %@" : {
+      "extractionState" : "manual"
+    },
+    "Letters and colours" : {
+      "extractionState" : "manual"
+    },
+    "Library" : {
+      "extractionState" : "manual"
+    },
+    "Light" : {
+      "extractionState" : "manual"
+    },
+    "Light grey" : {
+      "extractionState" : "manual"
+    },
+    "Lights get no brighter than white." : {
+      "extractionState" : "manual"
+    },
+    "Lights get up to three times as bright as white. All else stays as it was made." : {
+      "extractionState" : "manual"
+    },
+    "Lights get up to twice as bright as white. All else stays as it was made." : {
+      "extractionState" : "manual"
+    },
+    "Like HDR releases" : {
+      "extractionState" : "manual"
+    },
+    "Like the others" : {
+      "extractionState" : "manual"
+    },
+    "Likely %@" : {
+      "extractionState" : "manual"
+    },
+    "likely %@" : {
+      "extractionState" : "manual"
+    },
+    "Lines and edges" : {
+      "extractionState" : "manual"
+    },
+    "List" : {
+      "extractionState" : "manual"
+    },
+    "Listed on SeaDex" : {
+      "extractionState" : "manual"
+    },
+    "Loading" : {
+      "extractionState" : "manual"
+    },
+    "Loading the list" : {
+      "extractionState" : "manual"
+    },
+    "Local playback could not start" : {
+      "extractionState" : "manual"
+    },
+    "Lock" : {
+      "extractionState" : "manual"
+    },
+    "Lock the screen" : {
+      "extractionState" : "manual"
+    },
+    "Looking" : {
+      "extractionState" : "manual"
+    },
+    "Looking for a source" : {
+      "extractionState" : "manual"
+    },
+    "Looking for people who have this film…" : {
+      "extractionState" : "manual"
+    },
+    "Looking for the add-on" : {
+      "extractionState" : "manual"
+    },
+    "Looks at it before you add it" : {
+      "extractionState" : "manual"
+    },
+    "Lossless" : {
+      "extractionState" : "manual"
+    },
+    "lossless" : {
+      "extractionState" : "manual"
+    },
+    "Lossless, Blu-ray full disc" : {
+      "extractionState" : "manual"
+    },
+    "Lossless, Blu-ray remux" : {
+      "extractionState" : "manual"
+    },
+    "Lossless, DVD remux" : {
+      "extractionState" : "manual"
+    },
+    "Lost in space" : {
+      "extractionState" : "manual"
+    },
+    "Loud scenes softer, quiet ones louder." : {
+      "extractionState" : "manual"
+    },
+    "Louder" : {
+      "extractionState" : "manual"
+    },
+    "Made by %@" : {
+      "extractionState" : "manual"
+    },
+    "Made for games, softer on films" : {
+      "extractionState" : "manual"
+    },
+    "Made in" : {
+      "extractionState" : "manual"
+    },
+    "Magic and witches" : {
+      "extractionState" : "manual"
+    },
+    "Magnet link" : {
+      "extractionState" : "manual"
+    },
+    "Main" : {
+      "extractionState" : "manual"
+    },
+    "Make new data" : {
+      "extractionState" : "manual"
+    },
+    "Make smaller" : {
+      "extractionState" : "manual"
+    },
+    "makes a picture between every two" : {
+      "extractionState" : "manual"
+    },
+    "Marigold" : {
+      "extractionState" : "manual"
+    },
+    "Mark all not watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark all watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark every episode as not watched?" : {
+      "extractionState" : "manual"
+    },
+    "Mark every episode as watched?" : {
+      "extractionState" : "manual"
+    },
+    "Mark not watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark the season not watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark the season watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark watched" : {
+      "extractionState" : "manual"
+    },
+    "Mark watched up to here" : {
+      "extractionState" : "manual"
+    },
+    "Marks it as not watched" : {
+      "extractionState" : "manual"
+    },
+    "Max" : {
+      "extractionState" : "manual"
+    },
+    "MDBList didn’t answer. Check your connection, then try again." : {
+      "extractionState" : "manual"
+    },
+    "MDBList doesn’t accept this key. Copy it again from your page there." : {
+      "extractionState" : "manual"
+    },
+    "MDBList key" : {
+      "extractionState" : "manual"
+    },
+    "Medical series" : {
+      "extractionState" : "manual"
+    },
+    "Memory" : {
+      "extractionState" : "manual"
+    },
+    "Metacritic, Rotten Tomatoes and IMDb" : {
+      "extractionState" : "manual"
+    },
+    "Mexican %@" : {
+      "extractionState" : "manual"
+    },
+    "Middle" : {
+      "extractionState" : "manual"
+    },
+    "Military series" : {
+      "extractionState" : "manual"
+    },
+    "Mint" : {
+      "extractionState" : "manual"
+    },
+    "minutes, for %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "minutes" } }
+      }
+    },
+    "minutes, for %lld#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "minute" } }
+      }
+    },
+    "Mix to stereo" : {
+      "extractionState" : "manual"
+    },
+    "Mobster series" : {
+      "extractionState" : "manual"
+    },
+    "Mobsters" : {
+      "extractionState" : "manual"
+    },
+    "Mono" : {
+      "extractionState" : "manual"
+    },
+    "mono" : {
+      "extractionState" : "manual"
+    },
+    "More" : {
+      "extractionState" : "manual"
+    },
+    "More %@" : {
+      "extractionState" : "manual"
+    },
+    "More about %@" : {
+      "extractionState" : "manual"
+    },
+    "More bass" : {
+      "extractionState" : "manual"
+    },
+    "More info" : {
+      "extractionState" : "manual"
+    },
+    "More like this" : {
+      "extractionState" : "manual"
+    },
+    "More to discover, for as long as you scroll" : {
+      "extractionState" : "manual"
+    },
+    "Most of your time" : {
+      "extractionState" : "manual"
+    },
+    "Most watched" : {
+      "extractionState" : "manual"
+    },
+    "Move %@" : {
+      "extractionState" : "manual"
+    },
+    "Move down" : {
+      "extractionState" : "manual"
+    },
+    "Move PPlay to Applications" : {
+      "extractionState" : "manual"
+    },
+    "Move through the film" : {
+      "extractionState" : "manual"
+    },
+    "Move to the end" : {
+      "extractionState" : "manual"
+    },
+    "Move to the top" : {
+      "extractionState" : "manual"
+    },
+    "Move up" : {
+      "extractionState" : "manual"
+    },
+    "mpv plays Dolby Atmos and DTS:X as ordinary surround." : {
+      "extractionState" : "manual"
+    },
+    "mpv plays the film now, because Apple’s player can’t do that with its sound." : {
+      "extractionState" : "manual"
+    },
+    "mpv plays the film now, because Apple’s player couldn’t open it." : {
+      "extractionState" : "manual"
+    },
+    "mpv plays the film now, because one of your shaders only works there." : {
+      "extractionState" : "manual"
+    },
+    "Music" : {
+      "extractionState" : "manual"
+    },
+    "Music and musicians" : {
+      "extractionState" : "manual"
+    },
+    "Music series" : {
+      "extractionState" : "manual"
+    },
+    "Musical" : {
+      "extractionState" : "manual"
+    },
+    "Mute" : {
+      "extractionState" : "manual"
+    },
+    "My shaders" : {
+      "extractionState" : "manual"
+    },
+    "Mysteries" : {
+      "extractionState" : "manual"
+    },
+    "Mysteries that keep you guessing" : {
+      "extractionState" : "manual"
+    },
+    "Mystery" : {
+      "extractionState" : "manual"
+    },
+    "Name" : {
+      "extractionState" : "manual"
+    },
+    "Name or number" : {
+      "extractionState" : "manual"
+    },
+    "Name or what it does" : {
+      "extractionState" : "manual"
+    },
+    "Natural" : {
+      "extractionState" : "manual"
+    },
+    "Natural voices at other speeds" : {
+      "extractionState" : "manual"
+    },
+    "Nearly all this device can do" : {
+      "extractionState" : "manual"
+    },
+    "neural engine" : {
+      "extractionState" : "manual"
+    },
+    "neural engine %@%%" : {
+      "extractionState" : "manual"
+    },
+    "Never" : {
+      "extractionState" : "manual"
+    },
+    "New" : {
+      "extractionState" : "manual"
+    },
+    "New and rare titles can take a while to turn up. You can ask again, or add an add-on that covers more." : {
+      "extractionState" : "manual"
+    },
+    "New episode" : {
+      "extractionState" : "manual"
+    },
+    "New episode %@" : {
+      "extractionState" : "manual"
+    },
+    "New episodes" : {
+      "extractionState" : "manual"
+    },
+    "New episodes of the series in your library show up here." : {
+      "extractionState" : "manual"
+    },
+    "New episodes: %@" : {
+      "extractionState" : "manual"
+    },
+    "New films this year" : {
+      "extractionState" : "manual"
+    },
+    "New series this year" : {
+      "extractionState" : "manual"
+    },
+    "News" : {
+      "extractionState" : "manual"
+    },
+    "Next" : {
+      "extractionState" : "manual"
+    },
+    "Next Chapter" : {
+      "extractionState" : "manual"
+    },
+    "Next chapter" : {
+      "extractionState" : "manual"
+    },
+    "Next Episode" : {
+      "extractionState" : "manual"
+    },
+    "Next episode" : {
+      "extractionState" : "manual"
+    },
+    "Next frame" : {
+      "extractionState" : "manual"
+    },
+    "Next in %lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "Next in %lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Next in %lld second" } }
+      }
+    },
+    "Next Picture" : {
+      "extractionState" : "manual"
+    },
+    "Next Sound Track" : {
+      "extractionState" : "manual"
+    },
+    "Next sound track" : {
+      "extractionState" : "manual"
+    },
+    "Next week" : {
+      "extractionState" : "manual"
+    },
+    "Next, %@" : {
+      "extractionState" : "manual"
+    },
+    "Night mode" : {
+      "extractionState" : "manual"
+    },
+    "NNEDI3, large" : {
+      "extractionState" : "manual"
+    },
+    "No add-on has sources yet" : {
+      "extractionState" : "manual"
+    },
+    "No add-on has this one yet" : {
+      "extractionState" : "manual"
+    },
+    "No add-on in this list fits. Try another word or another list." : {
+      "extractionState" : "manual"
+    },
+    "No add-on knows this title" : {
+      "extractionState" : "manual"
+    },
+    "No code came" : {
+      "extractionState" : "manual"
+    },
+    "No connection" : {
+      "extractionState" : "manual"
+    },
+    "No details" : {
+      "extractionState" : "manual"
+    },
+    "No episode like that" : {
+      "extractionState" : "manual"
+    },
+    "No episodes yet" : {
+      "extractionState" : "manual"
+    },
+    "No films here yet" : {
+      "extractionState" : "manual"
+    },
+    "No halos, but hardly closer than plain sizing" : {
+      "extractionState" : "manual"
+    },
+    "No limit" : {
+      "extractionState" : "manual"
+    },
+    "No list to look through" : {
+      "extractionState" : "manual"
+    },
+    "No longer repeating" : {
+      "extractionState" : "manual"
+    },
+    "No new episodes" : {
+      "extractionState" : "manual"
+    },
+    "No next episode" : {
+      "extractionState" : "manual"
+    },
+    "No rows yet" : {
+      "extractionState" : "manual"
+    },
+    "No series here yet" : {
+      "extractionState" : "manual"
+    },
+    "No shader has that in its name." : {
+      "extractionState" : "manual"
+    },
+    "No small window for this film" : {
+      "extractionState" : "manual"
+    },
+    "No source found" : {
+      "extractionState" : "manual"
+    },
+    "No such setting" : {
+      "extractionState" : "manual"
+    },
+    "Nobody shares it now" : {
+      "extractionState" : "manual"
+    },
+    "Nobody sharing this video answered in time." : {
+      "extractionState" : "manual"
+    },
+    "Nobody who has this film can be reached right now. Try again later." : {
+      "extractionState" : "manual"
+    },
+    "None" : {
+      "extractionState" : "manual"
+    },
+    "None is within your limit for mobile data. Play takes the closest one." : {
+      "extractionState" : "manual"
+    },
+    "None of the sources so far is in this size." : {
+      "extractionState" : "manual"
+    },
+    "None of the sources worked" : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons found subtitles for this film." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons gave an answer. They may be busy, or your connection may be weak." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has a list of others. You can still add one with its link." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has a source for %@ that PPlay can download." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has a source that PPlay can download for %@ of %@." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has lists of films or series." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has rows of films for Home." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has rows of films or series for Home." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has rows of series for Home." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons has this right now. Check your connection, or try again later." : {
+      "extractionState" : "manual"
+    },
+    "None of your add-ons said when new episodes come out." : {
+      "extractionState" : "manual"
+    },
+    "None of your films has that in its name." : {
+      "extractionState" : "manual"
+    },
+    "None so far. If it ever crashes or stands still, that is noted here, and stays on this device until you share it." : {
+      "extractionState" : "manual"
+    },
+    "Nordic %@" : {
+      "extractionState" : "manual"
+    },
+    "Not finished" : {
+      "extractionState" : "manual"
+    },
+    "Not in HDR" : {
+      "extractionState" : "manual"
+    },
+    "Not in your library" : {
+      "extractionState" : "manual"
+    },
+    "Not interested" : {
+      "extractionState" : "manual"
+    },
+    "Not out yet" : {
+      "extractionState" : "manual"
+    },
+    "Not ready to play yet" : {
+      "extractionState" : "manual"
+    },
+    "Not started" : {
+      "extractionState" : "manual"
+    },
+    "Not watched" : {
+      "extractionState" : "manual"
+    },
+    "Nothing" : {
+      "extractionState" : "manual"
+    },
+    "Nothing answers there" : {
+      "extractionState" : "manual"
+    },
+    "Nothing called “%@”" : {
+      "extractionState" : "manual"
+    },
+    "Nothing could be loaded from that link." : {
+      "extractionState" : "manual"
+    },
+    "Nothing downloaded yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing else called “%@”" : {
+      "extractionState" : "manual"
+    },
+    "Nothing found" : {
+      "extractionState" : "manual"
+    },
+    "Nothing here" : {
+      "extractionState" : "manual"
+    },
+    "Nothing in it is for films." : {
+      "extractionState" : "manual"
+    },
+    "Nothing is listed here yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing new in %@" : {
+      "extractionState" : "manual"
+    },
+    "Nothing plays after this one." : {
+      "extractionState" : "manual"
+    },
+    "Nothing saved yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing to discover yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing to show yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing was changed" : {
+      "extractionState" : "manual"
+    },
+    "Nothing watched yet" : {
+      "extractionState" : "manual"
+    },
+    "Nothing you kept has “%@” in its name." : {
+      "extractionState" : "manual"
+    },
+    "Nothing. This title starts with your usual settings." : {
+      "extractionState" : "manual"
+    },
+    "Notifications" : {
+      "extractionState" : "manual"
+    },
+    "Notifications are off for PPlay" : {
+      "extractionState" : "manual"
+    },
+    "Number %@ in popular films" : {
+      "extractionState" : "manual"
+    },
+    "Number %@ in popular series" : {
+      "extractionState" : "manual"
+    },
+    "Number %@, %@" : {
+      "extractionState" : "manual"
+    },
+    "Off" : {
+      "extractionState" : "manual"
+    },
+    "Off for every film" : {
+      "extractionState" : "manual"
+    },
+    "Off, a faster film sounds higher and a slower one lower. This counts for every output." : {
+      "extractionState" : "manual"
+    },
+    "OK" : {
+      "extractionState" : "manual"
+    },
+    "Old films" : {
+      "extractionState" : "manual"
+    },
+    "On" : {
+      "extractionState" : "manual"
+    },
+    "on %@" : {
+      "extractionState" : "manual"
+    },
+    "On its way" : {
+      "extractionState" : "manual"
+    },
+    "On Letterboxd" : {
+      "extractionState" : "manual"
+    },
+    "On mobile data" : {
+      "extractionState" : "manual"
+    },
+    "On mobile data Play takes %@." : {
+      "extractionState" : "manual"
+    },
+    "On the day they come out, for the series in your library" : {
+      "extractionState" : "manual"
+    },
+    "On the road" : {
+      "extractionState" : "manual"
+    },
+    "On this device" : {
+      "extractionState" : "manual"
+    },
+    "One of these shaders doesn’t work, so the film plays without them." : {
+      "extractionState" : "manual"
+    },
+    "Only Apple’s player can do this, and mpv plays this film." : {
+      "extractionState" : "manual"
+    },
+    "Only films" : {
+      "extractionState" : "manual"
+    },
+    "Only for HDR" : {
+      "extractionState" : "manual"
+    },
+    "Only in mpv. %@" : {
+      "extractionState" : "manual"
+    },
+    "Only in the browser" : {
+      "extractionState" : "manual"
+    },
+    "Only on Wi-Fi" : {
+      "extractionState" : "manual"
+    },
+    "Only series" : {
+      "extractionState" : "manual"
+    },
+    "Only sized for the screen" : {
+      "extractionState" : "manual"
+    },
+    "Only the sound can go to %@. For the picture, use Screen Mirroring in Control Centre." : {
+      "extractionState" : "manual"
+    },
+    "Only the words are left, all in your style and in one place. Signs and songs are among them." : {
+      "extractionState" : "manual"
+    },
+    "Only until you close the player." : {
+      "extractionState" : "manual"
+    },
+    "Only while subtitles are on." : {
+      "extractionState" : "manual"
+    },
+    "Open" : {
+      "extractionState" : "manual"
+    },
+    "Open a link" : {
+      "extractionState" : "manual"
+    },
+    "Open downloads" : {
+      "extractionState" : "manual"
+    },
+    "Open in YouTube" : {
+      "extractionState" : "manual"
+    },
+    "Open its page" : {
+      "extractionState" : "manual"
+    },
+    "Open its settings" : {
+      "extractionState" : "manual"
+    },
+    "Open Link…" : {
+      "extractionState" : "manual"
+    },
+    "Open More" : {
+      "extractionState" : "manual"
+    },
+    "Open Small Window" : {
+      "extractionState" : "manual"
+    },
+    "Open your profile" : {
+      "extractionState" : "manual"
+    },
+    "Opening" : {
+      "extractionState" : "manual"
+    },
+    "Opening %@" : {
+      "extractionState" : "manual"
+    },
+    "Opening the film" : {
+      "extractionState" : "manual"
+    },
+    "Openings" : {
+      "extractionState" : "manual"
+    },
+    "Opens a title you haven’t watched yet" : {
+      "extractionState" : "manual"
+    },
+    "Opens in the browser" : {
+      "extractionState" : "manual"
+    },
+    "Opens its page" : {
+      "extractionState" : "manual"
+    },
+    "Opens the film a second time while you drag. Not for torrents." : {
+      "extractionState" : "manual"
+    },
+    "Opens the film’s page on Letterboxd" : {
+      "extractionState" : "manual"
+    },
+    "Opens until" : {
+      "extractionState" : "manual"
+    },
+    "Order" : {
+      "extractionState" : "manual"
+    },
+    "Order of the rows" : {
+      "extractionState" : "manual"
+    },
+    "Ordinary films in HDR" : {
+      "extractionState" : "manual"
+    },
+    "Ordinary films show without HDR now." : {
+      "extractionState" : "manual"
+    },
+    "Original" : {
+      "extractionState" : "manual"
+    },
+    "Original language instead of a dub" : {
+      "extractionState" : "manual"
+    },
+    "Oscar winners" : {
+      "extractionState" : "manual"
+    },
+    "Other" : {
+      "extractionState" : "manual"
+    },
+    "Other people make these add-ons, and nobody at PPlay has checked them. Add only what you trust." : {
+      "extractionState" : "manual"
+    },
+    "Other sources" : {
+      "extractionState" : "manual"
+    },
+    "Otherwise they look like those of all other films." : {
+      "extractionState" : "manual"
+    },
+    "Out on %@" : {
+      "extractionState" : "manual"
+    },
+    "Password" : {
+      "extractionState" : "manual"
+    },
+    "Paste it here" : {
+      "extractionState" : "manual"
+    },
+    "Paste your MDBList key" : {
+      "extractionState" : "manual"
+    },
+    "Pause" : {
+      "extractionState" : "manual"
+    },
+    "Pause all" : {
+      "extractionState" : "manual"
+    },
+    "Paused" : {
+      "extractionState" : "manual"
+    },
+    "Paused at %@" : {
+      "extractionState" : "manual"
+    },
+    "People" : {
+      "extractionState" : "manual"
+    },
+    "Pick for me" : {
+      "extractionState" : "manual"
+    },
+    "Pick titles" : {
+      "extractionState" : "manual"
+    },
+    "Picks several titles to mark or remove them" : {
+      "extractionState" : "manual"
+    },
+    "Picture" : {
+      "extractionState" : "manual"
+    },
+    "picture" : {
+      "extractionState" : "manual"
+    },
+    "Picture in Picture" : {
+      "extractionState" : "manual"
+    },
+    "Pictures on the timeline" : {
+      "extractionState" : "manual"
+    },
+    "Pictures that stayed" : {
+      "extractionState" : "manual"
+    },
+    "Pictures with small changes" : {
+      "extractionState" : "manual"
+    },
+    "Pinch" : {
+      "extractionState" : "manual"
+    },
+    "Plain" : {
+      "extractionState" : "manual"
+    },
+    "Plain sizing" : {
+      "extractionState" : "manual"
+    },
+    "Play" : {
+      "extractionState" : "manual"
+    },
+    "Play %@" : {
+      "extractionState" : "manual"
+    },
+    "Play after this one" : {
+      "extractionState" : "manual"
+    },
+    "Play Again" : {
+      "extractionState" : "manual"
+    },
+    "Play again" : {
+      "extractionState" : "manual"
+    },
+    "Play anyway" : {
+      "extractionState" : "manual"
+    },
+    "Play films in" : {
+      "extractionState" : "manual"
+    },
+    "Play from the start" : {
+      "extractionState" : "manual"
+    },
+    "Play next episode" : {
+      "extractionState" : "manual"
+    },
+    "Play now" : {
+      "extractionState" : "manual"
+    },
+    "Play or pause" : {
+      "extractionState" : "manual"
+    },
+    "Play starts with" : {
+      "extractionState" : "manual"
+    },
+    "Play the next one by itself" : {
+      "extractionState" : "manual"
+    },
+    "Playback" : {
+      "extractionState" : "manual"
+    },
+    "Player" : {
+      "extractionState" : "manual"
+    },
+    "Player buttons" : {
+      "extractionState" : "manual"
+    },
+    "Playing in Apple’s player, because you chose it." : {
+      "extractionState" : "manual"
+    },
+    "Playing in Apple’s player, for %@." : {
+      "extractionState" : "manual"
+    },
+    "Playing in Apple’s player." : {
+      "extractionState" : "manual"
+    },
+    "Playing in mpv, because Apple’s player can’t play this film." : {
+      "extractionState" : "manual"
+    },
+    "Playing in mpv, because you chose it." : {
+      "extractionState" : "manual"
+    },
+    "Playing in mpv, for a shader or a sound option that Apple’s player can’t do." : {
+      "extractionState" : "manual"
+    },
+    "Playing now" : {
+      "extractionState" : "manual"
+    },
+    "Playing on %@" : {
+      "extractionState" : "manual"
+    },
+    "Playing on a television" : {
+      "extractionState" : "manual"
+    },
+    "Plays in Apple’s player" : {
+      "extractionState" : "manual"
+    },
+    "Plays in mpv" : {
+      "extractionState" : "manual"
+    },
+    "Plays it" : {
+      "extractionState" : "manual"
+    },
+    "Plays what you were last watching, from where you stopped." : {
+      "extractionState" : "manual"
+    },
+    "Police and patrols" : {
+      "extractionState" : "manual"
+    },
+    "Police series" : {
+      "extractionState" : "manual"
+    },
+    "Polish %@" : {
+      "extractionState" : "manual"
+    },
+    "Popular" : {
+      "extractionState" : "manual"
+    },
+    "Popular films" : {
+      "extractionState" : "manual"
+    },
+    "Posters" : {
+      "extractionState" : "manual"
+    },
+    "PPlay asks Wikidata, an open list, for Metacritic’s score, and MDBList only with your key. Both get the IMDb ids of the titles you open and of the one at the top of Home. The key stays on this device." : {
+      "extractionState" : "manual"
+    },
+    "PPlay can play the video it leads to." : {
+      "extractionState" : "manual"
+    },
+    "PPlay can’t open this newer kind of magnet link. Look for one that has “btih” in it." : {
+      "extractionState" : "manual"
+    },
+    "PPlay can’t play this kind" : {
+      "extractionState" : "manual"
+    },
+    "PPlay can’t update itself from where it is now. Quit it, move it to your Applications folder and open it there." : {
+      "extractionState" : "manual"
+    },
+    "PPlay couldn’t look for a source of %@." : {
+      "extractionState" : "manual"
+    },
+    "PPlay couldn’t open what it saved" : {
+      "extractionState" : "manual"
+    },
+    "PPlay couldn’t save this on the device." : {
+      "extractionState" : "manual"
+    },
+    "PPlay isn’t made or endorsed by Letterboxd." : {
+      "extractionState" : "manual"
+    },
+    "PPlay loads a new version by itself, and changes to it the next time it quits." : {
+      "extractionState" : "manual"
+    },
+    "PPlay reads the newest entries of your public diary now and then. To have everything you ever watched and rated, bring in all your films once." : {
+      "extractionState" : "manual"
+    },
+    "PPlay runs on stremio-core, the open-source core of Stremio. Copyright © 2019 SmartCode OOD, under the MIT License. PPlay isn’t made or endorsed by Stremio." : {
+      "extractionState" : "manual"
+    },
+    "PPlay signs in by itself once the code is approved." : {
+      "extractionState" : "manual"
+    },
+    "PPlay then changes to lighter shaders while the film plays, and back when there is time again. Off, all of them stay on even if the film stutters, and only heat takes some away." : {
+      "extractionState" : "manual"
+    },
+    "PPlay tried all %lld that your add-ons gave. They may have others later." : {
+      "extractionState" : "manual"
+    },
+    "PPlay tried all %lld that your add-ons gave. They may have others later.#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The only one your add-ons gave didn’t play. They may have others later." } }
+      }
+    },
+    "PPlay tries again by itself." : {
+      "extractionState" : "manual"
+    },
+    "PPlay’s own rows" : {
+      "extractionState" : "manual"
+    },
+    "Presets leave films in 4K as they were made, because they need no help. Your own shaders and the colours do work." : {
+      "extractionState" : "manual"
+    },
+    "Presets leave HDR films as they were made. Your own shaders and the colours do work." : {
+      "extractionState" : "manual"
+    },
+    "Preview" : {
+      "extractionState" : "manual"
+    },
+    "Preview titles" : {
+      "extractionState" : "manual"
+    },
+    "Previous Chapter" : {
+      "extractionState" : "manual"
+    },
+    "Previous chapter" : {
+      "extractionState" : "manual"
+    },
+    "Previous frame" : {
+      "extractionState" : "manual"
+    },
+    "Previous Picture" : {
+      "extractionState" : "manual"
+    },
+    "Quieter" : {
+      "extractionState" : "manual"
+    },
+    "Quit it, drag it there and open it again. Then it updates itself." : {
+      "extractionState" : "manual"
+    },
+    "Range" : {
+      "extractionState" : "manual"
+    },
+    "Rate or review" : {
+      "extractionState" : "manual"
+    },
+    "rate or review" : {
+      "extractionState" : "manual"
+    },
+    "Ratings" : {
+      "extractionState" : "manual"
+    },
+    "Re-encode" : {
+      "extractionState" : "manual"
+    },
+    "re-encode" : {
+      "extractionState" : "manual"
+    },
+    "Re-encode, compressed twice" : {
+      "extractionState" : "manual"
+    },
+    "Ready to use" : {
+      "extractionState" : "manual"
+    },
+    "Ready without a connection" : {
+      "extractionState" : "manual"
+    },
+    "Real-life criminals" : {
+      "extractionState" : "manual"
+    },
+    "Reality" : {
+      "extractionState" : "manual"
+    },
+    "Reality TV" : {
+      "extractionState" : "manual"
+    },
+    "Reality-TV" : {
+      "extractionState" : "manual"
+    },
+    "Recap" : {
+      "extractionState" : "manual"
+    },
+    "Recaps" : {
+      "extractionState" : "manual"
+    },
+    "Recent" : {
+      "extractionState" : "manual"
+    },
+    "Recent searches" : {
+      "extractionState" : "manual"
+    },
+    "Reload" : {
+      "extractionState" : "manual"
+    },
+    "Remove" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@ from your library?" : {
+      "extractionState" : "manual"
+    },
+    "Remove %@?" : {
+      "extractionState" : "manual"
+    },
+    "Remove %lld episodes of %@?" : {
+      "extractionState" : "manual"
+    },
+    "Remove %lld episodes of %@?#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove %lld episode of %@?" } }
+      }
+    },
+    "Remove all" : {
+      "extractionState" : "manual"
+    },
+    "Remove all downloads" : {
+      "extractionState" : "manual"
+    },
+    "Remove download" : {
+      "extractionState" : "manual"
+    },
+    "Remove every download?" : {
+      "extractionState" : "manual"
+    },
+    "Remove from library" : {
+      "extractionState" : "manual"
+    },
+    "Remove the key" : {
+      "extractionState" : "manual"
+    },
+    "Remove the key?" : {
+      "extractionState" : "manual"
+    },
+    "Remove them" : {
+      "extractionState" : "manual"
+    },
+    "Remove these %lld episodes" : {
+      "extractionState" : "manual"
+    },
+    "Remove these %lld episodes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove this episode" } }
+      }
+    },
+    "Remove this download?" : {
+      "extractionState" : "manual"
+    },
+    "Removes it from your library" : {
+      "extractionState" : "manual"
+    },
+    "Remux" : {
+      "extractionState" : "manual"
+    },
+    "Rename" : {
+      "extractionState" : "manual"
+    },
+    "Repeat" : {
+      "extractionState" : "manual"
+    },
+    "Repeat a part" : {
+      "extractionState" : "manual"
+    },
+    "Repeat all" : {
+      "extractionState" : "manual"
+    },
+    "Repeat and frames" : {
+      "extractionState" : "manual"
+    },
+    "Repeat from here" : {
+      "extractionState" : "manual"
+    },
+    "Repeat, frames and saving one" : {
+      "extractionState" : "manual"
+    },
+    "Repeating this part" : {
+      "extractionState" : "manual"
+    },
+    "Repeats" : {
+      "extractionState" : "manual"
+    },
+    "Repeats from %@ to %@." : {
+      "extractionState" : "manual"
+    },
+    "Reset" : {
+      "extractionState" : "manual"
+    },
+    "Reset size and place" : {
+      "extractionState" : "manual"
+    },
+    "Restart" : {
+      "extractionState" : "manual"
+    },
+    "Restart to Update" : {
+      "extractionState" : "manual"
+    },
+    "Restart to update" : {
+      "extractionState" : "manual"
+    },
+    "Restore and clean" : {
+      "extractionState" : "manual"
+    },
+    "Restores blurred anime, with softer lines" : {
+      "extractionState" : "manual"
+    },
+    "Restores blurred or compressed anime" : {
+      "extractionState" : "manual"
+    },
+    "restores its lines" : {
+      "extractionState" : "manual"
+    },
+    "Restores soft, old or compressed releases" : {
+      "extractionState" : "manual"
+    },
+    "Retro TV" : {
+      "extractionState" : "manual"
+    },
+    "Return to %@" : {
+      "extractionState" : "manual"
+    },
+    "Revenge" : {
+      "extractionState" : "manual"
+    },
+    "Revenge series" : {
+      "extractionState" : "manual"
+    },
+    "Right-click a source to download it, or to read what its symbols mean." : {
+      "extractionState" : "manual"
+    },
+    "Road trip series" : {
+      "extractionState" : "manual"
+    },
+    "Robots and artificial minds" : {
+      "extractionState" : "manual"
+    },
+    "Romance" : {
+      "extractionState" : "manual"
+    },
+    "Romantic comedies" : {
+      "extractionState" : "manual"
+    },
+    "Romantic comedy series" : {
+      "extractionState" : "manual"
+    },
+    "Romantic dramas" : {
+      "extractionState" : "manual"
+    },
+    "Romantic films" : {
+      "extractionState" : "manual"
+    },
+    "Romantic series" : {
+      "extractionState" : "manual"
+    },
+    "Room between letters" : {
+      "extractionState" : "manual"
+    },
+    "Rows" : {
+      "extractionState" : "manual"
+    },
+    "Running smoothly" : {
+      "extractionState" : "manual"
+    },
+    "S%@ E%@ is downloaded." : {
+      "extractionState" : "manual"
+    },
+    "Save" : {
+      "extractionState" : "manual"
+    },
+    "Save as a set" : {
+      "extractionState" : "manual"
+    },
+    "Save or send the file" : {
+      "extractionState" : "manual"
+    },
+    "Save the key" : {
+      "extractionState" : "manual"
+    },
+    "Saving" : {
+      "extractionState" : "manual"
+    },
+    "School and college" : {
+      "extractionState" : "manual"
+    },
+    "School and college series" : {
+      "extractionState" : "manual"
+    },
+    "Sci-Fi" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi action" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi comedies" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi dramas" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi films" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi horror" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi series" : {
+      "extractionState" : "manual"
+    },
+    "Sci-fi thrillers" : {
+      "extractionState" : "manual"
+    },
+    "Science Fiction" : {
+      "extractionState" : "manual"
+    },
+    "Search" : {
+      "extractionState" : "manual"
+    },
+    "Search episodes" : {
+      "extractionState" : "manual"
+    },
+    "Search everywhere" : {
+      "extractionState" : "manual"
+    },
+    "Search films and series" : {
+      "extractionState" : "manual"
+    },
+    "Search films, series and people" : {
+      "extractionState" : "manual"
+    },
+    "Search for %@" : {
+      "extractionState" : "manual"
+    },
+    "Search shaders" : {
+      "extractionState" : "manual"
+    },
+    "Search these add-ons" : {
+      "extractionState" : "manual"
+    },
+    "Search your films" : {
+      "extractionState" : "manual"
+    },
+    "Search your library" : {
+      "extractionState" : "manual"
+    },
+    "Searches for it" : {
+      "extractionState" : "manual"
+    },
+    "Searches for more with this name" : {
+      "extractionState" : "manual"
+    },
+    "Searching" : {
+      "extractionState" : "manual"
+    },
+    "Season" : {
+      "extractionState" : "manual"
+    },
+    "Season %@" : {
+      "extractionState" : "manual"
+    },
+    "Season %@ begins %@" : {
+      "extractionState" : "manual"
+    },
+    "season %@ episode %@" : {
+      "extractionState" : "manual"
+    },
+    "Season %@, episode %@" : {
+      "extractionState" : "manual"
+    },
+    "Season %@, episodes %@" : {
+      "extractionState" : "manual"
+    },
+    "Second language" : {
+      "extractionState" : "manual"
+    },
+    "Second layer" : {
+      "extractionState" : "manual"
+    },
+    "See details" : {
+      "extractionState" : "manual"
+    },
+    "See new episodes" : {
+      "extractionState" : "manual"
+    },
+    "Select" : {
+      "extractionState" : "manual"
+    },
+    "separate file" : {
+      "extractionState" : "manual"
+    },
+    "Serial killers" : {
+      "extractionState" : "manual"
+    },
+    "Series" : {
+      "extractionState" : "manual"
+    },
+    "Series about fighters and assassins" : {
+      "extractionState" : "manual"
+    },
+    "Series about heists" : {
+      "extractionState" : "manual"
+    },
+    "Series about kings and queens" : {
+      "extractionState" : "manual"
+    },
+    "Series about robots and AI" : {
+      "extractionState" : "manual"
+    },
+    "Series about serial killers" : {
+      "extractionState" : "manual"
+    },
+    "Series about war" : {
+      "extractionState" : "manual"
+    },
+    "Series for food lovers" : {
+      "extractionState" : "manual"
+    },
+    "Series full of magic" : {
+      "extractionState" : "manual"
+    },
+    "Series set at sea" : {
+      "extractionState" : "manual"
+    },
+    "Series set in New York" : {
+      "extractionState" : "manual"
+    },
+    "Series set in space" : {
+      "extractionState" : "manual"
+    },
+    "Series you may have missed" : {
+      "extractionState" : "manual"
+    },
+    "series, for %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "series" } }
+      }
+    },
+    "series, for %lld#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "series" } }
+      }
+    },
+    "Set it up" : {
+      "extractionState" : "manual"
+    },
+    "Set it up first" : {
+      "extractionState" : "manual"
+    },
+    "Settings" : {
+      "extractionState" : "manual"
+    },
+    "Settings…" : {
+      "extractionState" : "manual"
+    },
+    "Shader from a link" : {
+      "extractionState" : "manual"
+    },
+    "Shader time" : {
+      "extractionState" : "manual"
+    },
+    "Shader time on average" : {
+      "extractionState" : "manual"
+    },
+    "Shaders are off while this device cools down." : {
+      "extractionState" : "manual"
+    },
+    "Shaders can’t be drawn on this device." : {
+      "extractionState" : "manual"
+    },
+    "Shaders on Dolby Vision" : {
+      "extractionState" : "manual"
+    },
+    "Shaders stay on for every film, even if it stutters. Only heat takes some away." : {
+      "extractionState" : "manual"
+    },
+    "Shadow" : {
+      "extractionState" : "manual"
+    },
+    "Shadows" : {
+      "extractionState" : "manual"
+    },
+    "Shape" : {
+      "extractionState" : "manual"
+    },
+    "Share" : {
+      "extractionState" : "manual"
+    },
+    "Sharp lines, as they were drawn" : {
+      "extractionState" : "manual"
+    },
+    "Sharp sizing" : {
+      "extractionState" : "manual"
+    },
+    "Sharp sizing, nothing cleaned or smoothed" : {
+      "extractionState" : "manual"
+    },
+    "Sharpen" : {
+      "extractionState" : "manual"
+    },
+    "Sharper" : {
+      "extractionState" : "manual"
+    },
+    "Sharper and cleaner" : {
+      "extractionState" : "manual"
+    },
+    "Sharper, but further from the original" : {
+      "extractionState" : "manual"
+    },
+    "Short" : {
+      "extractionState" : "manual"
+    },
+    "Show" : {
+      "extractionState" : "manual"
+    },
+    "Show a button" : {
+      "extractionState" : "manual"
+    },
+    "Show everything" : {
+      "extractionState" : "manual"
+    },
+    "Show in HDR" : {
+      "extractionState" : "manual"
+    },
+    "Show it" : {
+      "extractionState" : "manual"
+    },
+    "Show it as HDR" : {
+      "extractionState" : "manual"
+    },
+    "Show less of the description" : {
+      "extractionState" : "manual"
+    },
+    "Show subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Show the original for 3 seconds" : {
+      "extractionState" : "manual"
+    },
+    "Show the whole description" : {
+      "extractionState" : "manual"
+    },
+    "Show them" : {
+      "extractionState" : "manual"
+    },
+    "Showing saved rows" : {
+      "extractionState" : "manual"
+    },
+    "Shows all of them" : {
+      "extractionState" : "manual"
+    },
+    "Shows another season" : {
+      "extractionState" : "manual"
+    },
+    "Shows its episodes" : {
+      "extractionState" : "manual"
+    },
+    "Shows the other one" : {
+      "extractionState" : "manual"
+    },
+    "Shows the whole picture" : {
+      "extractionState" : "manual"
+    },
+    "Shows what else they did" : {
+      "extractionState" : "manual"
+    },
+    "Shows what plays without a connection" : {
+      "extractionState" : "manual"
+    },
+    "Shows which player has the film" : {
+      "extractionState" : "manual"
+    },
+    "Sideways" : {
+      "extractionState" : "manual"
+    },
+    "Sign in" : {
+      "extractionState" : "manual"
+    },
+    "Sign in to Letterboxd" : {
+      "extractionState" : "manual"
+    },
+    "Sign in to see your own ratings on film pages, to rate and review from there, and to have your picture in the corner that leads to Settings." : {
+      "extractionState" : "manual"
+    },
+    "Sign in with your Stremio account to bring your add-ons, library and progress." : {
+      "extractionState" : "manual"
+    },
+    "Sign out" : {
+      "extractionState" : "manual"
+    },
+    "Sign out of Letterboxd" : {
+      "extractionState" : "manual"
+    },
+    "Sign out of Letterboxd?" : {
+      "extractionState" : "manual"
+    },
+    "Sign out?" : {
+      "extractionState" : "manual"
+    },
+    "Signed in" : {
+      "extractionState" : "manual"
+    },
+    "Signed in as" : {
+      "extractionState" : "manual"
+    },
+    "Signing in" : {
+      "extractionState" : "manual"
+    },
+    "Size" : {
+      "extractionState" : "manual"
+    },
+    "Size %@, height %@" : {
+      "extractionState" : "manual"
+    },
+    "Size not known" : {
+      "extractionState" : "manual"
+    },
+    "Size of the subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Skip %lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "Skip %lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skip %lld second" } }
+      }
+    },
+    "Skip at once" : {
+      "extractionState" : "manual"
+    },
+    "Skip Back" : {
+      "extractionState" : "manual"
+    },
+    "Skip back" : {
+      "extractionState" : "manual"
+    },
+    "Skip buttons" : {
+      "extractionState" : "manual"
+    },
+    "Skip credits" : {
+      "extractionState" : "manual"
+    },
+    "Skip Forward" : {
+      "extractionState" : "manual"
+    },
+    "Skip forward" : {
+      "extractionState" : "manual"
+    },
+    "Skip opening" : {
+      "extractionState" : "manual"
+    },
+    "Skip preview" : {
+      "extractionState" : "manual"
+    },
+    "Skip recap" : {
+      "extractionState" : "manual"
+    },
+    "Skip This Part" : {
+      "extractionState" : "manual"
+    },
+    "Skip this part, or next subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Skipped by shaders" : {
+      "extractionState" : "manual"
+    },
+    "Skipping" : {
+      "extractionState" : "manual"
+    },
+    "Sky" : {
+      "extractionState" : "manual"
+    },
+    "Slanted letters" : {
+      "extractionState" : "manual"
+    },
+    "Slate" : {
+      "extractionState" : "manual"
+    },
+    "Sleep" : {
+      "extractionState" : "manual"
+    },
+    "Sleep timer" : {
+      "extractionState" : "manual"
+    },
+    "Slide up to keep it after letting go." : {
+      "extractionState" : "manual"
+    },
+    "Slower" : {
+      "extractionState" : "manual"
+    },
+    "Smaller" : {
+      "extractionState" : "manual"
+    },
+    "Smaller, and below the first." : {
+      "extractionState" : "manual"
+    },
+    "Smooth colours" : {
+      "extractionState" : "manual"
+    },
+    "Smoothed" : {
+      "extractionState" : "manual"
+    },
+    "Smoothed a little" : {
+      "extractionState" : "manual"
+    },
+    "Smoothed a lot" : {
+      "extractionState" : "manual"
+    },
+    "Smoother motion" : {
+      "extractionState" : "manual"
+    },
+    "smooths bands in the sky and in shadows" : {
+      "extractionState" : "manual"
+    },
+    "Soft" : {
+      "extractionState" : "manual"
+    },
+    "Softens grain and noise" : {
+      "extractionState" : "manual"
+    },
+    "Softer lines" : {
+      "extractionState" : "manual"
+    },
+    "Software" : {
+      "extractionState" : "manual"
+    },
+    "Software, then stored again for Apple’s player" : {
+      "extractionState" : "manual"
+    },
+    "Soldiers" : {
+      "extractionState" : "manual"
+    },
+    "Some films bring subtitles as pictures. Those only change their size and height." : {
+      "extractionState" : "manual"
+    },
+    "Some of these films keep part of their picture in a second layer that Apple’s player leaves out. PPlay adds it while no shaders are on. If the device can’t keep up, you see Apple’s picture." : {
+      "extractionState" : "manual"
+    },
+    "Some posters of series and pictures of episodes come from [TVmaze](https://www.tvmaze.com), under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)." : {
+      "extractionState" : "manual"
+    },
+    "Some time ago" : {
+      "extractionState" : "manual"
+    },
+    "Some work" : {
+      "extractionState" : "manual"
+    },
+    "Something answered, but there is no add-on on that page. Links to add-ons usually end in manifest.json." : {
+      "extractionState" : "manual"
+    },
+    "Something didn’t work." : {
+      "extractionState" : "manual"
+    },
+    "Something new" : {
+      "extractionState" : "manual"
+    },
+    "Something went wrong" : {
+      "extractionState" : "manual"
+    },
+    "Sooner than in the file" : {
+      "extractionState" : "manual"
+    },
+    "Sort" : {
+      "extractionState" : "manual"
+    },
+    "Sound" : {
+      "extractionState" : "manual"
+    },
+    "sound" : {
+      "extractionState" : "manual"
+    },
+    "Sound delay" : {
+      "extractionState" : "manual"
+    },
+    "Sound off" : {
+      "extractionState" : "manual"
+    },
+    "Sound on" : {
+      "extractionState" : "manual"
+    },
+    "Sound on or off" : {
+      "extractionState" : "manual"
+    },
+    "Sound options" : {
+      "extractionState" : "manual"
+    },
+    "Sound: %@" : {
+      "extractionState" : "manual"
+    },
+    "Source" : {
+      "extractionState" : "manual"
+    },
+    "Source for %@" : {
+      "extractionState" : "manual"
+    },
+    "Sources" : {
+      "extractionState" : "manual"
+    },
+    "Spanish %@" : {
+      "extractionState" : "manual"
+    },
+    "Spatial audio for stereo" : {
+      "extractionState" : "manual"
+    },
+    "Speakers" : {
+      "extractionState" : "manual"
+    },
+    "Specials" : {
+      "extractionState" : "manual"
+    },
+    "Specials, episode %@" : {
+      "extractionState" : "manual"
+    },
+    "Specials, episodes %@" : {
+      "extractionState" : "manual"
+    },
+    "Speed" : {
+      "extractionState" : "manual"
+    },
+    "Speed %@" : {
+      "extractionState" : "manual"
+    },
+    "Spies and secret agents" : {
+      "extractionState" : "manual"
+    },
+    "Sport" : {
+      "extractionState" : "manual"
+    },
+    "Sports" : {
+      "extractionState" : "manual"
+    },
+    "Sports comedies" : {
+      "extractionState" : "manual"
+    },
+    "Sports documentaries" : {
+      "extractionState" : "manual"
+    },
+    "Sports documentary series" : {
+      "extractionState" : "manual"
+    },
+    "Sports films" : {
+      "extractionState" : "manual"
+    },
+    "Sports series" : {
+      "extractionState" : "manual"
+    },
+    "Spy series" : {
+      "extractionState" : "manual"
+    },
+    "Starring %@" : {
+      "extractionState" : "manual"
+    },
+    "Start a film or an episode first." : {
+      "extractionState" : "manual"
+    },
+    "Start or End a Loop" : {
+      "extractionState" : "manual"
+    },
+    "Starting the download" : {
+      "extractionState" : "manual"
+    },
+    "Statistics" : {
+      "extractionState" : "manual"
+    },
+    "Stereo" : {
+      "extractionState" : "manual"
+    },
+    "stereo" : {
+      "extractionState" : "manual"
+    },
+    "Still looking" : {
+      "extractionState" : "manual"
+    },
+    "Still watching?" : {
+      "extractionState" : "manual"
+    },
+    "Stop" : {
+      "extractionState" : "manual"
+    },
+    "Stop and remove" : {
+      "extractionState" : "manual"
+    },
+    "Stop comparing" : {
+      "extractionState" : "manual"
+    },
+    "Stop looking for episodes of %@" : {
+      "extractionState" : "manual"
+    },
+    "Stop playing after" : {
+      "extractionState" : "manual"
+    },
+    "Stop repeating" : {
+      "extractionState" : "manual"
+    },
+    "Stops in %lld minutes" : {
+      "extractionState" : "manual"
+    },
+    "Stops in %lld minutes#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stops in %lld minute" } }
+      }
+    },
+    "Stops looking" : {
+      "extractionState" : "manual"
+    },
+    "Straight from the decoder" : {
+      "extractionState" : "manual"
+    },
+    "Strong" : {
+      "extractionState" : "manual"
+    },
+    "Style and place" : {
+      "extractionState" : "manual"
+    },
+    "Subtitle timing" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles %@ s earlier" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles %@ s later" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles after skipping back" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles Earlier" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles earlier" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles for %lld seconds" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles for %lld seconds#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Subtitles for %lld second" } }
+      }
+    },
+    "Subtitles for anime" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles from a link" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles from add-ons and files move to where people talk. PPlay hears that, or sees it in the film’s own subtitles." : {
+      "extractionState" : "manual"
+    },
+    "Subtitles Later" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles later" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles moved %@ s earlier to fit the film." : {
+      "extractionState" : "manual"
+    },
+    "Subtitles moved %@ s later to fit the film." : {
+      "extractionState" : "manual"
+    },
+    "Subtitles off" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles on or off" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles on time" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles when you need them" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles while the sound is off" : {
+      "extractionState" : "manual"
+    },
+    "Subtitles: %@" : {
+      "extractionState" : "manual"
+    },
+    "Suggest %@ again" : {
+      "extractionState" : "manual"
+    },
+    "Suggest again" : {
+      "extractionState" : "manual"
+    },
+    "Suggest it again" : {
+      "extractionState" : "manual"
+    },
+    "Superhero series" : {
+      "extractionState" : "manual"
+    },
+    "Superheroes" : {
+      "extractionState" : "manual"
+    },
+    "Surround with clearer voices, for two speakers or headphones." : {
+      "extractionState" : "manual"
+    },
+    "Swipe across" : {
+      "extractionState" : "manual"
+    },
+    "Swipe up or down" : {
+      "extractionState" : "manual"
+    },
+    "Switch them on in the settings of this device, then try again here." : {
+      "extractionState" : "manual"
+    },
+    "Take all out" : {
+      "extractionState" : "manual"
+    },
+    "Take out %@" : {
+      "extractionState" : "manual"
+    },
+    "Takes blur off lines" : {
+      "extractionState" : "manual"
+    },
+    "Takes off noise and keeps edges" : {
+      "extractionState" : "manual"
+    },
+    "Talk" : {
+      "extractionState" : "manual"
+    },
+    "Talk shows" : {
+      "extractionState" : "manual"
+    },
+    "Talk-Show" : {
+      "extractionState" : "manual"
+    },
+    "Tap Export your data on this page, and PPlay takes the file. You don’t have to save or open it." : {
+      "extractionState" : "manual"
+    },
+    "Tap the plus on any film or series and it waits for you here, on every device you sign in on." : {
+      "extractionState" : "manual"
+    },
+    "Tap twice at a side" : {
+      "extractionState" : "manual"
+    },
+    "Tap twice in the middle" : {
+      "extractionState" : "manual"
+    },
+    "Tap twice with three fingers" : {
+      "extractionState" : "manual"
+    },
+    "Tap with two fingers" : {
+      "extractionState" : "manual"
+    },
+    "That file isn’t a font. Fonts end in .ttf, .otf or .ttc." : {
+      "extractionState" : "manual"
+    },
+    "That is %@." : {
+      "extractionState" : "manual"
+    },
+    "That is no longer on screen" : {
+      "extractionState" : "manual"
+    },
+    "That is not an add-on's address" : {
+      "extractionState" : "manual"
+    },
+    "That isn’t a link" : {
+      "extractionState" : "manual"
+    },
+    "That isn’t a shader for mpv. Those are text files with lines that start with //!HOOK." : {
+      "extractionState" : "manual"
+    },
+    "That link isn’t an add-on" : {
+      "extractionState" : "manual"
+    },
+    "That subtitle file couldn’t be opened." : {
+      "extractionState" : "manual"
+    },
+    "That’s not an echo." : {
+      "extractionState" : "manual"
+    },
+    "That’s not an echo.\nIt’s asking who we are." : {
+      "extractionState" : "manual"
+    },
+    "The %lld you haven’t watched" : {
+      "extractionState" : "manual"
+    },
+    "The %lld you haven’t watched#one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The one you haven’t watched" } }
+      }
+    },
+    "The add-on may be busy, or your connection may be weak." : {
+      "extractionState" : "manual"
+    },
+    "The add-on wasn’t changed." : {
+      "extractionState" : "manual"
+    },
+    "The add-on with its details didn’t answer." : {
+      "extractionState" : "manual"
+    },
+    "The add-ons in your account haven't loaded yet. Try again once you are connected." : {
+      "extractionState" : "manual"
+    },
+    "The answer is too large" : {
+      "extractionState" : "manual"
+    },
+    "The answer makes no sense" : {
+      "extractionState" : "manual"
+    },
+    "The calendar didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "The closest for discs and good streams" : {
+      "extractionState" : "manual"
+    },
+    "The closest for poor streams" : {
+      "extractionState" : "manual"
+    },
+    "The connection was lost before the film was complete." : {
+      "extractionState" : "manual"
+    },
+    "The core is stopped" : {
+      "extractionState" : "manual"
+    },
+    "The download didn’t start" : {
+      "extractionState" : "manual"
+    },
+    "The end of the world" : {
+      "extractionState" : "manual"
+    },
+    "the engine didn’t start" : {
+      "extractionState" : "manual"
+    },
+    "The file could not be read" : {
+      "extractionState" : "manual"
+    },
+    "The file from Letterboxd didn’t arrive, or it wasn’t the one with your films." : {
+      "extractionState" : "manual"
+    },
+    "The file is damaged or isn’t complete." : {
+      "extractionState" : "manual"
+    },
+    "The file is gone." : {
+      "extractionState" : "manual"
+    },
+    "The file wasn’t used" : {
+      "extractionState" : "manual"
+    },
+    "The film comes from other people who have it. They can see your internet address while you watch." : {
+      "extractionState" : "manual"
+    },
+    "The film couldn’t be opened: %@." : {
+      "extractionState" : "manual"
+    },
+    "The film didn’t open" : {
+      "extractionState" : "manual"
+    },
+    "The film didn’t play long enough to tell." : {
+      "extractionState" : "manual"
+    },
+    "The film has to be on this screen." : {
+      "extractionState" : "manual"
+    },
+    "The film keeps its own Dolby Vision data, and your shaders change only fine detail. Where that isn’t possible, they only sharpen edges." : {
+      "extractionState" : "manual"
+    },
+    "The film may stutter. It counts for every film." : {
+      "extractionState" : "manual"
+    },
+    "The film stopped" : {
+      "extractionState" : "manual"
+    },
+    "The films in order" : {
+      "extractionState" : "manual"
+    },
+    "The film’s Dolby Vision data can’t be used here, so only its edges are sharper." : {
+      "extractionState" : "manual"
+    },
+    "The film’s own" : {
+      "extractionState" : "manual"
+    },
+    "The icon couldn’t be changed. Try again in a moment." : {
+      "extractionState" : "manual"
+    },
+    "The key works, but it couldn’t be kept on this device. Try again." : {
+      "extractionState" : "manual"
+    },
+    "The least work" : {
+      "extractionState" : "manual"
+    },
+    "The least work, only for small films" : {
+      "extractionState" : "manual"
+    },
+    "The month after" : {
+      "extractionState" : "manual"
+    },
+    "The month before" : {
+      "extractionState" : "manual"
+    },
+    "The most accurate colour for anime" : {
+      "extractionState" : "manual"
+    },
+    "The most detail for films and series" : {
+      "extractionState" : "manual"
+    },
+    "The next %@" : {
+      "extractionState" : "manual"
+    },
+    "The next episodes of the series in your library" : {
+      "extractionState" : "manual"
+    },
+    "The next size skips pictures. This film has %@ now." : {
+      "extractionState" : "manual"
+    },
+    "The ones you pick, in your order" : {
+      "extractionState" : "manual"
+    },
+    "The only one your add-ons gave didn’t play. They may have others later." : {
+      "extractionState" : "manual"
+    },
+    "The part starts at %@. Go to where it ends." : {
+      "extractionState" : "manual"
+    },
+    "The part starts here" : {
+      "extractionState" : "manual"
+    },
+    "The player couldn’t start: %@" : {
+      "extractionState" : "manual"
+    },
+    "The request was dropped" : {
+      "extractionState" : "manual"
+    },
+    "The same with three times the work" : {
+      "extractionState" : "manual"
+    },
+    "The same with twice the work" : {
+      "extractionState" : "manual"
+    },
+    "The same, twice as strong" : {
+      "extractionState" : "manual"
+    },
+    "The search didn’t work" : {
+      "extractionState" : "manual"
+    },
+    "The second subtitles can’t be loaded." : {
+      "extractionState" : "manual"
+    },
+    "The server didn’t give the film. It answered %@." : {
+      "extractionState" : "manual"
+    },
+    "The sound fades out, the film stops, and your place is saved." : {
+      "extractionState" : "manual"
+    },
+    "The stream could not be opened" : {
+      "extractionState" : "manual"
+    },
+    "The stream could not be read" : {
+      "extractionState" : "manual"
+    },
+    "The stream stopped responding" : {
+      "extractionState" : "manual"
+    },
+    "The stream stopped. Connecting again." : {
+      "extractionState" : "manual"
+    },
+    "The subtitle file can’t be read for this." : {
+      "extractionState" : "manual"
+    },
+    "The subtitles can’t be loaded." : {
+      "extractionState" : "manual"
+    },
+    "The subtitles fit the film already." : {
+      "extractionState" : "manual"
+    },
+    "The theme’s own colour" : {
+      "extractionState" : "manual"
+    },
+    "The usual ones" : {
+      "extractionState" : "manual"
+    },
+    "The usual order" : {
+      "extractionState" : "manual"
+    },
+    "The video couldn’t be saved while downloading." : {
+      "extractionState" : "manual"
+    },
+    "The video engine has stopped." : {
+      "extractionState" : "manual"
+    },
+    "The week after" : {
+      "extractionState" : "manual"
+    },
+    "The week before" : {
+      "extractionState" : "manual"
+    },
+    "Theme" : {
+      "extractionState" : "manual"
+    },
+    "Then it has to be signed and installed again. Nothing gets lost." : {
+      "extractionState" : "manual"
+    },
+    "There is a shader with that name already." : {
+      "extractionState" : "manual"
+    },
+    "There is no picture in this file" : {
+      "extractionState" : "manual"
+    },
+    "There is no room to prepare it." : {
+      "extractionState" : "manual"
+    },
+    "There isn’t enough free space to play this video." : {
+      "extractionState" : "manual"
+    },
+    "There isn’t enough room for this. Make some space, or leave less free in Downloads." : {
+      "extractionState" : "manual"
+    },
+    "These are pictures. Only their size and height can change." : {
+      "extractionState" : "manual"
+    },
+    "These are the ones on this device. You can change them once your account’s have loaded." : {
+      "extractionState" : "manual"
+    },
+    "These have a look of their own. Only their size and height can change." : {
+      "extractionState" : "manual"
+    },
+    "these speakers" : {
+      "extractionState" : "manual"
+    },
+    "They come from your add-ons." : {
+      "extractionState" : "manual"
+    },
+    "They come in one after the other, also when you leave this page." : {
+      "extractionState" : "manual"
+    },
+    "They fit" : {
+      "extractionState" : "manual"
+    },
+    "They may be busy. You can ask them again." : {
+      "extractionState" : "manual"
+    },
+    "They run in this order. Hold one and drag it to move it." : {
+      "extractionState" : "manual"
+    },
+    "They take the place of the ones on this device." : {
+      "extractionState" : "manual"
+    },
+    "They take up %@. What you watched stays in your account." : {
+      "extractionState" : "manual"
+    },
+    "Thick letters" : {
+      "extractionState" : "manual"
+    },
+    "Thinner lines in anime" : {
+      "extractionState" : "manual"
+    },
+    "This %@ is the remote now." : {
+      "extractionState" : "manual"
+    },
+    "This add-on has a page of its own for that. Copy the link it gives you, and paste it here." : {
+      "extractionState" : "manual"
+    },
+    "This also stops what is on its way." : {
+      "extractionState" : "manual"
+    },
+    "This device can’t do more with it." : {
+      "extractionState" : "manual"
+    },
+    "This device can’t draw these shaders for this film at all, so it plays as it was made." : {
+      "extractionState" : "manual"
+    },
+    "This device has no hardware for this film’s format, so it uses more battery and can get warm." : {
+      "extractionState" : "manual"
+    },
+    "This device is too warm to tell. Try again when it has cooled down." : {
+      "extractionState" : "manual"
+    },
+    "This device now has the settings from the file." : {
+      "extractionState" : "manual"
+    },
+    "This download failed" : {
+      "extractionState" : "manual"
+    },
+    "This download is no longer on this device." : {
+      "extractionState" : "manual"
+    },
+    "This download is paused" : {
+      "extractionState" : "manual"
+    },
+    "This episode" : {
+      "extractionState" : "manual"
+    },
+    "This episode played without a touch." : {
+      "extractionState" : "manual"
+    },
+    "This file’s Dolby Vision could not be converted" : {
+      "extractionState" : "manual"
+    },
+    "This film" : {
+      "extractionState" : "manual"
+    },
+    "This film can’t be saved as a picture" : {
+      "extractionState" : "manual"
+    },
+    "This film comes from other people who have it. They can see your internet address while you watch." : {
+      "extractionState" : "manual"
+    },
+    "This film doesn’t say how long it is" : {
+      "extractionState" : "manual"
+    },
+    "This film has no chapters" : {
+      "extractionState" : "manual"
+    },
+    "This film has no place to start" : {
+      "extractionState" : "manual"
+    },
+    "This film has no subtitles" : {
+      "extractionState" : "manual"
+    },
+    "This film has one sound track" : {
+      "extractionState" : "manual"
+    },
+    "This film has too few places to start" : {
+      "extractionState" : "manual"
+    },
+    "This film needs no help on this screen." : {
+      "extractionState" : "manual"
+    },
+    "This film’s tracks could not be read" : {
+      "extractionState" : "manual"
+    },
+    "This goes for all seasons of %@." : {
+      "extractionState" : "manual"
+    },
+    "This is a link" : {
+      "extractionState" : "manual"
+    },
+    "This is a magnet link" : {
+      "extractionState" : "manual"
+    },
+    "This is a playlist" : {
+      "extractionState" : "manual"
+    },
+    "This is its last day" : {
+      "extractionState" : "manual"
+    },
+    "This is only a clip that says the film isn’t ready at your service yet." : {
+      "extractionState" : "manual"
+    },
+    "This is still downloading" : {
+      "extractionState" : "manual"
+    },
+    "This is the last chapter" : {
+      "extractionState" : "manual"
+    },
+    "This is what the device remembers." : {
+      "extractionState" : "manual"
+    },
+    "This isn’t a file with settings from PPlay." : {
+      "extractionState" : "manual"
+    },
+    "This isn’t a film that can be read" : {
+      "extractionState" : "manual"
+    },
+    "This link can’t be opened" : {
+      "extractionState" : "manual"
+    },
+    "This link leads to files, but none of them is a video." : {
+      "extractionState" : "manual"
+    },
+    "This link no longer works. Pick the source again." : {
+      "extractionState" : "manual"
+    },
+    "This list didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "This list has nothing that fits. Try another genre or another list." : {
+      "extractionState" : "manual"
+    },
+    "This magnet link isn’t valid. Check that all of it was copied." : {
+      "extractionState" : "manual"
+    },
+    "This MKV has no usable seek index" : {
+      "extractionState" : "manual"
+    },
+    "This MKV’s track list could not be read" : {
+      "extractionState" : "manual"
+    },
+    "This one" : {
+      "extractionState" : "manual"
+    },
+    "This page didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "This server does not support seeking" : {
+      "extractionState" : "manual"
+    },
+    "This server doesn’t say how long the film is" : {
+      "extractionState" : "manual"
+    },
+    "This source can’t be downloaded, because it isn’t one file. Pick another one." : {
+      "extractionState" : "manual"
+    },
+    "This source doesn’t work" : {
+      "extractionState" : "manual"
+    },
+    "This source has no address that PPlay can download from." : {
+      "extractionState" : "manual"
+    },
+    "This source has no address that PPlay can play." : {
+      "extractionState" : "manual"
+    },
+    "This source is too slow" : {
+      "extractionState" : "manual"
+    },
+    "This source isn’t there any more." : {
+      "extractionState" : "manual"
+    },
+    "This source isn’t there any more. Choose another one." : {
+      "extractionState" : "manual"
+    },
+    "This source keeps stalling" : {
+      "extractionState" : "manual"
+    },
+    "This source stopped working" : {
+      "extractionState" : "manual"
+    },
+    "This torrent has no such video." : {
+      "extractionState" : "manual"
+    },
+    "This version" : {
+      "extractionState" : "manual"
+    },
+    "This video is too large for it" : {
+      "extractionState" : "manual"
+    },
+    "This video was closed." : {
+      "extractionState" : "manual"
+    },
+    "This was too much work for this device, so the film plays as it was made." : {
+      "extractionState" : "manual"
+    },
+    "This was too much work for this device, so the film plays as it was made. Under Picture you can keep it on anyway." : {
+      "extractionState" : "manual"
+    },
+    "This web address isn’t complete." : {
+      "extractionState" : "manual"
+    },
+    "Those subtitles can’t be loaded, so these are others in the same language." : {
+      "extractionState" : "manual"
+    },
+    "Those with a look of their own" : {
+      "extractionState" : "manual"
+    },
+    "Thriller" : {
+      "extractionState" : "manual"
+    },
+    "Thrillers" : {
+      "extractionState" : "manual"
+    },
+    "Ticket stub" : {
+      "extractionState" : "manual"
+    },
+    "Time left" : {
+      "extractionState" : "manual"
+    },
+    "Time travel" : {
+      "extractionState" : "manual"
+    },
+    "Time travel series" : {
+      "extractionState" : "manual"
+    },
+    "Timeline" : {
+      "extractionState" : "manual"
+    },
+    "Timing" : {
+      "extractionState" : "manual"
+    },
+    "Tint" : {
+      "extractionState" : "manual"
+    },
+    "Titles then show only what needs no key." : {
+      "extractionState" : "manual"
+    },
+    "Titles, artwork and episodes" : {
+      "extractionState" : "manual"
+    },
+    "To repeat a part, go to its start, and then to its end." : {
+      "extractionState" : "manual"
+    },
+    "To the middle, or 0 to 9 for a tenth" : {
+      "extractionState" : "manual"
+    },
+    "Today" : {
+      "extractionState" : "manual"
+    },
+    "today" : {
+      "extractionState" : "manual"
+    },
+    "Today, %@" : {
+      "extractionState" : "manual"
+    },
+    "Together these shaders need more memory than there is for this film." : {
+      "extractionState" : "manual"
+    },
+    "Tomato" : {
+      "extractionState" : "manual"
+    },
+    "Tomorrow" : {
+      "extractionState" : "manual"
+    },
+    "tomorrow" : {
+      "extractionState" : "manual"
+    },
+    "Too hot" : {
+      "extractionState" : "manual"
+    },
+    "Too little was alike, so the subtitles stay where they are." : {
+      "extractionState" : "manual"
+    },
+    "Too much for this device" : {
+      "extractionState" : "manual"
+    },
+    "Too short to repeat" : {
+      "extractionState" : "manual"
+    },
+    "TOP" : {
+      "extractionState" : "manual"
+    },
+    "Top" : {
+      "extractionState" : "manual"
+    },
+    "Top 10 films" : {
+      "extractionState" : "manual"
+    },
+    "Top 10 series" : {
+      "extractionState" : "manual"
+    },
+    "Top rated" : {
+      "extractionState" : "manual"
+    },
+    "Top rated films" : {
+      "extractionState" : "manual"
+    },
+    "Top rated series" : {
+      "extractionState" : "manual"
+    },
+    "Top results" : {
+      "extractionState" : "manual"
+    },
+    "Touch" : {
+      "extractionState" : "manual"
+    },
+    "Touch and hold a source to download it, or to read what its symbols mean." : {
+      "extractionState" : "manual"
+    },
+    "Track %@" : {
+      "extractionState" : "manual"
+    },
+    "Track %@ (%@)" : {
+      "extractionState" : "manual"
+    },
+    "Trailer" : {
+      "extractionState" : "manual"
+    },
+    "Trending" : {
+      "extractionState" : "manual"
+    },
+    "Trending now" : {
+      "extractionState" : "manual"
+    },
+    "True crime" : {
+      "extractionState" : "manual"
+    },
+    "True sports stories" : {
+      "extractionState" : "manual"
+    },
+    "Try a smaller one" : {
+      "extractionState" : "manual"
+    },
+    "Try again" : {
+      "extractionState" : "manual"
+    },
+    "Try again in a moment." : {
+      "extractionState" : "manual"
+    },
+    "Try another one" : {
+      "extractionState" : "manual"
+    },
+    "Try another source" : {
+      "extractionState" : "manual"
+    },
+    "Try another word for it, such as “intro” or “captions”." : {
+      "extractionState" : "manual"
+    },
+    "Trying %@" : {
+      "extractionState" : "manual"
+    },
+    "Turkish %@" : {
+      "extractionState" : "manual"
+    },
+    "Turn Subtitles On or Off" : {
+      "extractionState" : "manual"
+    },
+    "Turn the picture" : {
+      "extractionState" : "manual"
+    },
+    "TV" : {
+      "extractionState" : "manual"
+    },
+    "TV recording" : {
+      "extractionState" : "manual"
+    },
+    "Type" : {
+      "extractionState" : "manual"
+    },
+    "Undo" : {
+      "extractionState" : "manual"
+    },
+    "unknown error" : {
+      "extractionState" : "manual"
+    },
+    "Unless you chose something else for it in the player." : {
+      "extractionState" : "manual"
+    },
+    "Unlock the screen" : {
+      "extractionState" : "manual"
+    },
+    "Unmute" : {
+      "extractionState" : "manual"
+    },
+    "Up next" : {
+      "extractionState" : "manual"
+    },
+    "Update from the account" : {
+      "extractionState" : "manual"
+    },
+    "Upright" : {
+      "extractionState" : "manual"
+    },
+    "Upright they stand in the middle of the black below the picture, never on it." : {
+      "extractionState" : "manual"
+    },
+    "upscale" : {
+      "extractionState" : "manual"
+    },
+    "Upscaled" : {
+      "extractionState" : "manual"
+    },
+    "Use a code instead" : {
+      "extractionState" : "manual"
+    },
+    "Use a file" : {
+      "extractionState" : "manual"
+    },
+    "Use for every film" : {
+      "extractionState" : "manual"
+    },
+    "Use my style" : {
+      "extractionState" : "manual"
+    },
+    "Use the button on the film" : {
+      "extractionState" : "manual"
+    },
+    "Use them" : {
+      "extractionState" : "manual"
+    },
+    "Use them for every film" : {
+      "extractionState" : "manual"
+    },
+    "Use these settings?" : {
+      "extractionState" : "manual"
+    },
+    "Used before" : {
+      "extractionState" : "manual"
+    },
+    "uses more battery" : {
+      "extractionState" : "manual"
+    },
+    "Uses more battery. In Apple’s player it is for films up to 1280 by 720." : {
+      "extractionState" : "manual"
+    },
+    "Uses more battery. Not in Low Power Mode." : {
+      "extractionState" : "manual"
+    },
+    "Usual" : {
+      "extractionState" : "manual"
+    },
+    "Usual font" : {
+      "extractionState" : "manual"
+    },
+    "Usual order" : {
+      "extractionState" : "manual"
+    },
+    "Vampire, zombie and werewolf series" : {
+      "extractionState" : "manual"
+    },
+    "Vampires, zombies and werewolves" : {
+      "extractionState" : "manual"
+    },
+    "Version" : {
+      "extractionState" : "manual"
+    },
+    "version %@" : {
+      "extractionState" : "manual"
+    },
+    "Very fast, for ordinary video up to 960 by 540" : {
+      "extractionState" : "manual"
+    },
+    "Video" : {
+      "extractionState" : "manual"
+    },
+    "Video link" : {
+      "extractionState" : "manual"
+    },
+    "Violet" : {
+      "extractionState" : "manual"
+    },
+    "Volume" : {
+      "extractionState" : "manual"
+    },
+    "Waiting" : {
+      "extractionState" : "manual"
+    },
+    "Waiting at %@" : {
+      "extractionState" : "manual"
+    },
+    "Waiting in your library" : {
+      "extractionState" : "manual"
+    },
+    "Waiting to download" : {
+      "extractionState" : "manual"
+    },
+    "War" : {
+      "extractionState" : "manual"
+    },
+    "War dramas" : {
+      "extractionState" : "manual"
+    },
+    "War stories from history" : {
+      "extractionState" : "manual"
+    },
+    "Warm" : {
+      "extractionState" : "manual"
+    },
+    "Watch again" : {
+      "extractionState" : "manual"
+    },
+    "Watch credits" : {
+      "extractionState" : "manual"
+    },
+    "Watched" : {
+      "extractionState" : "manual"
+    },
+    "watched" : {
+      "extractionState" : "manual"
+    },
+    "Watched %@" : {
+      "extractionState" : "manual"
+    },
+    "watched %@" : {
+      "extractionState" : "manual"
+    },
+    "WEB-DL, as the service streams it" : {
+      "extractionState" : "manual"
+    },
+    "WEBRip, recorded from a stream" : {
+      "extractionState" : "manual"
+    },
+    "Wedding series" : {
+      "extractionState" : "manual"
+    },
+    "Weddings" : {
+      "extractionState" : "manual"
+    },
+    "Western" : {
+      "extractionState" : "manual"
+    },
+    "Westerns" : {
+      "extractionState" : "manual"
+    },
+    "What a film says in another language still gets its words, if the film marks those." : {
+      "extractionState" : "manual"
+    },
+    "What comes out at night is told in the morning. PPlay plans this on your device, so open it now and then to keep it up to date." : {
+      "extractionState" : "manual"
+    },
+    "What is shared says where in the app it happened, on what device and which version. It names nothing that you watched." : {
+      "extractionState" : "manual"
+    },
+    "What it gives you goes with it. You can add it again with its link." : {
+      "extractionState" : "manual"
+    },
+    "What leads Home" : {
+      "extractionState" : "manual"
+    },
+    "What people say looks like your other subtitles. Openings, songs and signs stay as they were made." : {
+      "extractionState" : "manual"
+    },
+    "What the film starts with" : {
+      "extractionState" : "manual"
+    },
+    "What you forget starts as usual the next time." : {
+      "extractionState" : "manual"
+    },
+    "What you pick" : {
+      "extractionState" : "manual"
+    },
+    "What you pick in the player is kept for that film or series." : {
+      "extractionState" : "manual"
+    },
+    "What you were watching" : {
+      "extractionState" : "manual"
+    },
+    "What You’ve Watched" : {
+      "extractionState" : "manual"
+    },
+    "What you’ve watched" : {
+      "extractionState" : "manual"
+    },
+    "Whatever isn’t here is in More." : {
+      "extractionState" : "manual"
+    },
+    "When a film or episode is ready to watch" : {
+      "extractionState" : "manual"
+    },
+    "When you change your name or picture on Letterboxd, open your profile here once, and PPlay has the new one." : {
+      "extractionState" : "manual"
+    },
+    "Where subtitles stand" : {
+      "extractionState" : "manual"
+    },
+    "Where that makes the film larger." : {
+      "extractionState" : "manual"
+    },
+    "Which player" : {
+      "extractionState" : "manual"
+    },
+    "While the screen is" : {
+      "extractionState" : "manual"
+    },
+    "While the sound is off" : {
+      "extractionState" : "manual"
+    },
+    "While you watch" : {
+      "extractionState" : "manual"
+    },
+    "While you watch a downloaded episode, the next two come by themselves. Watched ones go." : {
+      "extractionState" : "manual"
+    },
+    "White" : {
+      "extractionState" : "manual"
+    },
+    "Who played in what, and which films belong together, comes from Wikidata. Pictures of actors come from [Wikimedia Commons](https://commons.wikimedia.org), by way of [Wikidata](https://www.wikidata.org). Each has its author and its licence there, under the actor’s name." : {
+      "extractionState" : "manual"
+    },
+    "Wired" : {
+      "extractionState" : "manual"
+    },
+    "wired headphones" : {
+      "extractionState" : "manual"
+    },
+    "With a pointer" : {
+      "extractionState" : "manual"
+    },
+    "Works for" : {
+      "extractionState" : "manual"
+    },
+    "Year" : {
+      "extractionState" : "manual"
+    },
+    "Yellow" : {
+      "extractionState" : "manual"
+    },
+    "Yesterday" : {
+      "extractionState" : "manual"
+    },
+    "You can add fonts of your own as files. Hold one to delete it. Another style on the page before takes back what you change here, except for the font." : {
+      "extractionState" : "manual"
+    },
+    "You can browse now. Films and series play once you add an add-on that has them." : {
+      "extractionState" : "manual"
+    },
+    "You can search again as soon as you’re online." : {
+      "extractionState" : "manual"
+    },
+    "You couldn’t be signed in" : {
+      "extractionState" : "manual"
+    },
+    "You couldn’t be signed in." : {
+      "extractionState" : "manual"
+    },
+    "You have watched all of these." : {
+      "extractionState" : "manual"
+    },
+    "You haven’t watched any of these yet." : {
+      "extractionState" : "manual"
+    },
+    "You might like these" : {
+      "extractionState" : "manual"
+    },
+    "You sign in on Letterboxd’s own page. PPlay doesn’t read your password, and takes your name, your picture and the films you watched and rated." : {
+      "extractionState" : "manual"
+    },
+    "You watched" : {
+      "extractionState" : "manual"
+    },
+    "You watched it" : {
+      "extractionState" : "manual"
+    },
+    "Your account’s add-ons didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "Your account’s add-ons didn’t load." : {
+      "extractionState" : "manual"
+    },
+    "Your account’s library didn’t load, so this is what the device remembers." : {
+      "extractionState" : "manual"
+    },
+    "Your account’s library didn’t load." : {
+      "extractionState" : "manual"
+    },
+    "your add-ons" : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons are being asked." : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons changed on this device, but your account wasn’t reached. PPlay tries again later." : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons didn’t answer" : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons gave no answer. They may be busy, or your connection may be weak." : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons may still find films and series with %@." : {
+      "extractionState" : "manual"
+    },
+    "Your add-ons, library and progress are the same in every app that uses this account." : {
+      "extractionState" : "manual"
+    },
+    "Your Core ML model" : {
+      "extractionState" : "manual"
+    },
+    "Your films" : {
+      "extractionState" : "manual"
+    },
+    "Your films didn’t come in" : {
+      "extractionState" : "manual"
+    },
+    "Your library didn’t load" : {
+      "extractionState" : "manual"
+    },
+    "Your library stays in your account and leaves this device." : {
+      "extractionState" : "manual"
+    },
+    "Your MDBList key is saved" : {
+      "extractionState" : "manual"
+    },
+    "Your name, picture and films leave this device. Nothing changes on Letterboxd." : {
+      "extractionState" : "manual"
+    },
+    "Your place at %@ is saved." : {
+      "extractionState" : "manual"
+    },
+    "Your place didn’t reach your account." : {
+      "extractionState" : "manual"
+    },
+    "Your rating" : {
+      "extractionState" : "manual"
+    },
+    "your rating is %@ out of 5" : {
+      "extractionState" : "manual"
+    },
+    "Your rows come in as soon as you’re online again." : {
+      "extractionState" : "manual"
+    },
+    "Your sets" : {
+      "extractionState" : "manual"
+    },
+    "Your shaders are on." : {
+      "extractionState" : "manual"
+    },
+    "Your shaders do all they can, and PPlay makes new Dolby Vision data for each picture. The most work, and an experiment." : {
+      "extractionState" : "manual"
+    },
+    "Your shaders do all they can, and the film shows in HDR without Dolby Vision." : {
+      "extractionState" : "manual"
+    },
+    "Yours" : {
+      "extractionState" : "manual"
+    },
+    "You’re offline" : {
+      "extractionState" : "manual"
+    },
+    "You’re watching" : {
+      "extractionState" : "manual"
+    },
+    "Z to A" : {
+      "extractionState" : "manual"
+    },
+    "“Lock the screen” is under More in the player. With a keyboard, hold Command to see its keys." : {
+      "extractionState" : "manual"
+    }
+  },
+  "version" : "1.0"
+}
