@@ -1,0 +1,127 @@
+import Foundation
+
+enum FilmAnswer {
+    /// Apple's player, which already has what was read.
+    case apple(PlayerBackend)
+    case mpv
+    /// The film couldn't be read. mpv says why.
+    case unknown
+    /// Nothing came from the link at all.
+    case silent
+}
+
+/// Reads the start of a film to choose its player.
+protocol FilmReader: AnyObject {
+    /// Answers once on the main thread, and never after `stop()`.
+    func read(_ item: PlayerItem, at start: TimeInterval, pick: PlayerPick, answer: @escaping (FilmAnswer) -> Void)
+    /// Only the second connection got an answer, and the first is still silent.
+    var firstHangs: Bool { get }
+    /// Set it before reading.
+    var wish: FilmWish { get set }
+    /// The viewer takes the film from a server that can't prove who it is. Set it before reading.
+    var trusts: Bool { get set }
+    func stop()
+}
+
+extension FilmReader {
+    var wish: FilmWish { get { FilmWish() } set {} }
+    var trusts: Bool { get { false } set {} }
+}
+
+final class AppleFilmReader: FilmReader {
+    private var item: PlayerItem?
+    private var start: TimeInterval = 0
+    private var pick = PlayerPick.automatic
+    var wish = FilmWish()
+    var trusts = false
+    private var answer: ((FilmAnswer) -> Void)?
+    /// Usually one. A link that stays silent gets a second one beside it, with a connection of its own.
+    private var remuxes: [PPRemux] = []
+    private var hasSecond = false
+    private(set) var firstHangs = false
+    private var waits: [DispatchWorkItem] = []
+    private let patience, limit: TimeInterval
+
+    /// - Parameters:
+    ///   - patience: how long a link may stay silent before it is asked once more. The first time some links are asked,
+    ///     they take long or hang, and answer at once the second time.
+    ///   - limit: how long all of it may take.
+    init(patience: TimeInterval = 2, limit: TimeInterval = 15) { (self.patience, self.limit) = (patience, limit) }
+
+    func read(_ item: PlayerItem, at start: TimeInterval, pick: PlayerPick, answer: @escaping (FilmAnswer) -> Void) {
+        stop()
+        firstHangs = false
+        (self.item, self.start, self.pick, self.answer) = (item, start, pick, answer)
+        // A torrent is silent until somebody sends it. RTMP and RTSP say nothing before the film is known, and some of their
+        // servers take only one viewer.
+        hasSecond = item.magnet != nil || !["http", "https"].contains(item.url.scheme?.lowercased())
+        ask()
+        if !hasSecond { wait(patience) { [weak self] in self?.askAgain() } }
+        // mpv has to wait for the same part of a torrent, so there is nothing to gain by giving up on it soon.
+        wait(item.magnet == nil ? limit : 90) { [weak self] in self?.giveUp() }
+    }
+
+    private func wait(_ seconds: TimeInterval, _ then: @escaping () -> Void) {
+        let wait = DispatchWorkItem(block: then)
+        waits.append(wait)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: wait)
+    }
+
+    private func ask() {
+        guard let item else { return }
+        let remux = PPRemux(url: item.url, headers: item.headers)
+        remuxes.append(remux)
+        remux.near = start
+        remux.warms = true
+        remux.trusts = trusts
+        var known: Screen?
+        remux.inspect(wanting: { [pick, wish, trusts] film in
+            if film.playlist, trusts { return false }       // Apple's player would have to ask that server itself
+            let screen = known ?? .current
+            known = screen
+            return PlayerChooser.usesApple(Film(film), on: screen, pick: pick, wish: wish)
+        }, completion: { [weak self] wanted in self?.hear(remux, wanted) })
+    }
+
+    private func askAgain() {
+        guard !hasSecond, !remuxes.contains(where: \.answered) else { return }
+        hasSecond = true
+        ask()
+    }
+
+    private func hear(_ remux: PPRemux, _ wanted: Bool) {
+        guard let place = remuxes.firstIndex(where: { $0 === remux }) else { return }
+        firstHangs = place > 0 && !remuxes[0].answered
+        if wanted {
+            remuxes.remove(at: place)       // it goes along, so that nothing is fetched twice
+            finish(.apple(AppleBackend(remux: remux, patient: pick == .apple)))
+        } else if remux.film.codec != .other || remux.film.redrawn {
+            finish(.mpv)
+        } else if remux.answered {
+            finish(.unknown)
+        } else {
+            // It was refused or cut off before anything came. The other one may still get through.
+            remuxes.remove(at: place).close()
+            askAgain()
+            if remuxes.isEmpty { giveUp() }
+        }
+    }
+
+    private func giveUp() { finish(hasAnswered ? .unknown : .silent) }
+
+    private var hasAnswered: Bool { item.map { $0.magnet != nil || $0.url.isFileURL } ?? true || remuxes.contains(where: \.answered) }
+
+    private func finish(_ found: FilmAnswer) {
+        let answer = self.answer
+        stop()
+        answer?(found)
+    }
+
+    func stop() {
+        waits.forEach { $0.cancel() }
+        waits = []
+        remuxes.forEach { $0.close() }
+        remuxes = []
+        answer = nil
+    }
+}
