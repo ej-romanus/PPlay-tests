@@ -1,0 +1,163 @@
+# Tests the app on GitHub's Macs, only when someone starts it with scripts/cloud.sh. Those Macs are free for a public
+# repository and cost money for a private one, so this does nothing in a private one.
+name: Test
+run-name: Test ${{ github.ref_name }}${{ inputs.ipad && ' iPad' || '' }}${{ inputs.iphone && ' iPhone' || '' }}${{ inputs.mac && ' Mac' || '' }}${{ inputs.shots && ' pictures' || '' }}${{ inputs.taps && ' taps' || '' }}${{ inputs.update && ' update' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      ipad: { type: boolean, default: true, description: In a simulated iPad }
+      iphone: { type: boolean, default: false, description: In a simulated iPhone }
+      mac: { type: boolean, default: false, description: As a Mac app }
+      shots: { type: boolean, default: false, description: Take pictures of Home and the player in the demo }
+      taps: { type: string, default: '', description: 'Tap through the app in the demo on "ipad", "iphone" or "both"' }
+      update: { type: boolean, default: false, description: Whether the Mac app replaces itself with a newer version }
+      from: { type: string, default: '', description: Only put the pictures of this earlier run on their branch }
+      only: { type: string, default: '', description: 'Only these tests, such as "ChapterTests SkipperTests"' }
+permissions:
+  contents: read
+# A new run of a branch ends the one before.
+concurrency:
+  group: test-${{ github.ref }}${{ inputs.from && '-from' || '' }}
+  cancel-in-progress: true
+jobs:
+  # The Mac app on a Mac of its own, because both together can take longer than 45 minutes on a slow one.
+  test:
+    if: ${{ !github.event.repository.private && (inputs.ipad || inputs.iphone || inputs.mac) }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(!inputs.mac && '["touch"]' || (inputs.ipad || inputs.iphone) && '["touch", "mac"]' || '["mac"]') }}
+    env:
+      # The newest Xcode here that has its own simulators.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      # A branch can use what main has kept, but not what another branch has. So start a run on main when this key changes.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/*/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      - name: Test
+        env:
+          IPAD: ${{ matrix.app == 'touch' && inputs.ipad }}
+          IPHONE: ${{ matrix.app == 'touch' && inputs.iphone }}
+          MAC: ${{ matrix.app == 'mac' }}
+          ONLY: ${{ inputs.only }}
+        run: scripts/cloud-run.sh
+  # The app as it is released, on a Mac where nobody minds a window.
+  update:
+    if: ${{ !github.event.repository.private && inputs.update }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+      BUILD_DIR: ${{ github.workspace }}/build/app
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/*/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      - run: mkdir -p build/packages build/app && ln -s ../packages build/app/SourcePackages && scripts/package-mac.sh
+      - run: scripts/test-mac-update.sh build/app/Build/Products/Release/PPlay.app build/packages/artifacts/*/Sparkle/bin/sign_update
+      # One that isn't signed with PPlay's key.
+      - run: WRONG_KEY=1 scripts/test-mac-update.sh build/app/Build/Products/Release/PPlay.app build/packages/artifacts/*/Sparkle/bin/sign_update
+  # Each device on a Mac of its own, because the first start of the app in a simulator takes minutes there.
+  shots:
+    if: ${{ inputs.shots && !github.event.repository.private }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { device: [ipad, iphone] }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/*/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      # Its artwork is made up. It is on a branch of its own, because it isn't part of the app.
+      - uses: actions/checkout@v7
+        with: { ref: demo-pictures, path: build/demo/pictures, persist-credentials: false }
+      # When the time is up, what there is by then is still worth a look.
+      - timeout-minutes: 35
+        env:
+          WHAT: ${{ inputs.only }}
+        run: scripts/demo/cloud-shots.sh build/shots ${{ matrix.device }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: "shots-${{ matrix.device }}", path: build/shots, retention-days: 7 }
+  # Taps through the app as a viewer does, and has Apple's accessibility check look at every page.
+  taps:
+    if: ${{ inputs.taps && !github.event.repository.private }}
+    runs-on: xcode-27
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix: { device: "${{ fromJSON(inputs.taps == 'both' && '[\"ipad\", \"iphone\"]' || format('[\"{0}\"]', inputs.taps)) }}" }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+      PPLAY_TOOLS: ${{ github.workspace }}/build/tools
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/tools
+            build/packages
+          key: tools-${{ hashFiles('scripts/tools.sh', 'Libraries/*/Cargo.lock', 'Libraries/Torrents/go.sum', 'Packages/*/Package.swift') }}
+          restore-keys: tools-
+      - run: scripts/tools.sh
+      # Its artwork is made up. It is on a branch of its own, because it isn't part of the app.
+      - uses: actions/checkout@v7
+        with: { ref: demo-pictures, path: build/demo/pictures, persist-credentials: false }
+      - env:
+          ONLY: ${{ inputs.only }}
+        run: scripts/demo/cloud-taps.sh "build/taps/${{ matrix.device }}" ${{ matrix.device }} $ONLY
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: "shots-taps-${{ matrix.device }}", path: build/taps, retention-days: 7 }
+  # On a branch too, because not every computer that may use GitHub gets to where it keeps a run's files.
+  pictures:
+    needs: [shots, taps]
+    if: ${{ !cancelled() && !github.event.repository.private && (inputs.shots || inputs.taps || inputs.from) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.from || github.run_id }}
+      BRANCH: pictures/${{ github.ref_name }}
+    steps:
+      - run: |
+          mkdir pictures && cd pictures
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'shots-*' --dir .
+          git init -q
+          git add .
+          git -c user.name=PPlay -c user.email=noreply@example.com commit -qm "Run $RUN"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
