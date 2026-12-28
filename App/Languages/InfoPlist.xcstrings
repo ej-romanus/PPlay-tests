@@ -1,0 +1,77 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSPhotoLibraryAddUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay legt ein Bild aus einem Film in Fotos ab, wenn du „Bild sichern“ wählst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay puts a frame of a film in Photos when you choose “Save Image”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay guarda un fotograma de una película en Fotos cuando eliges «Guardar imagen»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay ajoute une image d’un film dans Photos quand vous choisissez « Enregistrer l’image »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay mette un fotogramma di un film in Foto quando scegli “Salva immagine”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「画像を保存」を選ぶと、PPlayは映画の1コマを写真に保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘이미지 저장’을 선택하면 PPlay가 영화의 한 장면을 사진 앱에 저장합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PPlay coloca um quadro de um filme no app Fotos quando você escolhe “Salvar Imagem”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay сохраняет кадр из фильма в «Фото», когда вы выбираете «Сохранить изображение»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Görüntüyü Kaydet”i seçtiğinde PPlay, filmden bir kareyi Fotoğraflar’a koyar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你选择“存储图像”时，PPlay 会把影片的一帧画面存入“照片”。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
