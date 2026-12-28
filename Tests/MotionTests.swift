@@ -1,0 +1,136 @@
+import SwiftUI
+import Testing
+@testable import PPlay
+
+/// What the movements go by, apart from the views.
+struct MotionTests {
+    @Test func aCardGoesDeeperThanAButton() {
+        #expect(Press.depth(isCard: true) < Press.depth(isCard: false))
+        #expect(Press.depth(isCard: false) < 1 && Press.depth(isCard: true) >= 0.9)
+        #expect(Press.motion(isPressed: true) != Press.motion(isPressed: false))
+    }
+}
+
+/// The way of a poster into the library.
+struct FlightArcTests {
+    private let poster = CGRect(x: 40, y: 300, width: 116, height: 174)
+
+    @Test func goesFromThePosterToTheIcon() {
+        let arc = FlightArc(from: poster, to: CGRect(x: 330, y: 790, width: 54, height: 28))
+        #expect(arc.middle(at: 0) == CGPoint(x: 98, y: 387))
+        #expect(abs(arc.middle(at: 1).x - 357) < 0.001 && abs(arc.middle(at: 1).y - 804) < 0.001)
+        #expect(arc.scale(at: 0) == 1 && arc.scale(at: 1) * 174 < 30)
+        #expect(arc.opacity(at: 0.5) == 1 && arc.opacity(at: 1) < 0.5)
+    }
+
+    /// It bends, but it never leaves the window on its way.
+    @Test func bendsAndStaysInTheWindow() {
+        let window = CGRect(x: 0, y: 0, width: 390, height: 844)
+        for end in [CGRect(x: 330, y: 790, width: 54, height: 28), CGRect(x: 300, y: 30, width: 70, height: 40)] {
+            let arc = FlightArc(from: poster, to: end), way = stride(from: 0.0, through: 1, by: 0.05).map(arc.middle)
+            #expect(way.allSatisfy { window.contains($0) })
+            let half = arc.middle(at: 0.5), straight = (arc.from.y + arc.to.y) / 2
+            #expect(half.y < straight - 20)
+        }
+    }
+
+    @Test func startsInTheMiddleOfWhatIsSeen() {
+        let window = CGRect(x: 0, y: 0, width: 390, height: 844), size = CGSize(width: 116, height: 174)
+        let small = FlightArc.start(in: poster, poster: size, window: window)
+        #expect(small == poster)
+        // A large card, of which half is above the window.
+        let large = FlightArc.start(in: CGRect(x: 20, y: -300, width: 350, height: 600), poster: size, window: window)
+        #expect(large.size == size && large.midX == 195 && large.midY == 150)
+        // A low one.
+        #expect(FlightArc.start(in: CGRect(x: 0, y: 0, width: 212, height: 87), poster: size, window: window).width == 58)
+    }
+}
+
+/// The note about the library, and what takes it back.
+struct KeptNoteTests {
+    private let film = Listed(type: "movie", id: "tt1", name: "One"), other = Listed(type: "series", id: "tt2", name: "Two")
+
+    @Test func undoDoesTheOppositeOnce() {
+        var note = KeptNote()
+        note.say(film, isKept: true)
+        #expect(note.undo() == .removeFromLibrary(id: "tt1"))
+        #expect(note.now == nil && note.undo() == nil)
+        note.say(film, isKept: false)
+        #expect(note.undo() == .keepTitle(title: film))
+    }
+
+    @Test func onlyTheLastOneCounts() {
+        var note = KeptNote()
+        let first = note.say(film, isKept: true), second = note.say(other, isKept: false)
+        // The time of the first one is over while the second is there.
+        note.end(first)
+        #expect(note.now?.title == other && note.now?.isKept == false)
+        note.end(second)
+        #expect(note.now == nil)
+    }
+}
+
+/// Where the line of what someone is watching starts to move.
+struct LinesSeenTests {
+    @Test func startsWhereItWasLastSeen() {
+        var lines = LinesSeen()
+        #expect(lines.start(of: "home/tt1/tt1", now: 0.4) == 0.4)
+        lines.saw("home/tt1/tt1", at: 0.4)
+        #expect(lines.start(of: "home/tt1/tt1", now: 0.7) == 0.4)
+        // The title's page has its own, and so has another episode.
+        #expect(lines.start(of: "page/tt1/tt1", now: 0.7) == 0.7)
+        lines.saw("home/tt1/tt1", at: 0.7)
+        #expect(lines.start(of: "home/tt1/tt1", now: 0.2) == 0.7)
+    }
+}
+
+/// Pulling a title's page down to close it.
+struct PullTests {
+    private let page = CGRect(x: 0, y: 0, width: 390, height: 844)
+
+    @Test func beginsOnlyAtTheTopAndStraightDown() {
+        let down = CGPoint(x: 40, y: 300)
+        #expect(Pull.begins(above: 0, speed: down, still: nil))
+        #expect(!Pull.begins(above: 200, speed: down, still: nil))
+        #expect(!Pull.begins(above: 0, speed: CGPoint(x: 0, y: -300), still: nil))
+        // Back with a swipe, or along a row.
+        #expect(!Pull.begins(above: 0, speed: CGPoint(x: 300, y: 300), still: nil))
+        #expect(!Pull.begins(above: 0, speed: CGPoint(x: -300, y: 20), still: nil))
+    }
+
+    /// One flick more than it took to get to the top.
+    @Test func scrollingInHasteDoesNotClose() {
+        let flick = CGPoint(x: 0, y: 3000)
+        #expect(!Pull.begins(above: 0, speed: flick, still: .milliseconds(200)))
+        #expect(Pull.begins(above: 0, speed: flick, still: .seconds(1)))
+    }
+
+    @Test func closesPastThePointOrWithAFlick() {
+        #expect(!Pull.closes(distance: Pull.far - 1, speed: 0))
+        #expect(Pull.closes(distance: Pull.far, speed: 0))
+        #expect(Pull.closes(distance: 50, speed: 1500))
+        #expect(!Pull.closes(distance: 10, speed: 1500))
+        // Back up at the last moment.
+        #expect(!Pull.closes(distance: 200, speed: -600))
+        #expect(!Pull(distance: Pull.far - 1).isFar && Pull(distance: Pull.far).isFar)
+    }
+
+    @Test func thePageFollowsTheFinger() {
+        let finger = CGPoint(x: 100, y: 300)
+        #expect(Pull().area(of: page, finger: finger) == page && Pull().corner == 0)
+        for distance in [20.0, 110, 300, 900] {
+            let pull = Pull(distance: distance), area = pull.area(of: page, finger: finger)
+            // What was under the finger still is.
+            let x: Double = area.minX, y: Double = area.minY
+            #expect(abs(x + 100 * pull.scale - 100) < 0.001)
+            #expect(abs(y + 300 * pull.scale - 300 - distance) < 0.001)
+            #expect(pull.scale < 1 && pull.scale > 0.8 && pull.corner > 0 && pull.corner <= 36)
+        }
+    }
+
+    @Test func thingsOnThePageMoveWithIt() {
+        let pulled = PulledPage(page: page, area: CGRect(x: 39, y: 200, width: 312, height: 675.2), corner: 36, picture: AnyView(Color.red))
+        let art = pulled.place(of: CGRect(x: 0, y: 0, width: 390, height: 520))
+        #expect(abs(art.minX - 39) < 0.001 && abs(art.minY - 200) < 0.001 && abs(art.width - 312) < 0.001 && abs(art.height - 416) < 0.001)
+    }
+}
