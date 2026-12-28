@@ -1,0 +1,105 @@
+#include "PlaybackPolicy.h"
+#include <cassert>
+#include <cstdio>
+#include <map>
+#include <vector>
+int main() {
+    assert(playback::ultraHD(3840,1600) && playback::ultraHD(2880,2160) && !playback::ultraHD(1920,1080) && !playback::ultraHD(2560,1440));
+    assert(std::abs(playback::screenRate(24000/1001.,120,false)-48000/1001.)<1e-9 && playback::screenRate(25,120,false)==50);
+    assert(playback::screenRate(60,120,false)==60 && playback::screenRate(24,120,true)==120 && playback::screenRate(0,60,false)==60 && playback::screenRate(50,48,false)==48);
+    assert(playback::hdrTransfer("pq") && playback::hdrTransfer("hlg") && playback::hdrTransfer("st2084"));
+    assert(!playback::hdrTransfer("bt.1886") && !playback::hdrTransfer("srgb") && !playback::hdrTransfer(""));
+    assert(playback::pace(23.976,59.94)==59.94 && playback::pace(24,0)==24 && playback::pace(30,1000)==30);
+    // A picture shows at its moment, whether it was handed over a little before or a hair after. One that has nothing to do with the film's place, as
+    // after a jump, shows at once.
+    assert(std::abs(playback::momentOf(10,10.03,500,1)-499.97)<1e-9 && std::abs(playback::momentOf(10,10.03,500,2)-499.985)<1e-9);
+    assert(std::abs(playback::momentOf(10,9.9995,500,1)-500.0005)<1e-9);
+    assert(playback::momentOf(10,10.03,500,0)==0 && playback::momentOf(10,12,500,1)==0 && playback::momentOf(10,9.9,500,1)==0);
+    // Matroska keeps times in whole milliseconds. As SMPVEnhancedHDR hands its pictures over ahead of time, each of them has to get to the screen
+    // and stay there about as long as the next: a picture that isn't seen makes the film stutter.
+    for (double refresh : {48.,60.,80.,120.}) for (double lead : {.002,.004,.011,.018}) {
+        const double length=1001/24000., ahead=length*.75;
+        std::vector<double> times;
+        for (int k=0;k<1500;++k) times.push_back(std::round(k*length*1000)/1000);
+        std::map<long,size_t> shows;            // by the refresh of the screen: the last one handed over for it is what is seen
+        size_t next=5;
+        for (long n=long(times[5]*refresh)-6;next<times.size()-5;++n) {
+            const double call=n/refresh, now=call+1/refresh+lead+ahead;
+            if (times[next]>now+.001) continue;
+            shows[long(std::ceil((std::max(playback::momentOf(times[next],now,now,1),call+lead)-1e-6)*refresh))]=next;
+            ++next;
+        }
+        size_t lost=next-5-shows.size();
+        double longest=0;
+        for (auto one=shows.begin(),after=std::next(one);after!=shows.end();++one,++after) longest=std::max(longest,(after->first-one->first)/refresh);
+        std::printf("%.0f a second, %2.0f ms: %zu pictures lost, the longest stays %.0f ms\n",refresh,lead*1000,lost,longest*1000);
+        assert(!lost && longest<length+1.1/refresh);
+    }
+    // The same film on a screen that shows two or five refreshes for each picture: wherever the beat falls, nearly all of them stay equally long.
+    for (int each : {2,5}) {
+        const double length=1001/24000., refresh=length/each;
+        double worst=0, plain=0, all=0;
+        for (int phase=0;phase<200;++phase) for (bool even : {false,true}) {
+            playback::Beat beat;
+            long last=0;
+            int odd=0;
+            for (int k=0;k<1500;++k) {
+                const double time=std::round(k*length*1000)/1000, place=even ? beat.of(time,length) : time;
+                const long shown=long(std::ceil((place+phase*refresh/200)/refresh));
+                odd+=k>100 && shown-last!=each;
+                last=shown;
+            }
+            if (even) { worst=std::max(worst,odd/1400.); all+=odd/1400./200; } else plain=std::max(plain,odd/1400.);
+        }
+        std::printf("%d refreshes each: up to %.0f%% uneven with the film's own times, up to %.0f%% and %.2f%% on average with an even beat\n",each,plain*100,worst*100,all*100);
+        assert(plain>.4 && all<.005);
+    }
+    playback::Beat beat;
+    assert(beat.of(10,.04)==10 && std::abs(beat.of(10.0405,.04)-10.040025)<1e-9);
+    // Another place in the film, one before, the same once more, and a film without a beat.
+    assert(beat.of(90,.04)==90 && beat.of(50,.04)==50 && beat.of(50,.04)==50 && beat.of(50.017,.04)==50.017 && beat.of(50.05,0)==50.05);
+    {
+        auto same=[](playback::Light l,double nits,bool declared) { return l.nits==nits && l.declared==declared; };
+        assert(same(playback::light(1000,690),1000,true) && same(playback::light(600,400),600,true));
+        assert(same(playback::light(4000,0),4000,true) && same(playback::light(4000,600),1000,true));
+        assert(same(playback::light(4000,2500),2500,true) && same(playback::light(1000,3000),1000,true));
+        assert(same(playback::light(0,0),1000,false) && same(playback::light(10000,0),1000,false));   // nothing declared
+        assert(same(playback::light(10000,1800),1800,true) && same(playback::light(0,400),1000,true));
+    }
+    using playback::SourceHDR;
+    assert(playback::sourceHDR("pq",5,true,true)==SourceHDR::DV);
+    assert(playback::sourceHDR("pq",0,true,true)==SourceHDR::Plus);
+    assert(playback::sourceHDR("pq",0,false,true)==SourceHDR::HDR10);
+    assert(playback::sourceHDR("pq",0,false,false)==SourceHDR::PQ);
+    assert(playback::sourceHDR("hlg",0,false,false)==SourceHDR::HLG);
+    assert(playback::sourceHDR("bt.1886",0,false,false)==SourceHDR::None);
+    playback::Adaptive a;
+    int q=3;
+    for(int i=0;i<3;i++) q=a.choose(q,3,1.2,2,false);
+    assert(q==2);
+    for(int i=0;i<38;i++) q=a.choose(q,3,.28,0,false);
+    assert(q==3);
+    for(int i=0;i<2;i++) q=a.choose(q,3,.3,0,true);
+    assert(q==2);
+    // Normal play, double speed, a slow second, one jump in the file's times and a pause are all fine.
+    playback::Runaway steady;
+    double film=0;
+    for (int i=1;i<=100;++i) { film+=i==40 ? 30 : i>60 && i<70 ? 0 : i>80 ? .2 : .1; assert(!steady.racing(i*.1,film,i>80 ? 2 : 1)); }
+    for (double rate : {30.,2.,1.3}) {
+        playback::Runaway wild;
+        double at=0, caught=0;
+        for (int i=1;i<=200 && !caught;++i) if (at+=i<=10 ? .1 : .1*rate, wild.racing(i*.1,at,1)) caught=i*.1;
+        assert(caught && caught<=(rate>5 ? 2 : 8) && std::abs(wild.place()-caught)<.6);
+        wild.reset();
+        assert(!wild.racing(30,500,1) && !wild.racing(30.3,500.3,1));
+    }
+    // How much of a film is kept in memory follows what the device can spare.
+    assert(playback::buffer(0).ahead==96 && playback::buffer(0).back==32);        // not known
+    assert(playback::buffer(700).ahead==96);
+    assert(playback::buffer(2400).ahead==300 && playback::buffer(2400).back==100);
+    assert(playback::buffer(9000).ahead==384 && playback::buffer(9000).back==128);
+    // The clock behind the drawing slows down once the film has stood still for a second, and not while something is still on its way.
+    playback::Rest rest;
+    assert(!rest.changes(10,true) && !rest.changes(10.9,true) && !rest.on && rest.changes(11.1,true) && rest.on && !rest.changes(12,true));
+    assert(rest.changes(12.1,false) && !rest.on && !rest.changes(12.2,true) && !rest.changes(13.1,true) && rest.changes(13.3,true));
+}
