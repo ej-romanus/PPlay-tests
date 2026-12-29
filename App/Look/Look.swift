@@ -1,0 +1,109 @@
+import SwiftUI
+
+/// The look the viewer chose: one of the themes, and maybe an accent of their own. Main thread only.
+@MainActor @Observable
+final class Look {
+    static let shared = Look()
+
+    /// The colours to choose from, beside the theme's own and any other.
+    static let accents: [(name: String, tone: Tone)] = [
+        (tr("Tomato"), Tone("#FF6A4D")), (tr("Marigold"), Tone("#FFB931")), (tr("Mint"), Tone("#4FD6B4")), (tr("Sky"), Tone("#5CB8FF")), (tr("Violet"), Tone("#B794FF")),
+    ]
+
+    var name: Theme.Name {
+        didSet {
+            guard name != oldValue else { return }
+            Lettering.load(name)
+            saved.set(name.rawValue, forKey: "Theme")
+        }
+    }
+
+    /// `nil` for the theme's own.
+    var accent: Tone? { didSet { saved.set(accent?.hex, forKey: "Accent") } }
+
+    var posterSize: PosterSize { didSet { saved.set(posterSize == .usual ? nil : posterSize.rawValue, forKey: "PosterSize") } }
+
+    /// Of the page on screen, for the bar beside or below it.
+    var tint: Tone?
+    /// The page on screen is dark in every theme, and the bar goes on in this colour.
+    var barTone: Tone?
+    /// The page on screen has artwork under the clock.
+    var isOverArtwork = false
+
+    @ObservationIgnored private let saved: UserDefaults
+
+    init(saved: UserDefaults = .standard) {
+        self.saved = saved
+        name = saved.string(forKey: "Theme").flatMap(Theme.Name.init) ?? .cinema
+        accent = saved.string(forKey: "Accent").flatMap(Tone.init(read:))
+        posterSize = saved.string(forKey: "PosterSize").flatMap(PosterSize.init) ?? .usual
+        Lettering.load(name)
+    }
+
+    /// Something else changed what is saved.
+    func readAgain() {
+        name = saved.string(forKey: "Theme").flatMap(Theme.Name.init) ?? .cinema
+        accent = saved.string(forKey: "Accent").flatMap(Tone.init(read:))
+        posterSize = saved.string(forKey: "PosterSize").flatMap(PosterSize.init) ?? .usual
+    }
+
+    /// Of the bar beside or below the page on screen.
+    var barTheme: Theme {
+        guard let barTone else { return theme(tint: tint) }
+        var theme = theme(tint: tint).onFilm
+        (theme.background, theme.glow, theme.line) = (barTone, barTone, .white.opacity(0.14))
+        return theme
+    }
+
+    func theme(tint: Tone? = nil) -> Theme { Theme(name, tint: tint, accent: accent) }
+}
+
+extension EnvironmentValues {
+    /// What the views take their colours, lettering and shapes from. A page with a tint of its own passes its own on.
+    @Entry var theme = Theme(.cinema)
+    /// Buttons answer a finger with a light tap from the device. Only the player's do, where nobody looks at the button.
+    @Entry var feelsPress = false
+}
+
+extension View {
+    /// Everything inside looks like the chosen theme, with the colour of the title it is about.
+    func themed(tint: Tone? = nil) -> some View { modifier(Themed(tint: tint)) }
+}
+
+private struct Themed: ViewModifier {
+    let tint: Tone?
+    @Environment(Look.self) private var look
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let own = look.theme(tint: tint), theme = contrast == .increased ? own.clearer : own
+        content
+            .environment(\.theme, theme)
+            .environment(\.colorScheme, theme.isLight ? .light : .dark)
+            .tint(theme.ink.color)
+            .foregroundStyle(theme.text)
+    }
+}
+
+extension Tone: ShapeStyle {
+    var color: Color { Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255, opacity: opacity) }
+
+    func resolve(in environment: EnvironmentValues) -> Color.Resolved { color.resolve(in: environment) }
+}
+
+extension Theme.Fade {
+    var gradient: LinearGradient { stops.gradient(across: across) }
+}
+
+extension [Theme.Stop] {
+    func gradient(across: Bool = false) -> LinearGradient {
+        LinearGradient(stops: map { Gradient.Stop(color: $0.tone.color, location: $0.at) },
+                       startPoint: across ? .leading : .top, endPoint: across ? .trailing : .bottom)
+    }
+}
+
+/// Motion is short, and only of place, size and opacity. Give it to `withAnimation` or `.animation` through `Motion.quick(reduced:)`.
+enum Motion {
+    static func quick(reduced: Bool) -> Animation? { reduced ? nil : .easeOut(duration: 0.18) }
+    static func page(reduced: Bool) -> Animation? { reduced ? nil : .easeOut(duration: 0.26) }
+}
