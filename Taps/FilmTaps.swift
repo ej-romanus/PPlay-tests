@@ -1,0 +1,167 @@
+import XCTest
+
+/// A film with everything a viewer does to it: each panel over it, another one after it, away from the app and back. What stopped the app
+/// on an iPad passed every other test, because those look at one part at a time.
+final class FilmTaps: Taps {
+    private static let playsSeries = "play/series/\(series)", playsFilm = "play/movie/\(film)"
+    /// The controls don't go by themselves. On a Mac that others use too, a tap can take longer than they stay.
+    private static let stays = ["-stays", "YES"]
+
+    /// Everything that can lie over a film, by the names in PlayerPanels.swift.
+    private static let panels = ["speed", "tracks", "sound", "findSubtitles", "secondSubtitles", "timing", "moveSubtitles", "letters", "episodes", "more", "sleep",
+                                 "picture", "colours", "shaders", "trial", "steps", "kept", "chapters", "moment", "upNext", "buttons"]
+
+    /// The first half and the second, so that two Macs can share them.
+    func testPanelsOverAFilm() { look(at: Self.panels.prefix(11)) }
+    func testMorePanelsOverAFilm() { look(at: Self.panels.dropFirst(11)) }
+
+    private func look(at panels: ArraySlice<String>) {
+        continueAfterFailure = true
+        for (number, panel) in panels.enumerated() {
+            open(Self.playsSeries, isFresh: number == 0, ["-panel", panel])
+            see(button("Close"), within: 60, "the way out of \(panel)")
+            // What it opens has a way out as well, and says "Opening 4K from …".
+            XCTAssert(soon(within: 40) { !self.anything(with: "Opening ").exists }, "the film below \(panel) never plays")
+            rest(2)
+            keepPicture("film-\(panel)")
+            XCTAssertEqual(app.state, .runningForeground, "\(panel) stopped the app")
+        }
+    }
+
+    /// Across the screen, against a side and by a corner. The film's own lines then stand where the box was.
+    func testSubtitlesGoAnywhere() {
+        open(Self.playsSeries, isFresh: true, ["-panel", "moveSubtitles", "-Player", "apple"] + Self.stays)
+        let box = app.descendants(matching: .any)["Where subtitles stand"].firstMatch
+        see(box, within: 60, "the line that stands for the subtitles")
+        rest(3)
+        keepPicture("subtitles-usual")
+        func drag(from: CGVector, to: CGVector) {
+            let start = box.coordinate(withNormalizedOffset: from), screen = app.coordinate(withNormalizedOffset: .zero)
+            let size = app.frame.size, frame = box.frame
+            let end = screen.withOffset(CGVector(dx: size.width * to.dx, dy: size.height * to.dy))
+            XCTAssertGreaterThan(frame.width, 0)
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            rest(1)
+        }
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        let usual = box.frame
+        drag(from: middle, to: CGVector(dx: 0.37, dy: 0.31))
+        XCTAssertEqual(box.frame.midX / app.frame.width, 0.37, accuracy: 0.03)
+        XCTAssertEqual(box.frame.midY / app.frame.height, 0.31, accuracy: 0.03)
+        keepPicture("subtitles-anywhere")
+        drag(from: middle, to: CGVector(dx: 0.97, dy: 0.5))
+        XCTAssertLessThan(box.frame.width, usual.width * 0.75, "it isn’t pressed against the side")
+        XCTAssertGreaterThan(box.frame.height, usual.height * 1.3)
+        XCTAssertLessThanOrEqual(box.frame.maxX, app.frame.maxX + 16)
+        keepPicture("subtitles-pressed")
+        drag(from: middle, to: CGVector(dx: 0.5, dy: 0.6))
+        let before = box.frame.height
+        drag(from: CGVector(dx: 1, dy: 1), to: CGVector(dx: 0.9, dy: 0.95))
+        XCTAssertGreaterThan(box.frame.height, before * 1.15, "a corner doesn’t make it larger")
+        keepPicture("subtitles-larger")
+        button("Close").tap()
+        rest(3)
+        keepPicture("subtitles-in-the-film")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// One panel after the other, without a new start in between. Each with something that only it says.
+    func testAFilmFromItsFirstMomentToItsLast() {
+        open(Self.playsSeries, isFresh: true, Self.stays)
+        waitForFilm()
+        for (name, says) in [("Speed", "1.5"), ("Episodes", "Season 1"), ("Picture", "Colours"), ("Audio & subtitles", "Find more"), ("More", "Statistics")] {
+            press(name)
+            see(anything(with: says), within: 10, "\(says) in \(name)")
+            keepPicture("tapped-\(name)")
+            // Beside the panel. On an iPhone it reaches higher, but then takes the place of the bar at the top, except for the speeds.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: isPhone ? name == "Speed" ? 0.26 : 0.1 : 0.14)).tap()
+            XCTAssert(soon { !self.anything(with: says).exists }, "\(name) doesn’t close")
+            stays("after \(name)")
+        }
+
+        press("Pause")
+        see(button("Play"), within: 5, "Play, once the film is paused")
+        let before = place
+        button(beginning: "Forward").tap()
+        XCTAssert(soon { self.place != before }, "a skip while it is paused doesn’t move the timeline from \(before)")
+        button("Play").tap()
+        see(button("Pause"), within: 5, "Pause, once it plays on")
+
+        press("Close")
+        XCTAssert(soon { !self.timeline.exists }, "the film is still there")
+        stays("after the film")
+    }
+
+    /// In the first moments everything is still being made, and the last film being taken apart.
+    func testFilmsOneAfterAnother() {
+        open(Self.playsSeries, isFresh: true, Self.stays)
+        waitForFilm()
+        for name in ["Weather from the East", "Line of Sight", "Airlock"] {
+            press("Episodes")
+            let episode = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            see(episode, within: 10, name).tap()
+            stays("on the way to \(name)")
+            see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch, within: 40, "\(name) as the film’s name")
+            waitForFilm()
+        }
+        keepPicture("films-after-another")
+    }
+
+    func testAwayAndBack() {
+        open(Self.playsFilm, isFresh: true, Self.stays)
+        waitForFilm()
+        for _ in 0..<3 {
+            XCUIDevice.shared.press(.home)
+            // On an iPad the film goes on in the small window, and the system then says that the app is still in front.
+            XCTAssert(soon(within: 20) { self.dock.isHittable }, "it doesn’t leave")
+            rest(2)
+            app.activate()
+            XCTAssert(app.wait(for: .runningForeground, timeout: 10), "it doesn’t come back")
+            see(timeline, within: 20, "the film, once it is back")
+        }
+        for side in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight, .portrait] {
+            XCUIDevice.shared.orientation = side
+            rest(1)
+            stays("on its side")
+        }
+        press("More")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        see(anything(with: "Statistics"), within: 10, "More, once it is turned")
+        keepPicture("more-turned")
+        stays("turned under a panel")
+    }
+
+    // MARK: Around it
+
+    /// Something that only the Home Screen has.
+    private var dock: XCUIElement { XCUIApplication(bundleIdentifier: "com.apple.springboard").icons["Safari"] }
+    private var timeline: XCUIElement { thing("Timeline") }
+    private var place: String { timeline.value as? String ?? "" }
+
+    private func anything(with words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    private func waitForFilm() {
+        see(timeline, within: 60, "the film")
+        XCTAssert(soon { !self.place.isEmpty }, "the film never plays")
+    }
+
+    private func press(_ name: String) {
+        // What has no room in the row is in More.
+        if name != "More", !button(name).waitForExistence(timeout: 5) { see(button("More"), within: 5, "More").tap() }
+        // Nothing here scrolls, and the app's own bar, which lies below the film, says nothing about what a finger reaches.
+        see(button(name), within: 5, name)
+        XCTAssert(soon { self.button(name).isHittable }, "Out of reach: \(name)")
+        button(name).tap()
+    }
+
+    private func soon(within seconds: Double = 5, _ isSo: () -> Bool) -> Bool {
+        for _ in 0..<Int(seconds * 4) { if isSo() { return true }; rest(0.25) }
+        return isSo()
+    }
+
+    private func stays(_ moment: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(app.state, .runningForeground, "the app stopped \(moment)", file: file, line: line)
+    }
+}

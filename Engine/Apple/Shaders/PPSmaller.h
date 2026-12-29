@@ -1,0 +1,19 @@
+#import <CoreVideo/CoreVideo.h>
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+// Makes the pictures of an HDR film as large as the screen without losing their finest detail (PPSizing.h). They keep the film's own values
+// and all that it says about them, Dolby Vision's data as well, so Apple shows them as bright as the film itself.
+@interface PPSmaller : NSObject
+- (nullable instancetype)initWithDevice:(id<MTLDevice>)device;
+// How many dots there are for a film that takes up so many of a view that has so many. Both even, as colour has half of them.
++ (CGSize)dotsFor:(CGSize)place in:(CGSize)all;
+// A new picture with so many dots, `step` of the film's apart, around its middle. The film's come in as textures of whole numbers, and `like` is
+// a frame with its attachments. Null with a reason that is kCVReturnWouldExceedAllocationThreshold while the screen is behind.
+- (nullable CVPixelBufferRef)encode:(id<MTLTexture>)light colour:(id<MTLTexture>)colour like:(CVPixelBufferRef)film to:(CGSize)dots step:(double)step
+                                 on:(id<MTLCommandBuffer>)command keep:(NSMutableArray *)held result:(CVReturn *)result CF_RETURNS_RETAINED;
+@end
+
+NS_ASSUME_NONNULL_END
