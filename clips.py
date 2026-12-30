@@ -23,6 +23,7 @@ def go(a,p):
     A=np.stack(list(p.map(one,[(n,r,i,fr[min(b+int(round(i*st)),len(fr)-1)],x,y) for i in range(N)]))); np.save(o+'.npy',A); return n,r,len(fr),b,int(A.min()),int(A.max())
 if __name__=='__main__':
     J=[(n,r) for n in C for r in ('SDR','HDR')]
-    if len(sys.argv)>1: J=[j for j in J if j[0] in sys.argv[1].split(',') and (len(sys.argv)<3 or j[1][0].lower() in sys.argv[2])]
+    if len(sys.argv)>1: J=[j for j in J if j[0] in sys.argv[1].split(',')]
+    if len(sys.argv)>2: J=[j for j in J if j[1][0].lower()==sys.argv[2]]
     with c.ProcessPoolExecutor(int(os.environ.get('P','5'))) as p:
         for j in J: print(*go(j,p),flush=True)

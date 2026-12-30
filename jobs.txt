@@ -1,28 +1,16 @@
-python clips.py lev1 s && python w1.py lev1 s
-python clips.py lev1 h && python w1.py lev1 h
-python clips.py lev2 s && python w1.py lev2 s
-python clips.py lev2 h && python w1.py lev2 h
-python clips.py lev3 s && python w1.py lev3 s
-python clips.py lev3 h && python w1.py lev3 h
-python clips.py cos1 s && python w1.py cos1 s
-python clips.py cos1 h && python w1.py cos1 h
-python clips.py cos2 s && python w1.py cos2 s
-python clips.py cos2 h && python w1.py cos2 h
-python clips.py spa1 s && python w1.py spa1 s
-python clips.py spa1 h && python w1.py spa1 h
-python clips.py spa2 s && python w1.py spa2 s
-python clips.py spa2 h && python w1.py spa2 h
-python clips.py spa3 s && python w1.py spa3 s
-python clips.py spa3 h && python w1.py spa3 h
-python clips.py mer1 s && python w1.py mer1 s
-python clips.py mer1 h && python w1.py mer1 h
-python clips.py mer2 s && python w1.py mer2 s
-python clips.py mer2 h && python w1.py mer2 h
-python clips.py mer3 s && python w1.py mer3 s
-python clips.py mer3 h && python w1.py mer3 h
-python clips.py noc1 s && python w1.py noc1 s
-python clips.py noc1 h && python w1.py noc1 h
-python clips.py noc2 s && python w1.py noc2 s
-python clips.py noc2 h && python w1.py noc2 h
-python clips.py noc3 s && python w1.py noc3 s
-python clips.py noc3 h && python w1.py noc3 h
+bash w2.sh a_h_spa h sparks spa1,spa2,spa3 100
+bash w2.sh a_h_sol h sol_levante lev1,lev2,lev3 100
+bash w2.sh a_h_cos h cosmos cos1,cos2 100
+bash w2.sh a_h_mer h meridian mer1,mer2,mer3 100
+bash w2.sh a_h_noc h nocturne noc1,noc2,noc3 100
+bash w2.sh a_s_spa s sparks spa1,spa2,spa3 100
+bash w2.sh a_s_sol s sol_levante lev1,lev2,lev3 100
+bash w2.sh a_s_cos s cosmos cos1,cos2 100
+bash w2.sh a_s_mer s meridian mer1,mer2,mer3 100
+bash w2.sh a_s_noc s nocturne noc1,noc2,noc3 100
+bash w2.sh b_h_spa h sparks spa1,spa2,spa3 240 k=2 f=64 l=8 res=1 b=8 p=160
+bash w2.sh b_h_sol h sol_levante lev1,lev2,lev3 240 k=2 f=64 l=8 res=1 b=8 p=160
+bash w2.sh b_h_cos h cosmos cos1,cos2 240 k=2 f=64 l=8 res=1 b=8 p=160
+bash w2.sh c_h_spa h sparks spa1,spa2,spa3 100 only=c f=32
+bash w2.sh c_h_sol h sol_levante lev1,lev2,lev3 100 only=c f=32
+bash w2.sh c_h_cos h cosmos cos1,cos2 100 only=c f=32
