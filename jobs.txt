@@ -1,12 +1,6 @@
+bash w5.sh q_h_spa h sparks spa1,spa2,spa3 60 light=0
+bash w5.sh q_h_noc h nocturne noc1,noc2,noc3 60 light=0
+bash w5.sh q_h_cos h cosmos cos1,cos2 60 light=0
+bash w5.sh q_h_mer h meridian mer1,mer2,mer3 60 light=0
 bash w5.sh p_h_spa h sparks spa1,spa2,spa3 60
 bash w5.sh p_h_sol h sol_levante lev1,lev2,lev3 60
-bash w5.sh p_h_cos h cosmos cos1,cos2 60
-bash w5.sh p_h_mer h meridian mer1,mer2,mer3 60
-bash w5.sh p_h_noc h nocturne noc1,noc2,noc3 60
-bash w5.sh p_x_spa x sparks spa1,spa2,spa3 60
-bash w5.sh p_x_sol x sol_levante lev1,lev2,lev3 60
-bash w5.sh p_x_noc x nocturne noc1,noc2,noc3 60
-bash w5.sh q_h_spa h sparks spa1,spa2,spa3 60 light=0
-bash w5.sh q_h_sol h sol_levante lev1,lev2,lev3 60 light=0
-bash w5.sh r_h_spa h sparks spa1,spa2,spa3 60 blind=1
-bash w5.sh r_h_sol h sol_levante lev1,lev2,lev3 60 blind=1

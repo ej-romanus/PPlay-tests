@@ -1,8 +1,15 @@
-import urllib.request,io,zipfile
+import urllib.request,urllib.error,http.client,io,zipfile,time,random
+def ask(q,t,left=9):   # the server says 503 when it is asked too often: wait longer each time
+    for i in range(left):
+        try:
+            r=urllib.request.urlopen(q,timeout=t); return r.headers,r.read()
+        except (urllib.error.URLError,http.client.HTTPException,ConnectionError,TimeoutError) as e:
+            if i==left-1 or (isinstance(e,urllib.error.HTTPError) and e.code not in (429,500,502,503,504)): raise RuntimeError(str(e)) from None
+            time.sleep(min(120,3*2**i)*(.5+random.random()))
 B='https://s3.amazonaws.com/download.opencontent.netflix.com/'
 class R(io.RawIOBase):
     def __init__(s,k):
-        s.u=B+k; s.p=0; r=urllib.request.urlopen(urllib.request.Request(s.u,method='HEAD'),timeout=60); s.n=int(r.headers['Content-Length'])
+        s.u=B+k; s.p=0; s.n=int(ask(urllib.request.Request(s.u,method='HEAD'),60)[0]['Content-Length'])
     def seekable(s):return True
     def readable(s):return True
     def tell(s):return s.p
@@ -10,5 +17,5 @@ class R(io.RawIOBase):
     def readinto(s,b):
         n=min(len(b),s.n-s.p)
         if n<=0:return 0
-        r=urllib.request.urlopen(urllib.request.Request(s.u,headers={'Range':f'bytes={s.p}-{s.p+n-1}'}),timeout=120).read(); s.p+=len(r); b[:len(r)]=r; return len(r)
+        r=ask(urllib.request.Request(s.u,headers={'Range':f'bytes={s.p}-{s.p+n-1}'}),120)[1]; s.p+=len(r); b[:len(r)]=r; return len(r)
 def z(k): return zipfile.ZipFile(io.BufferedReader(R(k),1<<22))

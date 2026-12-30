@@ -1,4 +1,5 @@
 # w5.sh name kind hold clips mins [k=v ...]: pieces, the learned step, then its scores on the film that was held back
+sleep $((RANDOM%150))
 set -eo pipefail; n=$1; k=$2; h=$3; cl=$4; mi=$5; shift 5
 T=1 python -c "import foll2,evalf2,prep,clips" 
 python clips.py $cl h
