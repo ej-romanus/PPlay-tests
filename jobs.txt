@@ -1,0 +1,1 @@
+python clips.py lev1 s && python w1.py lev1 s
