@@ -1,0 +1,146 @@
+import Observation
+import SwiftUI
+
+/// What a title's page knows about the sources of what it plays next. Only the button and the line under it read this, so the
+/// rest of the page stays as it is while add-ons answer.
+@MainActor @Observable
+final class TitleSources {
+    enum Step: Equatable {
+        /// So many add-ons are being asked. 0 while that isn't known.
+        case asking(Int)
+        case found(SourceChoice)
+        /// There are only pages for the browser.
+        case elsewhere(Int)
+        case nothing(Int)
+        /// None of the add-ons gives sources.
+        case noAddons
+    }
+
+    private(set) var step = Step.asking(0)
+    @ObservationIgnored private var video: String?
+    /// It may start now. One without a hardware decoder waits for what the other add-ons have.
+    @ObservationIgnored private var isReady = false
+    /// The core still has these sources open, so the one that was found can be played.
+    @ObservationIgnored private var isOpen = false
+    /// Nothing better is to be expected.
+    @ObservationIgnored private var isSettled = false
+    /// When the first answer was read.
+    @ObservationIgnored private var since: ContinuousClock.Instant?
+
+    var best: SourceChoice? {
+        if isOpen, isReady, case .found(let choice) = step { choice } else { nil }
+    }
+
+    /// What Play starts at once. `nil` while the other add-ons still have time to bring a better one.
+    var ready: SourceChoice? {
+        isSettled || since.map { $0.duration(to: .now) > Showing.patience } ?? false ? best : nil
+    }
+
+    /// The add-ons have answered, and PPlay can't play any of it.
+    var isHopeless: Bool {
+        switch step {
+        case .asking, .found: false
+        case .elsewhere, .nothing, .noAddons: true
+        }
+    }
+
+    /// Forgets what was found for another episode. For the same one it stays in view until there is something newer.
+    fileprivate func aim(at video: String?, isOpen: Bool) {
+        if video != self.video, step != .asking(0) { step = .asking(0) }
+        if video != self.video { since = nil }
+        self.video = video
+        if !isOpen { self.isOpen = false }
+    }
+
+    fileprivate func read(_ sources: Sources, _ ranked: [SourceChoice], _ taste: SourceTaste) {
+        isOpen = true
+        since = since ?? .now
+        isSettled = ranked.first.map { SourceChooser.isSettled(sources, with: $0, taste: taste) } ?? false
+        isReady = ranked.first.map(SourceChooser.isEasy) ?? false || SourceChooser.hasAnswered(sources)
+        let count = sources.groups.count, step: Step
+        if count == 0 { step = .noAddons }
+        else if let best = ranked.first { step = .found(best) }
+        else if !SourceChooser.hasAnswered(sources) { step = .asking(count) }
+        else { step = sources.groups.contains { $0.items.contains { $0.kind == .page } } ? .elsewhere(count) : .nothing(count) }
+        if step != self.step { self.step = step }
+    }
+}
+
+/// Follows the core's sources for one title. It shows nothing.
+struct SourcesReader: View {
+    let title: TitleRef
+    let video: String?
+    /// The episode that comes next isn't known yet.
+    let waits: Bool
+    let found: TitleSources
+    @Environment(Core.self) private var core
+    /// The same as `SourceAim.saved`, so that a change in the settings is seen.
+    @AppStorage(SourceAim.key) private var aim = SourceAim.quality
+    @AppStorage(DataLimit.key) private var limit = DataLimit.usual
+
+    private struct Now: Equatable {
+        var aim: SourceAim
+        var limit: DataLimit
+        var video: String?
+        var sources: Sources?
+        var advice: ReleaseAdvice?
+    }
+
+    var body: some View {
+        let now = Now(aim: aim, limit: DearData.shared.isOn ? limit : .none, video: video, sources: waits ? nil : core.sources(of: title, video: video),
+                      advice: AnimeAdvice.shared.known(for: video ?? title.id))
+        Color.clear.accessibilityHidden(true).asksForAdvice(about: video ?? title.id, of: title).task(id: now) {
+            found.aim(at: now.video, isOpen: now.sources != nil)
+            guard let sources = now.sources else { return }
+            let taste = SourceTaste.saved(for: title, video: now.video, aim: now.aim), ranked = await SourceChooser.rankedAway(sources, taste: taste)
+            if !Task.isCancelled { found.read(sources, ranked, taste) }
+        }
+    }
+}
+
+extension SourceChooser {
+    // Reading hundreds of sources and asking what the screen can do both take a few milliseconds.
+
+    static func rankedAway(_ sources: Sources, taste: SourceTaste, without tried: Set<String> = []) async -> [SourceChoice] {
+        await Task.detached(priority: .userInitiated) { ranked(sources, on: .current, taste: taste, without: tried) }.value
+    }
+
+    static func listedAway(_ sources: Sources, taste: SourceTaste) async -> SourceList {
+        await Task.detached(priority: .userInitiated) { listed(sources, on: .current, taste: taste) }.value
+    }
+}
+
+private struct AskingForAdvice: ViewModifier {
+    let video: String
+    let title: TitleRef
+    @Environment(Core.self) private var core
+
+    private struct Asked: Equatable {
+        var video: String
+        var genres: [String]
+    }
+
+    func body(content: Content) -> some View {
+        let asked = Asked(video: video, genres: core.genres(of: title))
+        content.task(id: asked) { await AnimeAdvice.shared.ask(asked.video, genres: asked.genres) }
+    }
+}
+
+extension View {
+    /// Finds out which copies of an anime are the best, for as long as this is on screen.
+    func asksForAdvice(about video: String, of title: TitleRef) -> some View { modifier(AskingForAdvice(video: video, title: title)) }
+}
+
+extension Core {
+    /// Empty until its details are here.
+    func genres(of ref: TitleRef) -> [String] { isAt(ref) ? title?.details?.genres ?? [] : [] }
+
+    /// The core has one title open, and it can be another page's.
+    func isAt(_ ref: TitleRef) -> Bool { title.map { $0.id == ref.id && $0.type == ref.type } ?? false }
+
+    /// The sources of a film or episode, if those are the ones that are open.
+    func sources(of ref: TitleRef, video: String?) -> Sources? {
+        guard isAt(ref), let sources, video == nil || sources.video == video else { return nil }
+        return sources
+    }
+}
