@@ -4,7 +4,7 @@ os.environ.setdefault('TQDM_DISABLE','1')
 import tqdm; tqdm.tqdm.__init__.__defaults__; from functools import partialmethod; tqdm.tqdm.__init__=partialmethod(tqdm.tqdm.__init__,disable=True)
 import pycvvdp; from pycvvdp import display_model as D
 torch.set_num_threads(int(os.environ.get('T','1'))); torch.set_grad_enabled(False)
-R=os.path.dirname(os.path.abspath(__file__))+'/'; W,H,N=1920,1080,48; S=3840/2420; MO=(680,1210)
+R='/home/claude/lab/'; W,H,N=1920,1080,48; S=3840/2420; MO=(680,1210)
 os.makedirs(R+'enc',exist_ok=True)
 # ---- curves, as matrices. hold is PPlay's (half of what goes beyond the nearest four dots is taken back)
 def kaiser(x,r,b=4.,c=1.04): x=np.abs(x); return np.where(x<r,np.sinc(c*x)*np.i0(b*np.sqrt(np.maximum(0,1-(x/r)**2))),0)
@@ -75,6 +75,11 @@ def show4(y,c,k,ten=True):   # 4K on the iPad, sized as PPlay does
     l=fromlight(size(tolight(y,k),'k4',MO,S),k); t=size(c,'c4',MO,S/2,csh(k)); 
     if ten: l,t=torch.round(l),torch.round(t)
     return rgb(l,t,k)
+def show3(y,c,more,k):   # light mended, and colour with as many dots as light to add to the film's own
+    l=fromlight(size(tolight(y,k),'k4',MO,S),k); t=size(c,'c4',MO,S/2,csh(k))+size(more,'k4',MO,S,(0.,0.),0); return rgb(torch.round(l),torch.round(t),k)
+def truth(n,k,t):   # the best that these dots can show: of an HDR master all its colour, sized as light
+    if k=='s': return show4(*masters(n,k,t),k,ten=False)
+    v=torch.from_numpy(np.load(R+f'm/{n}_h.npy',mmap_mode='r')[t].astype(np.float32))/65535; return pq(size(unpq(v).permute(0,3,1,2),'k4',MO,S)).permute(0,2,3,1).clamp(0,1)
 def show2(net,y,c,k):   # 1080p through a network that doubles light and colour (colour comes out as large as the film)
     L,K=[],[]
     for i in range(len(y)): a,b=net((y[i:i+1,None]-64)/876,(c[i:i+1]-512)/896); L.append(a[:,0]); K.append(b)

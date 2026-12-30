@@ -1,4 +1,4 @@
-# prep.py kind hold out: pieces of every open scene that isn't from the film held back, as a disc would hold them and as streams of many sizes give them back
+# prep.py kind hold out: half of the pieces get other colours before they are stored. pieces of every open scene that isn't from the film held back, as a disc would hold them and as streams of many sizes give them back
 import sys,os,subprocess,numpy as np,concurrent.futures as cf
 from rz import z
 from clips import unpq as nunpq,pq as npq,P3
@@ -17,7 +17,17 @@ def one(a):
         open(t+'.j2k','wb').write(q.read(fr[min(b+int(round(i*st)),len(fr)-1)])); d=subprocess.run(['ffmpeg','-v','error','-threads','1','-i',t+'.j2k','-vf',f'crop={W}:{H}:{x}:{y}','-pix_fmt','yuv420p10le' if k=='s' else 'rgb48le','-f','rawvideo','-'],capture_output=True).stdout
         if k=='s': A.append(np.frombuffer(d,'<u2'))
         else: v=np.frombuffer(d,'<u2').reshape(H,W,3).astype(np.float32)/65535; A.append(npq(nunpq(v)@P3.T).astype(np.float32))
-    os.remove(t+'.j2k'); m=np.stack(A).astype('<u2') if k=='s' else yc_h(np.stack(A)); m.tofile(t+'.yuv'); out=[m[list(KEEP)]]; info=[]
+    os.remove(t+'.j2k'); T=None
+    if k=='s':
+        m=np.stack(A).astype('<u2')
+        if rng.random()<.5:   # other colours: blue and red change places, or turn around
+            u,v=m[:,W*H:W*H*5//4].copy(),m[:,W*H*5//4:].copy(); q_=rng.integers(3); u,v=(v,u) if q_<2 else (u,v); u,v=(1024-u if q_!=1 else u),(1024-v if q_!=0 else v); m=np.concatenate([m[:,:W*H],u.clip(4,1019).astype('<u2'),v.clip(4,1019).astype('<u2')],1)
+    else:
+        v=np.stack(A)
+        if rng.random()<.6: v=v[...,rng.permutation(3)]
+        if rng.random()<.4: v=npq(np.minimum(nunpq(v)*2**rng.uniform(-1.2,1),4000)).astype(np.float32)
+        m=yc_h(v); T=np.round(v[list(KEEP)]*65535).clip(0,65535).astype(np.uint16)
+    m.tofile(t+'.yuv'); out=[m[list(KEEP)]]; info=[]
     for i,lo in enumerate((12,16,20,24)):
         c=int(rng.integers(lo,lo+4)); r=rng.random(); hd='' if k=='s' else ':hdr10=1:hdr10-opt=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:chromaloc=2'; pre=str(rng.choice(['medium','medium','slow','fast'])); ex=str(rng.choice(['','',':no-sao=1',':aq-mode=1',':aq-mode=3',':psy-rd=1:psy-rdoq=0',':no-sao=1:deblock=-1,-1']))
         if k=='h' and rng.random()<.3: hd=hd.replace(':hdr10-opt=1','')
@@ -26,12 +36,15 @@ def one(a):
         else: E=['-c:v','libx265','-crf',str(c),'-preset',pre,'-x265-params',f'log-level=none:pools=1:frame-threads=1:keyint=48:min-keyint=1{hd}{ex}','-pix_fmt','yuv420p10le']; nm='x265'
         subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p10le','-s',f'{W}x{H}','-r','24','-i',t+'.yuv',*E,t+'.mkv'],check=True); sz=os.path.getsize(t+'.mkv')*8*24/F/1e6*3840*2160/W/H
         d=subprocess.run(['ffmpeg','-v','error','-threads','1','-i',t+'.mkv','-pix_fmt','yuv420p10le','-f','rawvideo','-'],capture_output=True).stdout; d=np.frombuffer(d,'<u2').reshape(F,-1); out.append(d[list(KEEP)]); info.append((nm,c,round(sz,1),round(float(np.abs(d[:,:W*H].astype(int)-m[:,:W*H]).mean()),2)))
-    os.remove(t+'.yuv'); os.remove(t+'.mkv'); return fi,s,spot,np.stack(out),info
+    os.remove(t+'.yuv'); os.remove(t+'.mkv'); return fi,s,spot,np.stack(out),info,T
 def main(k,hold,out,n=4,only=0):
     J=[(k,fi,s,p,hash((fi,s,p,k))%2**31 if 0 else int.from_bytes(f'{fi}{s}{p}{k}'.encode()[-7:],'little')%2**31) for fi in S if fi!=hold for s in S[fi][1].split() for p in range(SPOTS)]
     if only: J=J[::max(1,len(J)//only)][:only]
-    A=np.lib.format.open_memmap(out,'w+',np.uint16,(len(J),5,len(KEEP),W*H*3//2)); fl=[]
+    A=np.lib.format.open_memmap(out,'w+',np.uint16,(len(J),5,len(KEEP),W*H*3//2)); fl=[]; TT=np.lib.format.open_memmap(out[:-4]+'_t.npy','w+',np.uint16,(len(J),len(KEEP),H,W,3)) if k=='h' else None
     with cf.ProcessPoolExecutor(n) as p:
-        for i,(fi,s,spot,a,info) in enumerate(p.map(one,J)): A[i]=a; fl.append(list(S).index(fi)); print(i,fi,s,spot,info,flush=True)
+        for i,(fi,s,spot,a,info,t) in enumerate(p.map(one,J)):
+            A[i]=a
+            if k=='h': TT[i]=t
+            fl.append(list(S).index(fi)); print(i,fi,s,spot,info,flush=True)
     A.flush(); np.save(out[:-4]+'_f.npy',np.array(fl))
 if __name__=='__main__': main(*sys.argv[1:4],n=int(os.environ.get('P','4')),only=int(os.environ.get('ONLY','0')))

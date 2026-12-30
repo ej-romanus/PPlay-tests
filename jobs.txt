@@ -1,16 +1,14 @@
-bash w2.sh a_h_spa h sparks spa1,spa2,spa3 100
-bash w2.sh a_h_sol h sol_levante lev1,lev2,lev3 100
-bash w2.sh a_h_cos h cosmos cos1,cos2 100
-bash w2.sh a_h_mer h meridian mer1,mer2,mer3 100
-bash w2.sh a_h_noc h nocturne noc1,noc2,noc3 100
-bash w2.sh a_s_spa s sparks spa1,spa2,spa3 100
-bash w2.sh a_s_sol s sol_levante lev1,lev2,lev3 100
-bash w2.sh a_s_cos s cosmos cos1,cos2 100
-bash w2.sh a_s_mer s meridian mer1,mer2,mer3 100
-bash w2.sh a_s_noc s nocturne noc1,noc2,noc3 100
-bash w2.sh b_h_spa h sparks spa1,spa2,spa3 240 k=2 f=64 l=8 res=1 b=8 p=160
-bash w2.sh b_h_sol h sol_levante lev1,lev2,lev3 240 k=2 f=64 l=8 res=1 b=8 p=160
-bash w2.sh b_h_cos h cosmos cos1,cos2 240 k=2 f=64 l=8 res=1 b=8 p=160
-bash w2.sh c_h_spa h sparks spa1,spa2,spa3 100 only=c f=32
-bash w2.sh c_h_sol h sol_levante lev1,lev2,lev3 100 only=c f=32
-bash w2.sh c_h_cos h cosmos cos1,cos2 100 only=c f=32
+bash w2.sh d_h_spa h sparks spa1,spa2,spa3 100 up=1 true=1 inv=1 slow=2
+bash w2.sh d_h_sol h sol_levante lev1,lev2,lev3 100 up=1 true=1 inv=1 slow=2
+bash w2.sh d_h_cos h cosmos cos1,cos2 100 up=1 true=1 inv=1 slow=2
+bash w2.sh d_h_mer h meridian mer1,mer2,mer3 100 up=1 true=1 inv=1 slow=2
+bash w2.sh d_h_noc h nocturne noc1,noc2,noc3 100 up=1 true=1 inv=1 slow=2
+bash w2.sh e_h_spa h sparks spa1,spa2,spa3 100 up=1 true=1 inv=0 slow=2
+bash w2.sh e_h_sol h sol_levante lev1,lev2,lev3 100 up=1 true=1 inv=0 slow=2
+bash w2.sh g_h_spa h sparks spa1,spa2,spa3 100 up=1 true=1 inv=1 slow=0
+bash w2.sh g_h_sol h sol_levante lev1,lev2,lev3 100 up=1 true=1 inv=1 slow=0
+bash w2.sh h_h_spa h sparks spa1,spa2,spa3 200 up=1 true=1 inv=1 slow=2 f=96 l=8 res=1
+bash w2.sh h_h_sol h sol_levante lev1,lev2,lev3 200 up=1 true=1 inv=1 slow=2 f=96 l=8 res=1
+bash w2.sh d_s_spa s sparks spa1,spa2,spa3 100 inv=1 slow=2
+bash w2.sh d_s_noc s nocturne noc1,noc2,noc3 100 inv=1 slow=2
+bash w2.sh d_s_sol s sol_levante lev1,lev2,lev3 100 inv=1 slow=2
