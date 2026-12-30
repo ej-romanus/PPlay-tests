@@ -4,7 +4,7 @@ os.environ.setdefault('TQDM_DISABLE','1')
 import tqdm; tqdm.tqdm.__init__.__defaults__; from functools import partialmethod; tqdm.tqdm.__init__=partialmethod(tqdm.tqdm.__init__,disable=True)
 import pycvvdp; from pycvvdp import display_model as D
 torch.set_num_threads(int(os.environ.get('T','1'))); torch.set_grad_enabled(False)
-R='/home/claude/lab/'; W,H,N=1920,1080,48; S=3840/2420; MO=(680,1210)
+R=os.path.dirname(os.path.abspath(__file__))+'/'; W,H,N=1920,1080,48; S=3840/2420; MO=(680,1210)
 os.makedirs(R+'enc',exist_ok=True)
 # ---- curves, as matrices. hold is PPlay's (half of what goes beyond the nearest four dots is taken back)
 def kaiser(x,r,b=4.,c=1.04): x=np.abs(x); return np.where(x<r,np.sinc(c*x)*np.i0(b*np.sqrt(np.maximum(0,1-(x/r)**2))),0)
