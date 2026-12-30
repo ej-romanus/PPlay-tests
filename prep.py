@@ -48,11 +48,11 @@ def one(a):
 def main(k,hold,out,n=4,only=0):
     J=[(k,fi,s,p,hash((fi,s,p,k))%2**31 if 0 else int.from_bytes(f'{fi}{s}{p}{k}'.encode()[-7:],'little')%2**31) for fi in S if fi!=hold for s in S[fi][1].split() for p in range(SPOTS)]
     if only: J=J[::max(1,len(J)//only)][:only]
-    A=np.lib.format.open_memmap(out,'w+',np.uint16,(len(J),5,len(KEEP),W*H*3//2)); fl=[]; TT=np.lib.format.open_memmap(out[:-4]+'_t.npy','w+',np.uint16,(len(J),len(KEEP),H,W,3)) if k!='s' else None
+    A=np.lib.format.open_memmap(out,'w+',np.uint16,(len(J),5,len(KEEP),W*H*3//2)); fl=[]; rates=[]; TT=np.lib.format.open_memmap(out[:-4]+'_t.npy','w+',np.uint16,(len(J),len(KEEP),H,W,3)) if k!='s' else None
     with cf.ProcessPoolExecutor(n) as p:
         for i,(fi,s,spot,a,info,t) in enumerate(p.map(one,J)):
             A[i]=a
             if k!='s': TT[i]=t
-            fl.append(list(S).index(fi)); print(i,fi,s,spot,info,flush=True)
-    A.flush(); np.save(out[:-4]+'_f.npy',np.array(fl))
+            fl.append(list(S).index(fi)); rates.append([2000.]+[x[2] for x in info]); print(i,fi,s,spot,info,flush=True)
+    A.flush(); np.save(out[:-4]+'_f.npy',np.array(fl)); np.save(out[:-4]+'_r.npy',np.array(rates))
 if __name__=='__main__': main(*sys.argv[1:4],n=int(os.environ.get('P','4')),only=int(os.environ.get('ONLY','0')))
