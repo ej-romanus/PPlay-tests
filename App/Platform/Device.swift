@@ -1,0 +1,156 @@
+import SwiftUI
+
+// What iPhone and iPad do in one way and the Mac in another, so that the rest of the app doesn't have to know.
+// What only the Mac has is in App/Mac.
+
+#if os(macOS)
+typealias PlatformView = NSView
+#else
+typealias PlatformView = UIView
+#endif
+
+/// The device and the system the app runs on. Main thread only.
+enum Device {
+    /// The player's own classes don't tell Swift yet that they are only for the main thread. Whoever asks from another one waits for it.
+    private static func onMain<Value: Sendable>(_ read: @MainActor @Sendable () -> Value) -> Value {
+        Thread.isMainThread ? MainActor.assumeIsolated(read) : DispatchQueue.main.sync { MainActor.assumeIsolated(read) }
+    }
+
+    /// iOS lets nothing be drawn and may suspend the app. On the Mac a film goes on behind other apps.
+    static var appIsAway: Bool {
+        #if os(macOS)
+        false
+        #else
+        onMain { UIApplication.shared.applicationState == .background }
+        #endif
+    }
+
+    /// The film can be seen and may use everything the system has.
+    static var appIsActive: Bool {
+        #if os(macOS)
+        true
+        #else
+        onMain { UIApplication.shared.applicationState == .active }
+        #endif
+    }
+
+    /// The viewer is using PPlay right now.
+    static var isInFront: Bool {
+        #if os(macOS)
+        onMain { NSApp.isActive }
+        #else
+        onMain { UIApplication.shared.applicationState == .active }
+        #endif
+    }
+
+    enum Work { case film, frames }
+
+    /// The screen stays on while a film plays, or while frames are collected from two.
+    static func stayAwake(_ on: Bool, for work: Work = .film) {
+        if on { atWork.insert(work) } else { atWork.remove(work) }
+        let on = !atWork.isEmpty
+        #if os(macOS)
+        guard on == (film == nil) else { return }
+        if let film { ProcessInfo.processInfo.endActivity(film) }
+        film = on ? ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "A film is playing") : nil
+        #else
+        onMain { UIApplication.shared.isIdleTimerDisabled = on }
+        #endif
+    }
+
+    // Swift only takes our word for it that these are for the main thread, because the player's own classes don't say yet that they are.
+    nonisolated(unsafe) private(set) static var atWork: Set<Work> = []
+    #if os(macOS)
+    nonisolated(unsafe) private static var film: NSObjectProtocol?
+    #else
+    nonisolated(unsafe) private static var opening = UIBackgroundTaskIdentifier.invalid
+    #endif
+
+    /// Out of sight, iOS suspends an app within seconds unless it plays something. This asks for about half a minute more.
+    static func finishesOpening(_ on: Bool) {
+        #if !os(macOS)
+        guard on == (opening == .invalid) else { return }
+        if on {
+            opening = onMain { UIApplication.shared.beginBackgroundTask { finishesOpening(false) } }
+        } else {
+            let ended = opening
+            onMain { UIApplication.shared.endBackgroundTask(ended) }
+            opening = .invalid
+        }
+        #endif
+    }
+
+    /// Someone hears what is on the screen, so nothing on it may go away by itself.
+    static var readsScreenAloud: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.isVoiceOverEnabled
+        #else
+        UIAccessibility.isVoiceOverRunning
+        #endif
+    }
+
+    /// Only the Mac leaves the rest of the screen alive below an open menu.
+    static var menuIsOpen: Bool {
+        #if os(macOS)
+        RunLoop.main.currentMode == .eventTracking
+        #else
+        false
+        #endif
+    }
+
+    /// Whether one clicks here instead of tapping, for the words that say so.
+    #if os(macOS)
+    static let isClicked = true
+    #else
+    static let isClicked = false
+    #endif
+
+    #if os(macOS)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+
+    /// From 0 to 1, or less than 0 where the system doesn't say. `nil` on a Mac, which often has none.
+    static var battery: (level: Double, isCharging: Bool)? {
+        #if os(macOS)
+        nil
+        #else
+        onMain {
+            let device = UIDevice.current
+            device.isBatteryMonitoringEnabled = true
+            return (Double(device.batteryLevel), device.batteryState == .charging || device.batteryState == .full)
+        }
+        #endif
+    }
+
+    /// The tests run inside the app.
+    static let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+}
+
+extension View {
+    /// A sheet on the Mac is as small as what is in it allows, and lists allow anything.
+    func sheetSize(width: CGFloat, height: CGFloat) -> some View {
+        #if os(macOS)
+        frame(width: width, height: height)
+        #else
+        self
+        #endif
+    }
+}
+
+extension URL {
+    /// Debug builds and tests on a Mac stay away from what the real app keeps there. MPVConfigManager says the same.
+    private static let folder = Bundle.main.bundleIdentifier?.hasSuffix(".debug") == true ? "PPlay Debug" : "PPlay"
+
+    static let appSupport = applicationSupportDirectory.appending(path: folder, directoryHint: .isDirectory)
+
+    /// For what can be fetched again. On the Mac every program's are together in the usual place.
+    static var appCaches: URL {
+        #if os(macOS)
+        cachesDirectory.appending(path: folder, directoryHint: .isDirectory)
+        #else
+        cachesDirectory
+        #endif
+    }
+}

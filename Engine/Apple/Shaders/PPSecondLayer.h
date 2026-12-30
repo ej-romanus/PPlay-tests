@@ -1,0 +1,71 @@
+#import <TargetConditionals.h>
+#import <AVFoundation/AVFoundation.h>
+#if TARGET_OS_IPHONE
+#import <UIKit/UIKit.h>
+#else
+#import <AppKit/AppKit.h>
+#endif
+@class SMPVRemux;
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// Why both layers aren't put together any more.
+typedef NS_ENUM(NSInteger, PPSecondEnd) {
+    PPSecondEndNothing, PPSecondEndSlow NS_SWIFT_NAME(slow), PPSecondEndBroken NS_SWIFT_NAME(broken)
+};
+
+/// Dolby Vision profile 7 keeps a part of the picture in a second layer, which Apple's player ignores. This adds it, and shows
+/// the result over Apple's picture. Whenever it can't, that picture is what shows. It can also make the pictures of any HDR film
+/// as large as the screen without losing their finest detail, with or without such a layer, or enlarge a film that has fewer dots than
+/// the screen with PPlay's own network. Main thread only.
+@interface PPSecondLayer : NSObject
+- (instancetype)init NS_UNAVAILABLE;
+/// nil on a device that can't do it.
+- (nullable instancetype)initWithRemux:(nullable SMPVRemux *)remux above:(AVPlayerLayer *)layer fps:(double)fps;
+/// For a film without a second layer, whose pictures are only made smaller.
+- (nullable instancetype)initAbove:(AVPlayerLayer *)layer fps:(double)fps;
+/// How many dots of the screen there are for a point, to make the film's pictures smaller here, or 0 to leave that to Apple. Before starting.
+@property(nonatomic) CGFloat scale;
+/// How large a film is that the network makes larger, on a layer without a second one, or zero for one that it doesn't. Before starting.
+@property(nonatomic) CGSize enlarges;
+/// The noise is taken off a film before it is made smaller. It stays while nothing is sized. Before starting.
+@property(nonatomic) BOOL quiets;
+/// The film has Dolby Vision's data for each picture, and nothing is sized without that. Before starting.
+@property(nonatomic) BOOL isDolby;
+/// Whether pictures are sized here, and whether a second layer is added.
+@property(nonatomic,readonly) BOOL sizes, adds;
+/// The smaller pictures have as much colour as light. That ends for a film where Apple refuses them or the device falls behind.
+@property(nonatomic,readonly) BOOL hasFullColour;
+#if !TARGET_OS_IPHONE
+/// The view that the layer is in, which knows its screen.
+@property(nonatomic,weak,nullable) NSView *view;
+#else
+/// The screen that the layer is on, or nil for the device's own. Before starting.
+@property(nonatomic,weak,nullable) UIScreen *screen;
+#endif
+/// Waits for a second layer to come in, and draws it from then on.
+- (void)start;
+@property(nonatomic,readonly) BOOL displaying;
+@property(nonatomic,readonly) double gpuMilliseconds;
+/// The same for the neural engine, which makes films larger. Zero without that.
+@property(nonatomic,readonly) double engineMilliseconds;
+/// Pictures that were left out, and those that were done after their moment.
+@property(nonatomic,readonly) NSUInteger skipped, late;
+/// It has stopped by itself, and won't work for this film.
+@property(nonatomic,copy,nullable) void (^onEnd)(PPSecondEnd why);
+/// What it draws in, to turn along with the view.
+@property(nonatomic,readonly) CALayer *layer;
+/// Apple's picture has another size.
+- (void)resize;
+/// The most the screen can do, so that this keeps step with it at the speed the film plays.
+- (void)followScreen:(double)fastest;
+/// The film stands still, so this only looks now and then whether something changed. followScreen wakes it at once.
+@property(nonatomic,readonly) BOOL rests;
+- (void)stop;
+#ifdef DEBUG
+/// For tests: every picture as it is shown.
+@property(nonatomic,copy,nullable) void (^onPicture)(CVPixelBufferRef picture,double seconds);
+#endif
+@end
+
+NS_ASSUME_NONNULL_END
