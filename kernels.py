@@ -1,6 +1,6 @@
 # kernels.py : the losses of step.py, and how they pull at the picture, as a few kernels of our own. Each reads what lies around a dot once and does all sums there, instead of hundreds of small operations that carry every map from the card's memory and back.
 # Compiled when it starts, by the compiler that comes with torch (torch 2.8 or newer). step.py compares them with its own slow way on the first pieces, and does without them if they differ. t/host.py compiles the same text for the processor, to test it.
-import torch,tr15 as V
+import struct,torch,tr15 as V
 SRC=r'''
 #ifdef HOST
  #define K(name,...) void name(int B,__VA_ARGS__)
@@ -135,9 +135,10 @@ NAMES=[l[2:l.index(',')] for l in SRC.split('\n') if l.startswith('K(')]
 class Card:
     """compiles SRC with what torch brings, starts a kernel on the queue torch is on (so it is recorded like everything else)"""
     def __init__(s):
-        from torch.cuda._utils import _nvrtc_compile,_cuda_load_module
-        s.k=_cuda_load_module(_nvrtc_compile('extern "C" {'+SRC+'}','losses'),NAMES)
-    def __call__(s,name,n,*a): s.k[name](grid=((n+255)//256,1,1),block=(256,1,1),args=list(a))
+        import os,torch.utils.cpp_extension as E; from torch.cuda._utils import _nvrtc_compile,_cuda_load_module
+        E.CUDA_HOME=E.CUDA_HOME or os.path.dirname(os.path.abspath(__file__))        # torch wants to name a folder with NVIDIA's own header files, and stops if there is none, as on a computer with nothing but torch. SRC needs none of them, so any folder will do
+        x=_nvrtc_compile('extern "C" {'+SRC+'}',NAMES[0]); s.k=_cuda_load_module(x[0] if isinstance(x,tuple) else x,NAMES)        # it asks for the name of a kernel that is in there, and gives back (program, name)
+    def __call__(s,name,n,*a): s.k[name](grid=((n+255)//256,1,1),block=(256,1,1),args=[struct.unpack('i',struct.pack('f',x))[0] if isinstance(x,float) else x for x in a])        # torch hands over a Python float as a double, but the kernels take float: so its 32 bits travel as an int
 class Losses:
     """the same two questions as in step.py: answers (what is known before the network speaks) and pixels (how each loss pulls at L, K and L2)"""
     def __init__(s,S,run=None):

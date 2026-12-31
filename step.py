@@ -3,7 +3,7 @@
 #   tr16.py is the program around it. graph=0 runs the very same code call by call. own=1 takes the losses from kernels.py (one kernel instead of hundreds of small ones), own=0 from here.
 import os,math,threading,collections,torch,torch.nn as nn,torch.nn.functional as F
 import t2,tr15 as V
-from tr15 import gauss,pool,hats
+from tr15 import gauss,pool,hats,asfilm
 ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
 dx=lambda v:v[...,:,1:]-v[...,:,:-1]
 dy=lambda v:v[...,1:,:]-v[...,:-1,:]
@@ -59,7 +59,7 @@ class Judge:
         return s.sd
 def fill(o):
     """tr15's list of options with what a step needs"""
-    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
+    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
 class Step:
     def __init__(s,o,T,R,dev,root='.',run=None):
         t2.ZERO=True; V.DEV=dev; s.o=fill(o); s.T,s.R,s.dev,s.root=T,R,dev,root; o=s.o; s.cuda=str(dev).startswith('cuda'); s.b,s.h=o['b'],o['crop']; torch.backends.cudnn.benchmark=True
@@ -199,6 +199,9 @@ class Step:
         Y=A['Y'][:s.nd]
         with torch.no_grad(): g=gauss(Y,2.5); f=(pool(g,9)-pool(g,9,-1)<.04).float(); n=F.avg_pool2d(f,24,8); d=n.clamp(min=.2); v=(F.avg_pool2d((Y-gauss(Y,2.))**2*f,24,8)/d+2.5e-7).sqrt()
         return s.o['even']*(((F.avg_pool2d((L-gauss(L,2.))**2*f,24,8)/d+2.5e-7).sqrt()-v).abs()*(n>.5)).sum()/(s.b*n[0].numel())
+    def film(s,B,L):
+        """pictures of films without an answer: made small again and as blurred as the film, ours has to be the film"""
+        return s.o['back']*asfilm(L,B['y'][s.nd:]).sum()/(s.b*(B['y'].shape[-1]-12)**2)
     def told(s,B,A,L,K):
         """larger networks whose own answer for the same piece counts too"""
         o=s.o; y,c=B['y'],B['c']; e=2; a=b=0
@@ -233,6 +236,7 @@ class Step:
         l,k=l.detach(),k.detach(); cr=s.sm.new_zeros(()); tk=cr
         if gan and s.nd: cr,_=s.critic(B,A,l,gL)
         if o['even'] and s.nd: x=l[:s.nd].clone().requires_grad_(True); gL[:s.nd]+=torch.autograd.grad(s.evenly(A,x),x)[0]
+        if o['back'] and s.b>s.nd: x=l[s.nd:].clone().requires_grad_(True); gL[s.nd:]+=torch.autograd.grad(s.film(B,x),x)[0]
         if s.TE: l.requires_grad_(True); k.requires_grad_(True); tk=s.told(B,A,l,k); a,b=torch.autograd.grad(tk*o['teachw'],(l,k)); gL=gL+a; gK=gK+b; tk=tk.detach()
         out=[(L,gL)]+([(K,gK)] if K is not None else [])+([(L2,g2)] if L2 is not None else []); G=torch.autograd.grad([a for a,_ in out],s.P,[(g*s.f.scale).to(a.dtype) for a,g in out],allow_unused=True); G=[torch.zeros_like(p) if g is None else g for p,g in zip(s.P,G)]
         with torch.no_grad():
