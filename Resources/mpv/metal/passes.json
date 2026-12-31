@@ -1,0 +1,7620 @@
+{
+  "Anime4K_AutoDownscalePre_x2.glsl": {
+    "sha256": "8c58291740146bd766a4d73f132775a797fe80f7d07919b5d767e27a5dc85656",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED",
+          "NATIVE"
+        ],
+        "desc": "Anime4K-v4.0-AutoDownscalePre-x2",
+        "hook": "MAIN",
+        "when": "OUTPUT.w NATIVE.w / 2.0 < OUTPUT.h NATIVE.h / 2.0 < * OUTPUT.w NATIVE.w / 1.2 > OUTPUT.h NATIVE.h / 1.2 > * *",
+        "width": "OUTPUT.w",
+        "height": "OUTPUT.h",
+        "kernel": "smpv_Anime4K_AutoDownscalePre_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_AutoDownscalePre_x4.glsl": {
+    "sha256": "5af62d8cd844916dc1126613e13bad3beab195787f93a71200b47c6ec78f2e41",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED",
+          "NATIVE"
+        ],
+        "desc": "Anime4K-v3.2-AutoDownscalePre-x4",
+        "hook": "MAIN",
+        "when": "OUTPUT.w NATIVE.w / 4.0 < OUTPUT.h NATIVE.h / 4.0 < * OUTPUT.w NATIVE.w / 2.4 > OUTPUT.h NATIVE.h / 2.4 > * *",
+        "width": "OUTPUT.w 2 /",
+        "height": "OUTPUT.h 2 /",
+        "kernel": "smpv_Anime4K_AutoDownscalePre_x4_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Clamp_Highlights.glsl": {
+    "sha256": "0802e56d849aae9446a8df7b38f1963358641c942985f620b37adc5ca40c2889",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v4.0-De-Ring-Compute-Statistics",
+        "hook": "MAIN",
+        "save": "STATSMAX",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Clamp_Highlights_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "STATSMAX"
+        ],
+        "desc": "Anime4K-v4.0-De-Ring-Compute-Statistics",
+        "hook": "MAIN",
+        "save": "STATSMAX",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Clamp_Highlights_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "STATSMAX"
+        ],
+        "desc": "Anime4K-v4.0-De-Ring-Clamp",
+        "hook": "PREKERNEL",
+        "kernel": "smpv_Anime4K_Clamp_Highlights_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Darken_Fast.glsl": {
+    "sha256": "98f3498db242fdb8260d6ea43e1348a4bff8acfd8445299b2b9e9943ac38f98a",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_Fast_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(Fast)-Difference-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_Fast_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(Fast)-Difference-Y",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_Fast_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(Fast)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_Fast_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(Fast)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_Fast_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(Fast)-Upsample",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Darken_Fast_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Darken_HQ.glsl": {
+    "sha256": "e59c6fdeeadb6dc854a127a8875331c8b08c3d7ad4d5bf7aabdf3626132ef182",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_HQ_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Difference-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_HQ_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Difference-Y",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_HQ_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_HQ_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Gaussian-Y",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Darken_HQ_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Darken_VeryFast.glsl": {
+    "sha256": "1f0a1bf291c138e8a406bf31925695fae184ee9d40a06e62974b6178e5e692e6",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(HQ)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(VeryFast)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(VeryFast)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(VeryFast)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(VeryFast)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINEKERNEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINEKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Darken-DoG-(VeryFast)-Upsample",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Darken_VeryFast_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Deblur_DoG.glsl": {
+    "sha256": "6d8b1256618eca2f6e18ccaafa43fe60ec5b2f5f2323c3bc6b86eed203a3dbef",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-DoG-(HQ)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Deblur_DoG_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-DoG-Kernel-X",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Deblur_DoG_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-DoG-Kernel-Y",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Deblur_DoG_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-DoG-Apply",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Deblur_DoG_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Deblur_Original.glsl": {
+    "sha256": "8786ecabbb1ecbee0c10086e0aed3821795b6a5535857b90084ed07e103c3b78",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Deblur_Original_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Deblur_Original_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Deblur_Original_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Deblur_Original_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Deblur_Original_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Apply",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "save": "RESAMPLED",
+        "kernel": "smpv_Anime4K_Deblur_Original_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "RESAMPLED"
+        ],
+        "desc": "Anime4K-v3.2-Deblur-Original-Resample",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Deblur_Original_6",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Denoise_Bilateral_Mean.glsl": {
+    "sha256": "8f46eec847782e8e8e9780d77bf288b50da04b82462710eec0c0a8cd7885e914",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Denoise-Bilateral-Mean",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Denoise_Bilateral_Mean_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Denoise_Bilateral_Median.glsl": {
+    "sha256": "021c92fff20ad309847761879ee1845995a11e9279895b1949c11057aa468b2a",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Denoise-Bilateral-Median-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Denoise_Bilateral_Median_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Denoise-Bilateral-Median-Apply",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Denoise_Bilateral_Median_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Denoise_Bilateral_Mode.glsl": {
+    "sha256": "5dbab6c376d31e502057e6a0e0b5858acaebf9673fd271fa7d17d68f0851cef1",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Denoise-Bilateral-Mode-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Denoise_Bilateral_Mode_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.1-Denoise-Bilateral-Mode-Apply",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Denoise_Bilateral_Mode_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_L.glsl": {
+    "sha256": "d6efe215e6ee8af1ec560478a91afc1df83fac4ba43b2c806ee61ca2267ed674",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 0,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 1280,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 5632,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 9984,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 14336,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_2_1_add"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_M.glsl": {
+    "sha256": "67ea3ed26539e8de3b7d307688535d2ff17e8d147e11dda0247da7770dbecf41",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 16640,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 17408,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 18688,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_3_tf"
+        ],
+        "weights": 19968,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf"
+        ],
+        "save": [
+          "conv2d_4_tf"
+        ],
+        "weights": 21248,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf"
+        ],
+        "save": [
+          "conv2d_5_tf"
+        ],
+        "weights": 22528,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf"
+        ],
+        "save": [
+          "conv2d_6_tf"
+        ],
+        "weights": 23808,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_1_tf",
+          "conv2d_2_tf",
+          "conv2d_3_tf",
+          "conv2d_4_tf",
+          "conv2d_5_tf",
+          "conv2d_6_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 25088,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "last_7_1"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_S.glsl": {
+    "sha256": "97c24dc370ab300c108bfaa09db7f175aeff343674842c299cf3940a3d330427",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 25600,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 26368,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 27648,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 28928,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_1_1_add"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_Soft_L.glsl": {
+    "sha256": "8f2a5c73b526c6e4c67bce0366f7dcd7410bfa4a31e718240d86f53660788e63",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 30208,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 31488,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 35840,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 40192,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 44544,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_2_1_add"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_Soft_M.glsl": {
+    "sha256": "a78a2c76898e08e09e442a9628c64208c26e8e15789649b8755223f009794c02",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 46848,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 47616,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 48896,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_3_tf"
+        ],
+        "weights": 50176,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf"
+        ],
+        "save": [
+          "conv2d_4_tf"
+        ],
+        "weights": 51456,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf"
+        ],
+        "save": [
+          "conv2d_5_tf"
+        ],
+        "weights": 52736,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf"
+        ],
+        "save": [
+          "conv2d_6_tf"
+        ],
+        "weights": 54016,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_1_tf",
+          "conv2d_2_tf",
+          "conv2d_3_tf",
+          "conv2d_4_tf",
+          "conv2d_5_tf",
+          "conv2d_6_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 55296,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "last_7_1"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_Soft_S.glsl": {
+    "sha256": "9f6867f2ef42786729522d86fe24147cb4ea145418e3974df70496acf52dc392",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 55808,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 56576,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 57856,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 59136,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_1_1_add"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_Soft_UL.glsl": {
+    "sha256": "41d71cad7b2f3af9086852fca70046f763272d2cb49dd83de9647d942866cac8",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "weights": 60416,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "weights": 62208,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "weights": 71680,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "weights": 81152,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "weights": 90624,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "weights": 100096,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "weights": 109568,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "save": [
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "conv2d_7_tf2"
+        ],
+        "weights": 119040,
+        "step": 2,
+        "width": "conv2d_6_tf.w",
+        "height": "conv2d_6_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2",
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "conv2d_7_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 128512,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "last_15_1"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_Soft_VL.glsl": {
+    "sha256": "094334b0e20c1a201fe4941c7c68de72451e5aee9efb5524d7fb82b12dca64b9",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 129536,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 130816,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 135168,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 139520,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "weights": 143872,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "weights": 148224,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "weights": 152576,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "save": [
+          "conv2d_7_tf",
+          "conv2d_7_tf1"
+        ],
+        "weights": 156928,
+        "step": 2,
+        "width": "conv2d_6_tf.w",
+        "height": "conv2d_6_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 161280,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "last_14_1"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_UL.glsl": {
+    "sha256": "81ec48ff700108c8e1571ed82d4527006ee200c05e94f8b7f836c02179169b40",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "weights": 162304,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "weights": 164096,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "weights": 173568,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "weights": 183040,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "weights": 192512,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "weights": 201984,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "weights": 211456,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "save": [
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "conv2d_7_tf2"
+        ],
+        "weights": 220928,
+        "step": 2,
+        "width": "conv2d_6_tf.w",
+        "height": "conv2d_6_tf.h",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2",
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "conv2d_7_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 230400,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "last_15_1"
+      }
+    ]
+  },
+  "Anime4K_Restore_CNN_VL.glsl": {
+    "sha256": "35036722733305cd4d4e57660b883bbe2569ba2914033c254327107d7b77e35e",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 231424,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 232704,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 237056,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 241408,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "weights": 245760,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "weights": 250112,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "weights": 254464,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "save": [
+          "conv2d_7_tf",
+          "conv2d_7_tf1"
+        ],
+        "weights": 258816,
+        "step": 2,
+        "width": "conv2d_6_tf.w",
+        "height": "conv2d_6_tf.h",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_7_tf",
+          "conv2d_7_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 263168,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "kernel": "last_14_1"
+      }
+    ]
+  },
+  "Anime4K_Thin_Fast.glsl": {
+    "sha256": "5a4128e8eccf526ce9fca3e717f63fbe7dbccaca1578a45a8b99d21de8b1cb91",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_Fast_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Sobel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_Fast_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Sobel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_Fast_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_Fast_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_Fast_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Kernel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_Fast_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_Fast_6",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(Fast)-Warp",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Thin_Fast_7",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Thin_HQ.glsl": {
+    "sha256": "b2f45894ebb1da099f3046aceb24fd47875de0975fe5ddbe9da83c7b31567db6",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_HQ_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Sobel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_HQ_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Sobel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_HQ_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_HQ_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_HQ_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Kernel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_HQ_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_HQ_6",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(HQ)-Warp",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Thin_HQ_7",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Thin_VeryFast.glsl": {
+    "sha256": "a0d13674fb4077e6513a86519feb825dcad9994a4e5935865e574b7f1ef53465",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "width": "HOOKED.w 2 /",
+        "height": "HOOKED.h 2 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Sobel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Sobel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Gaussian-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Gaussian-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Kernel-X",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LINESOBEL",
+        "width": "HOOKED.w 4 /",
+        "height": "HOOKED.h 4 /",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_6",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINESOBEL"
+        ],
+        "desc": "Anime4K-v3.2-Thin-(VeryFast)-Warp",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Thin_VeryFast_7",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Upscale_CNN_x2_L.glsl": {
+    "sha256": "db1fedf7be82f6fd9034e6bf39b64daf2b7576988bb584ec38f24f5236b1cd97",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 264192,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 265472,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 269824,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_last_tf",
+          "conv2d_last_tf1",
+          "conv2d_last_tf2"
+        ],
+        "weights": 274176,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_last_tf",
+          "conv2d_last_tf1",
+          "conv2d_last_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "step": 1,
+        "kernel": "join_3",
+        "width": "conv2d_last_tf.w 2 *",
+        "height": "conv2d_last_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *"
+      }
+    ]
+  },
+  "Anime4K_Upscale_CNN_x2_M.glsl": {
+    "sha256": "716e02098a68f0d648761f2b96b4dd139e1cb09b174bb369fca3aa34328fff7e",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 280576,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 281344,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 282624,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_3_tf"
+        ],
+        "weights": 283904,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf"
+        ],
+        "save": [
+          "conv2d_4_tf"
+        ],
+        "weights": 285184,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf"
+        ],
+        "save": [
+          "conv2d_5_tf"
+        ],
+        "weights": 286464,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf"
+        ],
+        "save": [
+          "conv2d_6_tf"
+        ],
+        "weights": 287744,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_1_tf",
+          "conv2d_2_tf",
+          "conv2d_3_tf",
+          "conv2d_4_tf",
+          "conv2d_5_tf",
+          "conv2d_6_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 289024,
+        "step": 4,
+        "width": "conv2d_tf.w 2 *",
+        "height": "conv2d_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_7_1"
+      }
+    ]
+  },
+  "Anime4K_Upscale_CNN_x2_S.glsl": {
+    "sha256": "4c53ec2e287908f7ee7bcb266b0170421626d663576468b7d7dafc62962649a4",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 289536,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 290304,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 291584,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_last_tf"
+        ],
+        "weights": 292864,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_last_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "step": 1,
+        "kernel": "join_1",
+        "width": "conv2d_last_tf.w 2 *",
+        "height": "conv2d_last_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *"
+      }
+    ]
+  },
+  "Anime4K_Upscale_CNN_x2_UL.glsl": {
+    "sha256": "fa7cf0ecc1cca84d8291bbff5a42b60f5816d57b4e97d42bc377235ac8db02e8",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "weights": 294144,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "weights": 295936,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "weights": 305408,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "weights": 314880,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "weights": 324352,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "weights": 333824,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "weights": 343296,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 352768,
+        "step": 4,
+        "width": "conv2d_2_tf.w 2 *",
+        "height": "conv2d_2_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_15_3"
+      }
+    ]
+  },
+  "Anime4K_Upscale_CNN_x2_VL.glsl": {
+    "sha256": "5638fe31c37c151a3443fea3451a3ef91af073f4dbb9615f6c0d1e29db11493d",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 355840,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 357120,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 361472,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 365824,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "weights": 370176,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "weights": 374528,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "weights": 378880,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 383232,
+        "step": 4,
+        "width": "conv2d_tf.w 2 *",
+        "height": "conv2d_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_14_3"
+      }
+    ]
+  },
+  "Anime4K_Upscale_DTD_x2.glsl": {
+    "sha256": "78711aeec787dc59f1250c354254c15ca994b13593cc1b7100ea80172f855e79",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_6",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_7",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_8",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMADG",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_9",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMADG"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_10",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMAD2",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_11",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "LUMAD2",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_12",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAD2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MAINTEMPTHIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_13",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MAINTEMPTHIN"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Luma",
+        "hook": "MAIN",
+        "components": "1",
+        "save": "MAINTEMP",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_14",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MAINTEMP"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_15",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "MMKERNEL",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_16",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MAINTEMPTHIN",
+          "MAINTEMP",
+          "MMKERNEL"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DTD-x2",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_DTD_x2_17",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Upscale_Deblur_DoG_x2.glsl": {
+    "sha256": "9284e084b5aeb88cf3d874406eaada82b2bae102ae3eca3993f968b8f5c79d84",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-DoG-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_DoG_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-DoG-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "GAUSS_X2",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_DoG_x2_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "GAUSS_X2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-DoG-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "GAUSS_X2",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_DoG_x2_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "GAUSS_X2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-DoG-x2-Apply",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_DoG_x2_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Upscale_Deblur_Original_x2.glsl": {
+    "sha256": "1473cca793a422e72a067e988bb6e2597e689ea7537111e831aaab9ffb0ce848",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Deblur-Original-x2-Apply",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_Deblur_Original_x2_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Upscale_Denoise_CNN_x2_L.glsl": {
+    "sha256": "6cc4604c9544fd4fd9e3a75fd797511bf5fe1e626e9e1dbcee03302823a63207",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 386048,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 387328,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 391680,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_last_tf",
+          "conv2d_last_tf1",
+          "conv2d_last_tf2"
+        ],
+        "weights": 396032,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_last_tf",
+          "conv2d_last_tf1",
+          "conv2d_last_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "step": 1,
+        "kernel": "join_3",
+        "width": "conv2d_last_tf.w 2 *",
+        "height": "conv2d_last_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *"
+      }
+    ]
+  },
+  "Anime4K_Upscale_Denoise_CNN_x2_M.glsl": {
+    "sha256": "8c72b042e2301fe66a45c3089720459148e2504cd72af16f9c0d5017ff14181e",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 402432,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 403200,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 404480,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_3_tf"
+        ],
+        "weights": 405760,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf"
+        ],
+        "save": [
+          "conv2d_4_tf"
+        ],
+        "weights": 407040,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf"
+        ],
+        "save": [
+          "conv2d_5_tf"
+        ],
+        "weights": 408320,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf"
+        ],
+        "save": [
+          "conv2d_6_tf"
+        ],
+        "weights": 409600,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_1_tf",
+          "conv2d_2_tf",
+          "conv2d_3_tf",
+          "conv2d_4_tf",
+          "conv2d_5_tf",
+          "conv2d_6_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 410880,
+        "step": 4,
+        "width": "conv2d_tf.w 2 *",
+        "height": "conv2d_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_7_1"
+      }
+    ]
+  },
+  "Anime4K_Upscale_Denoise_CNN_x2_S.glsl": {
+    "sha256": "1a45ad3aa20d8368399f2fd46791deed957c2fd0a4afd131cc92516827abab93",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf"
+        ],
+        "weights": 411392,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf"
+        ],
+        "save": [
+          "conv2d_1_tf"
+        ],
+        "weights": 412160,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf"
+        ],
+        "save": [
+          "conv2d_2_tf"
+        ],
+        "weights": 413440,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf"
+        ],
+        "save": [
+          "conv2d_last_tf"
+        ],
+        "weights": 414720,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_1_1"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_last_tf",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "step": 1,
+        "kernel": "join_1",
+        "width": "conv2d_last_tf.w 2 *",
+        "height": "conv2d_last_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *"
+      }
+    ]
+  },
+  "Anime4K_Upscale_Denoise_CNN_x2_UL.glsl": {
+    "sha256": "38bd11e7e92ff1a615a274be912d6f2cfe67f5b43771f0383a91c6ab3d0f8cb6",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "weights": 416000,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_tf2"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "weights": 417792,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_1_tf2"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "weights": 427264,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "weights": 436736,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "weights": 446208,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "weights": 455680,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2"
+        ],
+        "weights": 465152,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_3_3"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_2_tf2",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_3_tf2",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_4_tf2",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_5_tf2",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "conv2d_6_tf2",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 474624,
+        "step": 4,
+        "width": "conv2d_2_tf.w 2 *",
+        "height": "conv2d_2_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_15_3"
+      }
+    ]
+  },
+  "Anime4K_Upscale_Denoise_CNN_x2_VL.glsl": {
+    "sha256": "359c48fe5a317fbc6b706ce368401eef496e84ed98abac7a43efebca2b65d79b",
+    "passes": [
+      {
+        "hook": "MAIN",
+        "bind": [
+          "MAIN"
+        ],
+        "save": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "weights": 477696,
+        "step": 2,
+        "width": "MAIN.w",
+        "height": "MAIN.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "first_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1"
+        ],
+        "save": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "weights": 478976,
+        "step": 2,
+        "width": "conv2d_tf.w",
+        "height": "conv2d_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_1_tf",
+          "conv2d_1_tf1"
+        ],
+        "save": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "weights": 483328,
+        "step": 2,
+        "width": "conv2d_1_tf.w",
+        "height": "conv2d_1_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_2_tf",
+          "conv2d_2_tf1"
+        ],
+        "save": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "weights": 487680,
+        "step": 2,
+        "width": "conv2d_2_tf.w",
+        "height": "conv2d_2_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_3_tf",
+          "conv2d_3_tf1"
+        ],
+        "save": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "weights": 492032,
+        "step": 2,
+        "width": "conv2d_3_tf.w",
+        "height": "conv2d_3_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_4_tf",
+          "conv2d_4_tf1"
+        ],
+        "save": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "weights": 496384,
+        "step": 2,
+        "width": "conv2d_4_tf.w",
+        "height": "conv2d_4_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_5_tf",
+          "conv2d_5_tf1"
+        ],
+        "save": [
+          "conv2d_6_tf",
+          "conv2d_6_tf1"
+        ],
+        "weights": 500736,
+        "step": 2,
+        "width": "conv2d_5_tf.w",
+        "height": "conv2d_5_tf.h",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "layer_2_2"
+      },
+      {
+        "hook": "MAIN",
+        "bind": [
+          "conv2d_tf",
+          "conv2d_tf1",
+          "conv2d_1_tf",
+          "conv2d_1_tf1",
+          "conv2d_2_tf",
+          "conv2d_2_tf1",
+          "conv2d_3_tf",
+          "conv2d_3_tf1",
+          "conv2d_4_tf",
+          "conv2d_4_tf1",
+          "conv2d_5_tf",
+          "conv2d_5_tf1",
+          "conv2d_6_tf",
+          "conv2d_6_tf1",
+          "MAIN"
+        ],
+        "save": [
+          "MAIN"
+        ],
+        "weights": 505088,
+        "step": 4,
+        "width": "conv2d_tf.w 2 *",
+        "height": "conv2d_tf.h 2 *",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "kernel": "enlarge_14_3"
+      }
+    ]
+  },
+  "Anime4K_Upscale_DoG_x2.glsl": {
+    "sha256": "da88d96950e6a1f325a403148ce79986ccd5224a4517a16d8939400092b4f3a1",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DoG-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_DoG_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DoG-x2-Kernel-X",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "GAUSS_X2",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_DoG_x2_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "GAUSS_X2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DoG-x2-Kernel-Y",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "save": "GAUSS_X2",
+        "components": "3",
+        "kernel": "smpv_Anime4K_Upscale_DoG_x2_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA",
+          "GAUSS_X2"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-DoG-x2-Apply",
+        "when": "OUTPUT.w MAIN.w / 1.200 > OUTPUT.h MAIN.h / 1.200 > *",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_DoG_x2_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "Anime4K_Upscale_Original_x2.glsl": {
+    "sha256": "01b30ebfadd4565f24460f4027d17ddf499d4a82373dbb0bd7032860d1cee416",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Luma",
+        "hook": "MAIN",
+        "save": "LINELUMA",
+        "components": "1",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LINELUMA"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAD",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Kernel-X",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Kernel-Y",
+        "hook": "MAIN",
+        "save": "LUMAMM",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "components": "2",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_4",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMAD",
+          "LUMAMM"
+        ],
+        "desc": "Anime4K-v3.2-Upscale-Original-x2-Apply",
+        "hook": "MAIN",
+        "width": "MAIN.w 2 *",
+        "height": "MAIN.h 2 *",
+        "kernel": "smpv_Anime4K_Upscale_Original_x2_5",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "ArtCNN_C4F16.glsl": {
+    "sha256": "03d0b3d31cb82c898a94a46663021a3e8f02c5a21d69c5cfdf0208de4bfd453e",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 507904,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 510208,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "weights": 518656,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "weights": 527104,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "weights": 535552,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "weights": 544000,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 552448,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_4",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F16_DN.glsl": {
+    "sha256": "047f33cd43ca3751b00c7c81206e076ac921c1fbc06d49f23010a0b428271acf",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 768000,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 770304,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "weights": 778752,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "weights": 787200,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "weights": 795648,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "weights": 804096,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 812544,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DN (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_4",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F16_DS.glsl": {
+    "sha256": "57df650fddec3969e17799f5522c9b03dd2d33b1aeace237fef216bf3858125a",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 814848,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 817152,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "weights": 825600,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "weights": 834048,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "weights": 842496,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "weights": 850944,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 859392,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F16 DS (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_4",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F16_Film.glsl": {
+    "sha256": "72c311d7f24010448772a5e6d6103f804d69a8cf9e66ad53d18e041b54d02037",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1752064,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 1754368,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "weights": 1762816,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "weights": 1771264,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "weights": 1779712,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "weights": 1788160,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "weights": 1796608,
+        "when": "OUTPUT.w LUMA.w / 1.2 > OUTPUT.h LUMA.h / 1.2 > *",
+        "desc": "ArtCNN C4F16 Film (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_4",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F32.glsl": {
+    "sha256": "f773bce6cf5fe7e5e5d599a695edd40df5cd7a20c3d08c4d164d07591d5bead3",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 554752,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 557056,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D)",
+        "save": [
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 559360,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 576000,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 592640,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 609280,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 625920,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 642560,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 659200,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 675840,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 692480,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 709120,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-5)",
+        "save": [
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 725760,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_8",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F32_Chroma.glsl": {
+    "sha256": "036581aa250344c6e1532e150141e80ab368759ae1bcc54e8a35e1d52bef55b1",
+    "passes": [
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "NATIVE"
+        ],
+        "weights": 861696,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3"
+        ],
+        "kernel": "edge_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "NATIVE"
+        ],
+        "weights": 864000,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "kernel": "edge_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3",
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "weights": 866304,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3",
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "weights": 882944,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3",
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "weights": 899584,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3",
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "weights": 916224,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3",
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "weights": 932864,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3",
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "weights": 949504,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3",
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "weights": 966144,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3",
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "weights": 982784,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3",
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "weights": 999424,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer5 0",
+          "layer5 1",
+          "layer5 2",
+          "layer5 3"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3",
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "weights": 1016064,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "layer5 4",
+          "layer5 5",
+          "layer5 6",
+          "layer5 7"
+        ],
+        "kernel": "edge_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "NATIVE",
+        "bind": [
+          "layer5 0",
+          "layer5 1",
+          "layer5 2",
+          "layer5 3",
+          "layer5 4",
+          "layer5 5",
+          "layer5 6",
+          "layer5 7",
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3",
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "weights": 1032704,
+        "desc": "ArtCNN C4F32 Chroma (Conv2D)",
+        "step": 2,
+        "width": "NATIVE.w",
+        "height": "NATIVE.h",
+        "save": [
+          "CHROMA"
+        ],
+        "kernel": "colour_8",
+        "components": "2"
+      }
+    ]
+  },
+  "ArtCNN_C4F32_DN.glsl": {
+    "sha256": "6b51a6f7d75826c9492c3f78b5e60acffa24a71928e2d47c4a329423922a143c",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1037056,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1039360,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D)",
+        "save": [
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1041664,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1058304,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 1074944,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 1091584,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 1108224,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 1124864,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 1141504,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 1158144,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 1174784,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 1191424,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-5)",
+        "save": [
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1208064,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DN (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_8",
+        "components": "1"
+      }
+    ]
+  },
+  "ArtCNN_C4F32_DS.glsl": {
+    "sha256": "a04c9cba6fbb8e6db9239d61848390208aedf8e348ef116e12174c803d22077e",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1212416,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D)",
+        "save": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1214720,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D)",
+        "save": [
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1217024,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1233664,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-1-ReLU)",
+        "save": [
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 1250304,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_1 0",
+          "conv2d_1 1",
+          "conv2d_1 2",
+          "conv2d_1 3",
+          "conv2d_1 4",
+          "conv2d_1 5",
+          "conv2d_1 6",
+          "conv2d_1 7"
+        ],
+        "weights": 1266944,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-2-ReLU)",
+        "save": [
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 1283584,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_2 0",
+          "conv2d_2 1",
+          "conv2d_2 2",
+          "conv2d_2 3",
+          "conv2d_2 4",
+          "conv2d_2 5",
+          "conv2d_2 6",
+          "conv2d_2 7"
+        ],
+        "weights": 1300224,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-3-ReLU)",
+        "save": [
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 1316864,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_3 0",
+          "conv2d_3 1",
+          "conv2d_3 2",
+          "conv2d_3 3",
+          "conv2d_3 4",
+          "conv2d_3 5",
+          "conv2d_3 6",
+          "conv2d_3 7"
+        ],
+        "weights": 1333504,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-4-ReLU)",
+        "save": [
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 1350144,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-5)",
+        "save": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_4 0",
+          "conv2d_4 1",
+          "conv2d_4 2",
+          "conv2d_4 3",
+          "conv2d_4 4",
+          "conv2d_4 5",
+          "conv2d_4 6",
+          "conv2d_4 7"
+        ],
+        "weights": 1366784,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-5)",
+        "save": [
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "dense_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "conv2d_5 0",
+          "conv2d_5 1",
+          "conv2d_5 2",
+          "conv2d_5 3",
+          "conv2d_5 4",
+          "conv2d_5 5",
+          "conv2d_5 6",
+          "conv2d_5 7",
+          "conv2d 0",
+          "conv2d 1",
+          "conv2d 2",
+          "conv2d 3",
+          "conv2d 4",
+          "conv2d 5",
+          "conv2d 6",
+          "conv2d 7"
+        ],
+        "weights": 1383424,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "ArtCNN C4F32 DS (Conv2D-6)",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "finish_8",
+        "components": "1"
+      }
+    ]
+  },
+  "CfL_Prediction.glsl": {
+    "sha256": "f9d12d38d4bab4d9db266b5982c81fadca907396212e22fd8b2c1ca2f317b716",
+    "passes": [
+      {
+        "bind": [
+          "LUMA",
+          "CHROMA"
+        ],
+        "hook": "CHROMA",
+        "save": "LUMA_LR",
+        "width": "CHROMA.w",
+        "height": "LUMA.h",
+        "when": "CHROMA.w LUMA.w <",
+        "desc": "Chroma From Luma Prediction (Hermite 1st step, Downscaling Luma)",
+        "kernel": "smpv_CfL_Prediction_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LUMA_LR",
+          "CHROMA",
+          "LUMA"
+        ],
+        "hook": "CHROMA",
+        "save": "LUMA_LR",
+        "width": "CHROMA.w",
+        "height": "CHROMA.h",
+        "when": "CHROMA.w LUMA.w <",
+        "desc": "Chroma From Luma Prediction (Hermite 2nd step, Downscaling Luma)",
+        "kernel": "smpv_CfL_Prediction_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMA",
+          "LUMA_LR"
+        ],
+        "hook": "CHROMA",
+        "when": "CHROMA.w LUMA.w <",
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "offset": "ALIGN",
+        "desc": "Chroma From Luma Prediction (Upscaling Chroma)",
+        "kernel": "smpv_CfL_Prediction_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "CHROMA",
+          "LUMA",
+          "LUMA_LR"
+        ],
+        "hook": "CHROMA",
+        "desc": "Chroma From Luma Prediction (Smoothing Chroma)",
+        "kernel": "smpv_CfL_Prediction_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "CuNNy-4x16-DS.glsl": {
+    "sha256": "2e9dba9e7915d7d8b35db4a08d63a64ff1406f3e975d377f2b6f90e37bb187f4",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1387776,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-in",
+        "save": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3"
+        ],
+        "weights": 1390080,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-conv1",
+        "save": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3"
+        ],
+        "weights": 1398528,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-conv2",
+        "save": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3"
+        ],
+        "weights": 1406976,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-conv3",
+        "save": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3"
+        ],
+        "weights": 1415424,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-conv4",
+        "save": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_4_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3",
+          "LUMA"
+        ],
+        "weights": 1423872,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-4x16-DS-out-shuffle",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "above_4",
+        "components": "1"
+      }
+    ]
+  },
+  "CuNNy-8x32-DS.glsl": {
+    "sha256": "87e79777b7b1ed347f1ca6bc9ab798c5b999bc827d09b2877c5ed5a783a90c66",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1426176,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-in",
+        "save": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 1428480,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-in",
+        "save": [
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_1_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3",
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "weights": 1430784,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv1",
+        "save": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer0 0",
+          "layer0 1",
+          "layer0 2",
+          "layer0 3",
+          "layer0 4",
+          "layer0 5",
+          "layer0 6",
+          "layer0 7"
+        ],
+        "weights": 1447424,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv1",
+        "save": [
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3",
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "weights": 1464064,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv2",
+        "save": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer1 0",
+          "layer1 1",
+          "layer1 2",
+          "layer1 3",
+          "layer1 4",
+          "layer1 5",
+          "layer1 6",
+          "layer1 7"
+        ],
+        "weights": 1480704,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv2",
+        "save": [
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3",
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "weights": 1497344,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv3",
+        "save": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer2 0",
+          "layer2 1",
+          "layer2 2",
+          "layer2 3",
+          "layer2 4",
+          "layer2 5",
+          "layer2 6",
+          "layer2 7"
+        ],
+        "weights": 1513984,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv3",
+        "save": [
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3",
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "weights": 1530624,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv4",
+        "save": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer3 0",
+          "layer3 1",
+          "layer3 2",
+          "layer3 3",
+          "layer3 4",
+          "layer3 5",
+          "layer3 6",
+          "layer3 7"
+        ],
+        "weights": 1547264,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv4",
+        "save": [
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3",
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "weights": 1563904,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv5",
+        "save": [
+          "layer5 0",
+          "layer5 1",
+          "layer5 2",
+          "layer5 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer4 0",
+          "layer4 1",
+          "layer4 2",
+          "layer4 3",
+          "layer4 4",
+          "layer4 5",
+          "layer4 6",
+          "layer4 7"
+        ],
+        "weights": 1580544,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv5",
+        "save": [
+          "layer5 4",
+          "layer5 5",
+          "layer5 6",
+          "layer5 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer5 0",
+          "layer5 1",
+          "layer5 2",
+          "layer5 3",
+          "layer5 4",
+          "layer5 5",
+          "layer5 6",
+          "layer5 7"
+        ],
+        "weights": 1597184,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv6",
+        "save": [
+          "layer6 0",
+          "layer6 1",
+          "layer6 2",
+          "layer6 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer5 0",
+          "layer5 1",
+          "layer5 2",
+          "layer5 3",
+          "layer5 4",
+          "layer5 5",
+          "layer5 6",
+          "layer5 7"
+        ],
+        "weights": 1613824,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv6",
+        "save": [
+          "layer6 4",
+          "layer6 5",
+          "layer6 6",
+          "layer6 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer6 0",
+          "layer6 1",
+          "layer6 2",
+          "layer6 3",
+          "layer6 4",
+          "layer6 5",
+          "layer6 6",
+          "layer6 7"
+        ],
+        "weights": 1630464,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv7",
+        "save": [
+          "layer7 0",
+          "layer7 1",
+          "layer7 2",
+          "layer7 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer6 0",
+          "layer6 1",
+          "layer6 2",
+          "layer6 3",
+          "layer6 4",
+          "layer6 5",
+          "layer6 6",
+          "layer6 7"
+        ],
+        "weights": 1647104,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv7",
+        "save": [
+          "layer7 4",
+          "layer7 5",
+          "layer7 6",
+          "layer7 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer7 0",
+          "layer7 1",
+          "layer7 2",
+          "layer7 3",
+          "layer7 4",
+          "layer7 5",
+          "layer7 6",
+          "layer7 7"
+        ],
+        "weights": 1663744,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv8",
+        "save": [
+          "layer8 0",
+          "layer8 1",
+          "layer8 2",
+          "layer8 3"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer7 0",
+          "layer7 1",
+          "layer7 2",
+          "layer7 3",
+          "layer7 4",
+          "layer7 5",
+          "layer7 6",
+          "layer7 7"
+        ],
+        "weights": 1680384,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-conv8",
+        "save": [
+          "layer8 4",
+          "layer8 5",
+          "layer8 6",
+          "layer8 7"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "kernel": "near_8_4",
+        "components": "4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "layer8 0",
+          "layer8 1",
+          "layer8 2",
+          "layer8 3",
+          "layer8 4",
+          "layer8 5",
+          "layer8 6",
+          "layer8 7",
+          "LUMA"
+        ],
+        "weights": 1697024,
+        "when": "OUTPUT.w LUMA.w / 1.3 > OUTPUT.h LUMA.h / 1.3 > *",
+        "desc": "CuNNy-8x32-DS-out-shuffle",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "kernel": "above_8",
+        "components": "1"
+      }
+    ]
+  },
+  "FSRCNNX_x2_16-0-4-1.glsl": {
+    "sha256": "2e9a208c790c91c933c042a663fcc447aeb5f1ffca8ccd31a95a980e96d1dddf",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "LUMA"
+        ],
+        "weights": 730112,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "feature map 1",
+        "save": [
+          "FEATURE1",
+          "FEATURE2",
+          "FEATURE3",
+          "FEATURE4"
+        ],
+        "step": 1,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "begin_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "FEATURE1",
+          "FEATURE2",
+          "FEATURE3",
+          "FEATURE4"
+        ],
+        "weights": 731136,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "mapping 1_1",
+        "save": [
+          "MODEL21",
+          "MODEL22",
+          "MODEL23",
+          "MODEL24"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "map_4_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "MODEL21",
+          "MODEL22",
+          "MODEL23",
+          "MODEL24"
+        ],
+        "weights": 739584,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "mapping 2_1",
+        "save": [
+          "MODEL1",
+          "MODEL2",
+          "MODEL3",
+          "MODEL4"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "map_4_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "MODEL1",
+          "MODEL2",
+          "MODEL3",
+          "MODEL4"
+        ],
+        "weights": 748032,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "mapping 3_1",
+        "save": [
+          "MODEL21",
+          "MODEL22",
+          "MODEL23",
+          "MODEL24"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "map_4_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "MODEL21",
+          "MODEL22",
+          "MODEL23",
+          "MODEL24"
+        ],
+        "weights": 756480,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "mapping 4_1",
+        "save": [
+          "MODEL1",
+          "MODEL2",
+          "MODEL3",
+          "MODEL4"
+        ],
+        "step": 2,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "map_4_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "MODEL1",
+          "MODEL2",
+          "MODEL3",
+          "MODEL4",
+          "FEATURE1",
+          "FEATURE2",
+          "FEATURE3",
+          "FEATURE4"
+        ],
+        "weights": 764928,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "sub-band residuals 1",
+        "save": [
+          "RES1",
+          "RES2",
+          "RES3",
+          "RES4"
+        ],
+        "step": 1,
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "components": "4",
+        "kernel": "mix_4"
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "RES1",
+          "RES2",
+          "RES3",
+          "RES4"
+        ],
+        "weights": 765696,
+        "when": "OUTPUT.w LUMA.w / 1.300 > OUTPUT.h LUMA.h / 1.300 > *",
+        "desc": "sub-pixel convolution 1",
+        "save": [
+          "LUMA"
+        ],
+        "step": 4,
+        "width": "LUMA.w 2 *",
+        "height": "LUMA.h 2 *",
+        "components": "1",
+        "kernel": "subpixel_4"
+      }
+    ]
+  },
+  "KrigBilateral.glsl": {
+    "sha256": "e2f4769293ba654da81458b1fb51831b8f7455165ce05542dc44b100f13dcbbc",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED",
+          "LUMA"
+        ],
+        "hook": "CHROMA",
+        "save": "LOWRES_Y",
+        "width": "LUMA.w",
+        "when": "CHROMA.w LUMA.w <",
+        "desc": "KrigBilateral Downscaling Y pass 1",
+        "kernel": "smpv_KrigBilateral_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LOWRES_Y"
+        ],
+        "hook": "CHROMA",
+        "save": "LOWRES_Y",
+        "when": "CHROMA.w LUMA.w <",
+        "desc": "KrigBilateral Downscaling Y pass 2",
+        "kernel": "smpv_KrigBilateral_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "LUMA",
+          "LOWRES_Y"
+        ],
+        "hook": "CHROMA",
+        "width": "LUMA.w",
+        "height": "LUMA.h",
+        "when": "CHROMA.w LUMA.w <",
+        "offset": "ALIGN",
+        "desc": "KrigBilateral Upscaling UV",
+        "kernel": "smpv_KrigBilateral_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "SSimDownscaler.glsl": {
+    "sha256": "7fd4fbbba60b37106d62ecfa0bdf0495e673c3bed4fd7eb5ae6106e2e7e6401e",
+    "passes": [
+      {
+        "bind": [
+          "PREKERNEL",
+          "HOOKED"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "L2",
+        "width": "NATIVE_CROPPED.w",
+        "when": "NATIVE_CROPPED.h POSTKERNEL.h >",
+        "components": "3",
+        "desc": "SSimDownscaler L2 pass 1",
+        "kernel": "smpv_SSimDownscaler_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "L2",
+          "HOOKED"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "L2",
+        "when": "NATIVE_CROPPED.w POSTKERNEL.w >",
+        "components": "3",
+        "desc": "SSimDownscaler L2 pass 2",
+        "kernel": "smpv_SSimDownscaler_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "L2"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "MR",
+        "when": "NATIVE_CROPPED.h POSTKERNEL.h >",
+        "components": "4",
+        "desc": "SSimDownscaler mean & R",
+        "kernel": "smpv_SSimDownscaler_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "MR"
+        ],
+        "hook": "POSTKERNEL",
+        "when": "NATIVE_CROPPED.h POSTKERNEL.h >",
+        "desc": "SSimDownscaler final pass",
+        "kernel": "smpv_SSimDownscaler_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "SSimSuperRes.glsl": {
+    "sha256": "3d5f07f7a94c4ae6d744e3f82bc427f1dfce9cc7411135681e0ed565d47d3a1a",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "LOWRES",
+        "height": "NATIVE_CROPPED.h",
+        "when": "NATIVE_CROPPED.h OUTPUT.h < PREKERNEL.w NATIVE_CROPPED.w 1.01 * < *",
+        "components": "4",
+        "desc": "SSSR Downscaling I",
+        "kernel": "smpv_SSimSuperRes_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "LOWRES"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "LOWRES",
+        "width": "NATIVE_CROPPED.w",
+        "height": "NATIVE_CROPPED.h",
+        "when": "NATIVE_CROPPED.w OUTPUT.w < PREKERNEL.w NATIVE_CROPPED.w 1.01 * < *",
+        "components": "4",
+        "desc": "SSSR Downscaling II",
+        "kernel": "smpv_SSimSuperRes_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "PREKERNEL",
+          "LOWRES"
+        ],
+        "hook": "POSTKERNEL",
+        "save": "var",
+        "width": "NATIVE_CROPPED.w",
+        "height": "NATIVE_CROPPED.h",
+        "when": "NATIVE_CROPPED.h OUTPUT.h < PREKERNEL.w NATIVE_CROPPED.w 1.01 * < *",
+        "components": "2",
+        "desc": "SSSR var",
+        "kernel": "smpv_SSimSuperRes_2",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "PREKERNEL",
+          "LOWRES",
+          "var"
+        ],
+        "hook": "POSTKERNEL",
+        "when": "NATIVE_CROPPED.h OUTPUT.h < PREKERNEL.w NATIVE_CROPPED.w 1.01 * < *",
+        "desc": "SSSR final pass",
+        "kernel": "smpv_SSimSuperRes_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "adaptive-sharpen.glsl": {
+    "sha256": "47c643db2649c575193be7fd7c700bc786f50037f5fafa7f456a387ebdee94bb",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED"
+        ],
+        "hook": "OUTPUT",
+        "desc": "adaptive-sharpen",
+        "kernel": "smpv_adaptive_sharpen_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "nnedi3-nns128-win8x4.glsl": {
+    "sha256": "5a1270a8c8e866534d94dc2a2ef69a79e703510b6cd907bf6378e228e6594aa4",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "HOOKED"
+        ],
+        "save": "nnedi3_int",
+        "desc": "NNEDI3 (double_y, nns128, win8x4)",
+        "when": "HOOKED.h OUTPUT.h / 0.707106 <",
+        "weights": 1701376,
+        "kernel": "row_128",
+        "components": "1"
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "nnedi3_int"
+        ],
+        "desc": "NNEDI3 (combine_y, nns128, win8x4)",
+        "hook": "LUMA",
+        "height": "2 HOOKED.h *",
+        "offset": "0.000000 -0.500000",
+        "when": "HOOKED.h OUTPUT.h / 0.707106 <",
+        "kernel": "smpv_nnedi3_nns128_win8x4_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "HOOKED"
+        ],
+        "save": "nnedi3_int",
+        "desc": "NNEDI3 (double_x, nns128, win8x4)",
+        "when": "HOOKED.w OUTPUT.w / 0.707106 <",
+        "weights": 1718272,
+        "kernel": "column_128",
+        "components": "1"
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "nnedi3_int"
+        ],
+        "desc": "NNEDI3 (combine_x, nns128, win8x4)",
+        "hook": "LUMA",
+        "width": "2 HOOKED.w *",
+        "offset": "-0.500000 0.000000",
+        "when": "HOOKED.w OUTPUT.w / 0.707106 <",
+        "kernel": "smpv_nnedi3_nns128_win8x4_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "nnedi3-nns64-win8x4.glsl": {
+    "sha256": "b353c2af4e58903b975bfa0c34d41bff291d6f7fdb3de5ca0730f6b1240c2e86",
+    "passes": [
+      {
+        "hook": "LUMA",
+        "bind": [
+          "HOOKED"
+        ],
+        "save": "nnedi3_int",
+        "desc": "NNEDI3 (double_y, nns64, win8x4)",
+        "when": "HOOKED.h OUTPUT.h / 0.707106 <",
+        "weights": 1735168,
+        "kernel": "row_64",
+        "components": "1"
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "nnedi3_int"
+        ],
+        "desc": "NNEDI3 (combine_y, nns64, win8x4)",
+        "hook": "LUMA",
+        "height": "2 HOOKED.h *",
+        "offset": "0.000000 -0.500000",
+        "when": "HOOKED.h OUTPUT.h / 0.707106 <",
+        "kernel": "smpv_nnedi3_nns64_win8x4_1",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "hook": "LUMA",
+        "bind": [
+          "HOOKED"
+        ],
+        "save": "nnedi3_int",
+        "desc": "NNEDI3 (double_x, nns64, win8x4)",
+        "when": "HOOKED.w OUTPUT.w / 0.707106 <",
+        "weights": 1743616,
+        "kernel": "column_64",
+        "components": "1"
+      },
+      {
+        "bind": [
+          "HOOKED",
+          "nnedi3_int"
+        ],
+        "desc": "NNEDI3 (combine_x, nns64, win8x4)",
+        "hook": "LUMA",
+        "width": "2 HOOKED.w *",
+        "offset": "-0.500000 0.000000",
+        "when": "HOOKED.w OUTPUT.w / 0.707106 <",
+        "kernel": "smpv_nnedi3_nns64_win8x4_3",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "ravu-zoom-ar-r3.glsl": {
+    "sha256": "b1969123f19e8e8450708ebe32d037f47fc095825495c1b1cf5698f89465f1e7",
+    "passes": [
+      {
+        "bind": [
+          "HOOKED",
+          "ravu_zoom_lut3",
+          "ravu_zoom_lut3_ar"
+        ],
+        "desc": "RAVU-Zoom-AR (luma, r3)",
+        "hook": "LUMA",
+        "width": "OUTPUT.w",
+        "height": "OUTPUT.h",
+        "offset": "ALIGN",
+        "when": "HOOKED.w OUTPUT.w < HOOKED.h OUTPUT.h < *",
+        "kernel": "smpv_ravu_zoom_ar_r3_0",
+        "block": [
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    ],
+    "tables": {
+      "ravu_zoom_lut3": [
+        45,
+        2592
+      ],
+      "ravu_zoom_lut3_ar": [
+        18,
+        2592
+      ]
+    }
+  }
+}
