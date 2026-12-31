@@ -33,7 +33,7 @@ def main():
     if DEV=='cpu': torch.set_num_threads(int(os.environ.get('T','4')))
     if o['start']: d=torch.load(f"{H_}/n/{o['start']}.pt",map_location='cpu'); oo=d['o']; m=t2.make(oo); m.load_state_dict(d['w'])
     else: oo=dict(mode='J',k=2,**{k:int(v) for k,v in (x.split(':') for x in o['new'].split(','))}); m=t2.make(oo)      # new=f:192,l:16,skip:2
-    m=m.to(DEV).to(memory_format=torch.channels_last); P=list(m.parameters()); E=[p.detach().clone() for p in P]; opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99)); SC=torch.amp.GradScaler('cuda',enabled=DEV=='cuda')
+    m=m.to(DEV).to(memory_format=torch.channels_last); P=list(m.parameters()); E=[p.detach().clone() for p in P]; opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99),**(dict(fused=True) if DEV=='cuda' else {})); SC=torch.amp.GradScaler('cuda',enabled=DEV=='cuda')
     kinds='ycYC'+('T' if o['kt'] else '')+('U' if o['kl'] else ''); D=Data(o['data'],kinds,o['hold'],o['draw']); print(name,o,oo,f"{t2.work(m):.0f} thousand sums a dot, {len(D.f)} pieces, {len(D.held)} held, {DEV}",flush=True)
     Q=queue.Queue(12); R=np.random.default_rng(o['seed']+77)
     def ahead():

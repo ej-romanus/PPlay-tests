@@ -14,6 +14,8 @@ The last number is how many places are worked on at once. It can be stopped and 
 ## 2. Speed, a minute each
     python film.py v1 data=f1 start=B1 mins=1 b=16 every=20 lr=1e-5
     python film.py v2 data=f1 start=s1 mins=1 b=64 every=20 lr=1e-5
+    python film.py v3 data=f1 start=s1 mins=1 b=128 every=20 lr=1e-5
+    python film.py v4 data=f1 start=s1 mins=1 b=256 every=20 lr=1e-5
 Pieces a second count. "waiting 0" means that the card waits for the disk: take T=10. Out of memory: half of b.
 
 ## 3. The large ones, which show what is possible at all
@@ -25,6 +27,8 @@ Pieces a second count. "waiting 0" means that the card waits for the disk: take 
     python teach.py f1 L1 K1
     python teach.py f2 L1 K1
     python film.py s3 data=f1+f2 start=s1 mins=60 b=64 lr=4e-4 kt=.7 kl=.3
+For s3 take the b with the most pieces a second: b=128 with lr=5.5e-4, b=256 with lr=7e-4.
+
 Weights are in n/NAME.pt, written once a minute. "broken" means a smaller lr is needed.
 
 ## Whose work
