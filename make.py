@@ -36,7 +36,8 @@ def store(frames,r,retro,log,like=None):
     H,W=frames[0][0].shape; ten=r.random()<.55; k=r.random(); p='yuv420p10le' if ten else 'yuv420p'; b=1023 if ten else 255; q=4 if ten else 1; raw=b''
     for y,c in frames:
         Y=np.clip(np.round((y*219+16)*q+(r.random(y.shape)-.5)*(not ten)*.6),0,b); C=np.clip(np.round((c*224+128)*q),0,b); t=np.uint16 if ten else np.uint8; raw+=Y.astype(t).tobytes()+C[...,0].astype(t).tobytes()+C[...,1].astype(t).tobytes()
-    crf=float(np.clip(r.normal(18.5,3.2),12,28)); crf=like['crf']+float(r.normal(0,.7)) if like else crf; pre=str(r.choice(['veryfast','fast','medium'])); f=f'/dev/shm/m{os.getpid()}.mkv'
+    crf=float(np.clip(r.normal(18.5,3.2),12,28)) if r.random()<.88 else float(r.uniform(24,33));      # the last ones are poor streams
+    crf=like['crf']+float(r.normal(0,.7)) if like else crf; pre=str(r.choice(['veryfast','fast','medium'])); f=f'/dev/shm/m{os.getpid()}.mkv'
     v=['-c:v','libx264','-preset',pre,'-crf',f'{crf:.1f}']+(['-tune','animation'] if r.random()<.4 else [])+['-x264-params','keyint=48:aq-mode=%d:threads=1'%r.integers(1,4)] if k<.65 else ['-c:v','libx265','-preset',str(r.choice(['superfast','veryfast','fast'])),'-crf',f'{crf+2:.1f}','-x265-params','log-level=none:pools=1:frame-threads=1']
     if r.random()<.05: v=['-c:v','ffv1']
     subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt',p,'-s',f'{W}x{H}','-r','24000/1001','-i','-',*v,f],input=raw,check=True)
@@ -60,7 +61,8 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
     a=made(Q,r,log)
     # grain of film stays, faint noise of the encoder and of eight bits goes
     g=float(np.exp(r.uniform(math.log(.008),math.log(.05)))) if retro and r.random()<.9 else (float(np.exp(r.uniform(math.log(.001),math.log(.02)))) if r.random()<.4 else 0.); g=force.get('grain',g); gs=r.uniform(.35,1.) ; log.update(grain=g)
-    y,c=yuv(a); n=int(r.choice([1,3,4],p=[.25,.45,.3])); keep=np.clip((g-.006)/.008,0,1); keep=keep*keep*(3-2*keep); fr=[]; G=[]
+    y,c=yuv(a); n=int(r.choice([1,3,4],p=[.25,.45,.3])); keep=np.clip((g-.003)/.006 if retro else (g-.012)/.008,0,1);      # grain is meant in an old film, however faint. In a new one, noise is only noise until it is strong
+    keep=keep*keep*(3-2*keep); fr=[]; G=[]
     if g: gain=(.35+.65*np.sin(np.pi*np.clip(blur(y,2),0,1)**.8))[...,None]
     mv=(int(r.integers(-3,4)),int(r.integers(-6,7))) if r.random()<.25 else (0,0)
     co=str(r.choice(['area','bilinear','lanczos','mitchell'])); oy=0
@@ -72,7 +74,7 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
         fr.append((Y,size(C,H//2,W//2,co,offx=-.25)))
     oy_,oc=store(fr,r,retro,log); i=log['i']
     log['twin']=None
-    if g<.006 and twin:
+    if keep==0 and twin:
         r2=np.random.default_rng(1); r2.bit_generator.state=first; to=(by[0]+2*mv[0]*i,by[1]+2*mv[1]*i); a=made(np.roll(Q,to,(0,1)),r2,{},to); y,c=yuv(a); fr=[]; r2=np.random.default_rng([seed,10])
         for _ in range(n):
             Y,C=y,c
