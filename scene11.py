@@ -71,6 +71,9 @@ class Scene:
         few=int(os.environ.get('UNDER','0'))
         for _ in range(int(q.choice([0,1,2,3],p=[.3,.35,.2,.15]))+few): s.under(q)
         for _ in range(int(q.choice([0,1,2],p=[.45,.35,.2]))+few): s.lids(q)
+        few=int(os.environ.get('BANDS','0'))
+        for _ in range(4*few): s.bands(q)
+        for _ in range(3*few): s.rimmed(q)
         if r.random()<.3:        # people far away: eyes and mouth are a few dots
             for _ in range(int(r.integers(1,6))): s.face(True)
         if r.random()<.3: s.words()
@@ -406,12 +409,31 @@ class Scene:
             c.save(); c.translate(float(x0),0); up=bez([np.array(p) for p in ((-e,gap*q.uniform(-.1,.2)),(-e*.5,-gap*q.uniform(.3,.6)),(e*.4,-gap*q.uniform(.3,.6)),(e,gap*q.uniform(0,.35)))],60); lo=bez([up[-1],np.array([e*.6,gap*q.uniform(.6,.8)]),np.array([-e*.5,gap*q.uniform(.65,.9)]),up[0]],60); p=skia.Path(); p.addPoly([skia.Point(*map(float,v)) for v in np.concatenate([up,lo])],True); white=np.clip(np.array([.95,.95,.97])*q.uniform(.85,1.04),0,1); c.drawPath(p,s.P(white)); c.save(); c.clipPath(p,skia.ClipOp.kIntersect,True)
             col=hsv(q.random(),q.uniform(.15,.8),q.uniform(.25,.8)); ix,r=e*float(q.normal(0,.2)),gap*float(q.uniform(.6,.85)); iy=gap*.12; sh=skia.GradientShader.MakeLinear([skia.Point(0,iy-r),skia.Point(0,iy+r)],[C(col*.5).toColor(),C(np.clip(col*1.2,0,1)).toColor()]); c.drawOval(skia.Rect.MakeXYWH(ix-r*.9,iy-r,1.8*r,2*r),s.P(col,shader=sh)); k=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(max(2.4,r*q.uniform(.05,.16)))); k.setColor4f(C(ink),None); c.drawOval(skia.Rect.MakeXYWH(ix-r*.9,iy-r,1.8*r,2*r),k); c.drawOval(skia.Rect.MakeXYWH(ix-r*.36,iy-r*.4,.72*r,.8*r),s.P(ink))
             for _ in range(int(q.integers(0,3))): g=r*float(q.uniform(.1,.3)); c.drawOval(skia.Rect.MakeXYWH(ix+r*float(q.uniform(-.8,.5)),iy+r*float(q.uniform(-.3,.4)),2.2*g,1.4*g),s.P(np.clip(white*q.uniform(.75,1.05),0,1)))
-            s.shade_(up,1.,gap*float(q.uniform(.25,.75)),np.clip(white*np.array([q.uniform(.3,.6),q.uniform(.38,.65),q.uniform(.5,.8)]),0,1),float(q.uniform(.45,1)),float(q.choice([0,q.uniform(0,.5)]))); c.restore()
+            if int(os.environ.get('BANDS','0')) and q.random()<.6:
+                h=np.clip(max(3.,gap*float(q.uniform(.12,.5)))*(1+q.normal(0,.15)*np.sin(np.linspace(0,1,60)*q.uniform(2,9))),2.4,None); f=skia.Path(); f.addPoly([skia.Point(*map(float,v)) for v in np.concatenate([up,(up+np.stack([0*h,h+e*.03],1))[::-1]])],True); c.drawPath(f,s.P(np.clip(np.array([q.uniform(.45,.75),q.uniform(.5,.8),q.uniform(.6,.92)]),0,1),float(q.uniform(.6,1)),blur=0 if q.random()<.75 else float(q.uniform(.6,2))))
+            else: s.shade_(up,1.,gap*float(q.uniform(.25,.75)),np.clip(white*np.array([q.uniform(.3,.6),q.uniform(.38,.65),q.uniform(.5,.8)]),0,1),float(q.uniform(.45,1)),float(q.choice([0,q.uniform(0,.5)]))); c.restore()
             w=max(3.,e*float(q.uniform(.05,.17))); c.drawPath(taper(up+np.array([0,-w*.35]),w,q.uniform(.3,1),q.uniform(.2,1),.5),s.P(ink)); a,b=sorted(q.integers(4,56,2)); b=max(b,a+12); c.drawPath(taper(lo[a:b],max(2.2,e*float(q.uniform(.012,.045))),.2,.2,.5),s.P(thin if q.random()<.7 else ink))
             if q.random()<.8: c.drawPath(taper(up[4:56]+np.array([0,-gap*float(q.uniform(.25,.5))]),max(2.2,e*float(q.uniform(.012,.04))),.2,.2,.5),s.P(thin if q.random()<.7 else ink))
             if q.random()<.5: f=up[-1]; c.drawPath(taper(bez([f,f+np.array([e*.1,0]),f+np.array([e*.2,gap*.1]),f+np.array([e*.35,gap*.25])]),w*.8,1,0,.05),s.P(ink))
             c.restore()
         c.restore()
+    def bands(s,q):
+        """flat drawn shadow with an edge of its own right beside a thick dark line: under a lid on the white and the iris, under hair on a forehead, under a hem, a sill, a roof. Line, shadow and ground are three tones, and each keeps its width"""
+        c,W,H=s.c,s.W,s.H; o=np.array([q.uniform(0,W),q.uniform(0,H)]); an=q.uniform(0,6.28) if q.random()<.4 else float(q.normal(0,.25)); L=float(np.exp(q.uniform(math.log(60),math.log(700)))); v=np.array([math.cos(an),math.sin(an)]); m=np.array([-v[1],v[0]]); P=bez([o,o+v*L*.33+m*q.normal(0,L*.09),o+v*L*.66+m*q.normal(0,L*.09),o+v*L],60); w=float(np.exp(q.uniform(math.log(3),math.log(16)))); h=float(np.exp(q.uniform(math.log(2.4),math.log(20)))); side=float(q.choice([-1,1]))
+        kind=q.random(); ground=np.clip(np.array([.96,.96,.98])*q.uniform(.85,1.03),0,1) if kind<.45 else hsv(q.uniform(.02,.12),q.uniform(.05,.45),q.uniform(.65,1)) if kind<.75 else hsv(q.random(),q.uniform(0,.7),q.uniform(.35,1)); shade=np.clip(ground*q.uniform(.5,.88)*np.array([q.uniform(.85,1.05),q.uniform(.9,1.02),q.uniform(.95,1.15)] if kind<.45 else [q.uniform(.95,1.1),q.uniform(.85,1),q.uniform(.8,1.05)]),0,1); ink=hsv(q.choice([.98,.04,.07,.6,q.random()]),q.uniform(0,.8),q.uniform(.02,.26))
+        if q.random()<.85: R=L*.6; t=np.linspace(0,6.283,8,endpoint=False); u=o+v*L/2; c.drawPath(smooth(np.stack([u[0]+R*np.cos(t)*(1+q.normal(0,.12,8)),u[1]+R*np.sin(t)*(1+q.normal(0,.12,8))],1),True),s.P(ground))
+        d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-6; n=np.stack([-d[:,1],d[:,0]],1)*side; t=np.linspace(0,1,60); far=(w*.5+h)*(.35+.65*np.sin(np.pi*np.clip(t*q.uniform(.7,1)+q.uniform(0,.15),0,1))**float(q.uniform(.15,.8)))*(1+q.normal(0,.12)*np.sin(t*q.uniform(3,14)+q.uniform(0,6))); k=skia.Path(); k.addPoly([skia.Point(*map(float,z)) for z in np.concatenate([P,(P+n*far[:,None])[::-1]])],True)
+        c.drawPath(k,s.P(shade,blur=0 if q.random()<.75 else float(q.uniform(.6,2.2))))
+        if q.random()<.3: f2=far*q.uniform(.35,.65); k=skia.Path(); k.addPoly([skia.Point(*map(float,z)) for z in np.concatenate([P,(P+n*f2[:,None])[::-1]])],True); c.drawPath(k,s.P(np.clip(shade*q.uniform(.6,.85),0,1)))        # a second, darker one closer to the line
+        if q.random()<.92: c.drawPath(taper(P,w,q.uniform(.2,1),q.uniform(.1,1),q.uniform(.2,.8)),s.P(ink))
+    def rimmed(s,q):
+        """shapes of a middle tone with a thin outline only a little darker than their fill: brows, light hair, cloth, shadows drawn with a coloured pencil. Outline and fill stay two tones"""
+        c,W,H=s.c,s.W,s.H; e=float(np.exp(q.uniform(math.log(24),math.log(170)))); o=np.array([q.uniform(0,W),q.uniform(0,H)]); fill=hsv(q.random(),q.uniform(0,.5),q.uniform(.3,.9)); line=np.clip(fill*q.uniform(.66,.92),0,1); lw=float(np.exp(q.uniform(math.log(1.6),math.log(4.5))))
+        if q.random()<.6: g=hsv(q.uniform(.02,.14),q.uniform(.03,.4),q.uniform(.75,1)); t=np.linspace(0,6.283,8,endpoint=False); c.drawPath(smooth(np.stack([o[0]+e*1.7*np.cos(t)*(1+q.normal(0,.1,8)),o[1]+e*1.4*np.sin(t)*(1+q.normal(0,.1,8))],1),True),s.P(g))
+        for _ in range(int(q.integers(1,4))):
+            u=o+q.normal(0,e*.6,2); an=q.uniform(0,6.28) if q.random()<.5 else float(q.normal(0,.3)); a,b=e*q.uniform(.5,1),e*q.uniform(.08,.6); t=np.linspace(0,6.283,9,endpoint=False); R=np.stack([a*np.cos(t)*(1+q.normal(0,.12,9)),b*np.sin(t)*(1+q.normal(0,.12,9))],1); z=np.array([[math.cos(an),math.sin(an)],[-math.sin(an),math.cos(an)]]); p=smooth(R@z+u,True); c.drawPath(p,s.P(fill)); k=s.P(line); k.setStyle(skia.Paint.kStroke_Style); k.setStrokeWidth(lw); k.setStrokeJoin(skia.Paint.kRound_Join)
+            if q.random()<.6: c.drawPath(p,k)
+            else: c.save(); half=skia.Path(); half.addRect(skia.Rect.MakeXYWH(float(u[0]-3*e),float(u[1]-3*e),6*e,3*e)); c.clipPath(half,skia.ClipOp.kIntersect,True); c.drawPath(p,k); c.restore()        # only along its upper side
     def signs(s,q):
         """small signs, labels and notes with Japanese letters: many strokes close together, all of one darkness"""
         if not KANA: return
