@@ -86,7 +86,15 @@ def asfilm(L,y):
         a=F.conv2d(F.pad(L,(12,12,12,12),mode='replicate'),k[:,None,None,:]); a=F.avg_pool2d(F.conv2d(a,k[:,None,:,None],groups=n),2)-y; e=(low(a.flatten(0,1)[:,None])[...,6:-6,6:-6]**2).mean((1,2,3)).view(b,n).argmin(1)
         z=(y-F.avg_pool2d(y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]
     q=k[e]; a=F.conv2d(F.pad(L.view(1,b,H,W),(12,12,12,12),mode='replicate'),q[:,None,None,:],groups=b); a=F.avg_pool2d(F.conv2d(a,q[:,None,:,None],groups=b),2).view(b,1,H//2,W//2)
-    return F.relu(low(a-y).abs()-.003-1.2*z)[...,6:-6,6:-6]
+    e=F.relu(low(a-y).abs()-.003-1.2*z)[...,6:-6,6:-6]; return e*(1+e/.015)        # one place that is far off is seen, a hundred that are a little off are not
+def faintly(L,Y):
+    """edges of little contrast as steep as drawn. For the rest of the lesson they hardly count, because their whole height is small, and so faint lines stay fainter than they were drawn. What is only grain is left out"""
+    with torch.no_grad():
+        n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; g=gauss(Y,2.5); m=1-((pool(g,9)-pool(g,9,-1)<(10*n).clamp(max=.05))&(n>.0006)).float(); t=(4*n).clamp(.008,.02)
+        def edge(d): e=d.abs(); return d.sign(),e,(e>t)*torch.exp(-e/.03)
+        X=edge(Y[...,1:]-Y[...,:-1]); Z=edge(Y[...,1:,:]-Y[...,:-1,:])
+    f=lambda d,q,m:(F.relu(q[1]-d*q[0]-.002)*q[2]*m).sum()
+    return (f(L[...,1:]-L[...,:-1],X,m[...,1:])+f(L[...,1:,:]-L[...,:-1,:],Z,m[...,1:,:]))/L[0].numel()
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
     f=torch.floor(d); u=(d-f)[:,None,None,None]; n=t.shape[dim]; p=[2,2,0,0] if dim==3 else [0,0,2,2]; t=F.pad(t,p,mode='replicate'); w=[-.5*u+u*u-.5*u**3,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u+.5*u**3]
@@ -117,7 +125,7 @@ def tune(o,name):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
         swap(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.backends.cudnn.benchmark=True; torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -222,6 +230,7 @@ def main():
         if o['even']:        # grain is as strong as in the answer, evenly over a wall, a face, a sky: not kept in patches with bare places between them. Dot by dot it can't be known, so its strength is compared, over 24 dots, where nothing else is
             with torch.no_grad(): g_=gauss(Y,2.5); fl_=((pool(g_,9)-pool(g_,9,-1)<.04)&(M>.99)).float(); f4_=F.avg_pool2d(fl_,24,8); vy_=(F.avg_pool2d((Y-gauss(Y,2.))**2*fl_,24,8)/f4_.clamp(min=.2)+2.5e-7).sqrt()
             l=l+o['even']*(((F.avg_pool2d((L-gauss(L,2.))**2*fl_,24,8)/f4_.clamp(min=.2)+2.5e-7).sqrt()-vy_).abs()*(f4_>.5)).mean()
+        if o['weak'] and drawn.any(): l=l+o['weak']*faintly(Lq[drawn],Y[drawn])/len(Y)
         if o['back'] and (~drawn).any():        # pictures of films without an answer: the film itself says what is right
             l=l+o['back']*asfilm(Lq[~drawn],y[~drawn]).sum()/(len(y)*(h-12)**2)
         if o['still']:        # The network sees a film folded two by two. The same drawing one dot further has to look the same, or lines shimmer when they move and get steps when they are slanted
