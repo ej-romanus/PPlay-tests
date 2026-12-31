@@ -231,8 +231,8 @@ class Step:
         l=L.detach().float(); k=B['C'].clone() if K is None else K.detach().float()
         if L2 is not None: l2=L2.detach().float()
         if o['step']:        # the step behind the network: all losses see what comes out of it, and their pull goes back through it
-            l0=l.requires_grad_(True); l1=toward(l0,B['y']); l=l1.detach()
-            if l2 is not None: m0=l2.requires_grad_(True); m1=toward(m0,x); l2=m1.detach()
+            l0=l.requires_grad_(True); l1=toward(l0,B['y'],o['step']); l=l1.detach()
+            if l2 is not None: m0=l2.requires_grad_(True); m1=toward(m0,x,o['step']); l2=m1.detach()
         if K_: a1,a2,a3,see,gL,gK,g2=K_.pixels(B,A,l,k,l2,j,at)
         else:
             t,gL,gK,g2=s.pixels(B,A,l.requires_grad_(True),k.requires_grad_(True),None if l2 is None else l2.requires_grad_(True),j,at); z=s.sm.new_zeros(()); a1,a2,a3=t.get('a1',z),t.get('a2',z)/(o['grad'] or 1),t.get('a3',z)/(o['col'] or 1); see=s.seen if o['still'] else z
