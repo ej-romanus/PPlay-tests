@@ -65,7 +65,7 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
     keep=keep*keep*(3-2*keep); fr=[]; G=[]
     if g: gain=(.35+.65*np.sin(np.pi*np.clip(blur(y,2),0,1)**.8))[...,None]
     mv=(int(r.integers(-3,4)),int(r.integers(-6,7))) if r.random()<.25 else (0,0)
-    co=str(r.choice(['area','bilinear','lanczos','mitchell'])); oy=0
+    co=str(r.choice(['catmull','bilinear','lanczos','mitchell'])); oy=0
     for i in range(n):
         Y,C=y,c
         if g:

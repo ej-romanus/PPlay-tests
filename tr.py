@@ -57,6 +57,7 @@ def bolder(Y,crisp,dark,faint=0,paint=0,C=None):
     n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; low=(.015+11*n).clamp(max=.2)        # n: how much grain there is
     if crisp:        # a little steeper, at real edges only. A small amount keeps the shades between, so that slanted edges stay smooth: look at `steps` in score2.py before taking more than .8
         hi,lo=pool(Y,3),pool(Y,3,-1); u=((pool(Y,5)-pool(Y,5,-1)-low)/(.03+4*n)).clamp(0,1); Y=torch.minimum(torch.maximum(Y+crisp*u*(Y-gauss(Y,.8)),lo),hi)
+    if not dark: return Y
     k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1
     if paint:        # only what was drawn, not what was painted: a drawn line has hard edges. Soft streaks of paint (folds, bark, cracks) keep their shade
         g=torch.maximum(F.pad((Y[...,1:]-Y[...,:-1]).abs(),(0,1)),F.pad((Y[...,1:,:]-Y[...,:-1,:]).abs(),(0,0,0,1))); more=more*(((pool(g,5)-4*n).clamp(min=0)/(pool(k,5)+.004)-.34)/.2).clamp(0,1)
@@ -96,7 +97,7 @@ def tune(o,name):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
         os.rename(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -105,6 +106,7 @@ def main():
     else: oo=dict(mode='J',f=o['f'],l=o['l'],k=2); m=make(oo)
     m=m.to(memory_format=torch.channels_last); P=list(m.parameters()); opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99)); E=[p.detach().clone() for p in P]
     if o['gan']: Q=Critic(); q_=torch.optim.Adam(Q.parameters(),2e-4,betas=(.5,.99))
+    if o['gan'] and os.path.exists(f"{H_}/{o['out']}/{o['start']}.pt.critic"): Q.load_state_dict(torch.load(f"{H_}/{o['out']}/{o['start']}.pt.critic",map_location='cpu'))
     ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
     S=96; h=o['crop']
     # The next pieces are read while it learns from these.
@@ -121,7 +123,8 @@ def main():
         D=Q_.get(); i=slice(None); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
         y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C,D['M'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()[:,None]/255]
         z=(D['z'][i].float()[:,None]-64)/876; u=(D['u'][i].float()-512)/896; by=D['s'][i].long(); twin=(by[:,0]<9)&(h==S)
-        if rng.random()<.5: q=[t.flip(3) for t in q]; z,u=z.flip(3),u.flip(3); by=by*torch.tensor([1,-1])        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
+        if rng.random()<.5:        # colour lies on the left dot of two. Mirrored it lies on the right one, so everything else goes on by one dot of the film, or colour is learned beside its line
+            mv=lambda t,k:torch.cat([t[...,k:],t[...,-1:].expand(*t.shape[:-1],k)],-1); q=[t.flip(3) for t in q]; q=[mv(q[0],1),q[1],mv(q[2],2),mv(q[3],1),mv(q[4],2)]; z,u=mv(z.flip(3),1),u.flip(3); by=by*torch.tensor([1,-1])
         if rng.random()<.5: q=[t.flip(2) for t in q]; z,u=z.flip(2),u.flip(2); by=by*torch.tensor([-1,1])
         if o['fringe']: on=(torch.rand(B)<o['fringe']).float()*(q[4].amin((1,2,3))>.99).float(); q[0],q[1]=fringed(q[0],q[1],on,rng); twin=twin&(on<.5)
         if o['aug']:
@@ -132,10 +135,12 @@ def main():
     t0=time.time(); n=0; last=t0; sm=np.zeros(6); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
     def save():
         z=dict(zip([k for k,_ in m.named_parameters()],[e.clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
+        if o['gan']: torch.save(Q.state_dict(),f+'.critic')
     dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
     while True:
         n+=1; f=o['begin']+(1-o['begin'])*(time.time()-t0)/60/o['mins']
         if f>=1: break
+        fg=(f-o['begin'])/(1-o['begin'])
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,(f-o['begin'])*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         (y,c,Y,C,M),(z2,c2,by,twin)=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
@@ -146,14 +151,20 @@ def main():
         d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
             m_=wr*(torch.ones_like(Y) if tw is None else 1+o['tip']*tw)
+            if o['grey']:
+                with torch.no_grad(): g_=gauss(Y,2.5); n_=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; m_=m_*(1-((pool(g_,9)-pool(g_,9,-1)<.05)&(n_>.0006)).float())
             def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*m_[...,:e_.shape[2],:e_.shape[3]]).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
         if o['thin']:        # each thin line and each narrow gap stands out as much as it should, a faint one counts as much as a strong one
             with torch.no_grad(): hy,wy=hats(Y); lo_=(.02+6*(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None])
             hl,wl=hats(L); l=l+o['thin']*sum((F.relu(p-q-.005)/(p+.06)*(p>lo_)*(M>.99)).mean() for p,q in ((hy,hl),(wy,wl)))
         if o['inv']:        # no line where there is none: in a drawing the answer says so, in a real picture the picture itself
-            with torch.no_grad(): hy2,wy2=[pool(h,5)*1.1+.006 for h in hats(Y)]; tr_=trace(y,o['loose'],.008)
-            real_=(~drawn)[:,None,None,None]; l=l+o['inv']*sum(F.relu(h-torch.where(real_,b_,a_)).clamp(max=.15).mean() for h,a_,b_ in zip(hats(gauss(Lq,.7)),(hy2,wy2),tr_))
+            with torch.no_grad():
+                hy2,wy2=[pool(h_,5)*1.1+.006 for h_ in hats(gauss(Y,.7))]; r_=~drawn; tr_=[torch.zeros_like(Y) for _ in range(2)]
+                if r_.any():
+                    for a_,b_ in zip(tr_,trace(y[r_],o['loose'],.008)): a_[r_]=b_
+            real_=r_[:,None,None,None]; most=lambda e_:(e_-.8*F.relu(e_-.15)).mean()        # above .15 a fifth of the push stays
+            l=l+o['inv']*sum(most(F.relu(h_-torch.where(real_,b_,a_))) for h_,a_,b_ in zip(hats(gauss(Lq,.7)),(hy2,wy2),tr_))
         if o['mass']:        # Blur keeps the sum of a line's darkness: looked at from far away, a line made crisp is as dark as the blurred one was. So a pale line that got thinner may get darker, but only by that much
             l=l+o['mass']*F.relu((gauss(Lq,4.)-gauss(Y,4.)).abs()-.004).mean()
         if o['rim']:        # nothing goes beyond what lies beside it: no bright rims
@@ -161,7 +172,7 @@ def main():
             l=l+o['rim']*((F.relu(L-hi-.002)+F.relu(lo-L-.002))*w0).mean()
         if o['calm']:        # a flat colour is flat: no trace of the encoder's noise in it
             with torch.no_grad(): q=(F.max_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4)<.0012).float()*(M>.99)
-            l=l+o['calm']*((dx(L).abs()*q[...,1:]).mean()+(dy(L).abs()*q[...,1:,:]).mean()+(dx(K).abs()*F.avg_pool2d(q,2)[...,1:]).mean())
+            l=l+o['calm']*(((dx(L)-dx(Y)).abs()*q[...,1:]).mean()+((dy(L)-dy(Y)).abs()*q[...,1:,:]).mean()+((dx(K)-dx(C)).abs()*F.avg_pool2d(q,2)[...,1:]).mean())
         if o['still']:        # The network sees a film folded two by two. The same drawing one dot further has to look the same, or lines shimmer when they move and get steps when they are slanted
             v,u_=((0,1),(1,0),(1,1))[int(rng.integers(0,3))]; j=torch.cat([torch.nonzero(twin)[:,0],torch.nonzero(~twin)[:,0]])[:o['stillb']]; H=h-2; c_=c[j]
             if v: c_=(c_+torch.cat([c_[...,1:,:],c_[...,-1:,:]],2))/2
@@ -170,11 +181,14 @@ def main():
             with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
             G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=float((e_.detach().abs()*wj).mean())
+            if o['two']:        # the second view is also as crisp as the answer, not only like the first one
+                Y2,k2,s2=cu(Y),cu(we*M),cu(m_*M); d2=L2-Y2; un=lambda a,b,w:(F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)*w).mean()
+                l=l+o['two']*((ch(d2)*k2).mean()+o['grad']*((ch(dx(d2))*k2[...,1:]).mean()+(ch(dy(d2))*k2[...,1:,:]).mean())+.5*o['steep']*(un(dx(L2),dx(Y2),s2[...,1:])+un(dy(L2),dy(Y2),s2[...,1:,:])))
         dk=(K-C)[...,1:-1,1:-1]; a3=(ch(dk)*wr).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
         if o['colg']:        # edges of colour as steep as those of brightness, or grey and coloured rims stay beside them
             gx_,gy_=(dx(K),dx(C)),(dy(K),dy(C)); l=l+o['colg']*sum((ch(p-q)*wr).mean()+(F.relu(q.abs()-p*q.sign()-.003)*(q.abs()>.015)*wr).mean() for p,q in (gx_,gy_))
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
-        if o['gan'] and f>o['ganfrom']*.5:
+        if o['gan'] and fg>o['ganfrom']*.5:
             U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False)
             y1,x1=int(rng.integers(0,2*h-o['see']+1)),int(rng.integers(0,2*h-o['see']+1));
             if tw is not None and rng.random()<.6:        # more often than not it looks at ends of lines
@@ -183,10 +197,10 @@ def main():
             for p in Q.parameters(): p.requires_grad_(True)
             with torch.autocast('cpu',torch.bfloat16,enabled=AMX): re,fa=Q(YS,U),Q(LS.detach(),U)
             re,fa=re.float(),fa.float(); lq=(F.relu(1-(re-fa.mean())).mean()+F.relu(1+(fa-re.mean())).mean())/2; q_.zero_grad(); lq.backward(); q_.step(); sm[3]+=float(lq)
-            if f>o['ganfrom']:
+            if fg>o['ganfrom']:
                 for p in Q.parameters(): p.requires_grad_(False)
                 with torch.autocast('cpu',torch.bfloat16,enabled=AMX): fa=Q(LS,U)
-                l=l+o['gan']*min(1,(f-o['ganfrom'])*10)*(F.softplus(-fa.float())).mean()
+                l=l+o['gan']*min(1,(fg-o['ganfrom'])*10)*(F.softplus(-fa.float())).mean()
         opt.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(P,1.); opt.step()
         with torch.no_grad(): torch._foreach_lerp_(E,P,1-min(o['ema'],n/(n+10)))
         sm[:3]+=float(a1),float(a2),float(a3); sm[4]+=1
