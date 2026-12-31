@@ -48,6 +48,10 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False):
     nh=int(r.choice([1080,900,873,810,720,576],p=[.35,.15,.05,.17,.23,.05])); nw=nh*16//9//2*2; a=size(Q,nh,nw,str(r.choice(['area','mitchell','lanczos','bilinear']))); so=r.uniform(.25,1.05) if retro else r.uniform(0,.75); so=force.get('soft',so); a=blur(a,so)
     if nh!=H: a=size(a,H,W,str(r.choice(['bilinear','mitchell','catmull','lanczos','lanczos4','bspline','cubic75'],p=[.15,.2,.2,.2,.1,.1,.05])))
     if r.random()<.22: a=a+(a-blur(a,r.uniform(.7,1.6)))*r.uniform(.15,.8)
+    # lines that were copied onto cels, scanned or compressed more than once are a little rough. What they are meant to be is smooth
+    ro=float(np.exp(r.uniform(math.log(.08),math.log(.4)))) if r.random()<(.7 if retro else .45) else 0.; ro=force.get('rough',ro); log.update(rough=ro)
+    if ro:
+        rs=r.uniform(1.,3.2); d=blur(r.standard_normal((H,W,2)).astype(np.float32),rs); d*=ro/d.std(); gx,gy=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32)); a=cv2.remap(a,gx+d[...,0],gy+d[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
     a=np.clip(a,0,1); log.update(nh=nh,soft=so)
     # grain of film stays, faint noise of the encoder and of eight bits goes
     g=float(np.exp(r.uniform(math.log(.008),math.log(.05)))) if retro and r.random()<.9 else (float(np.exp(r.uniform(math.log(.001),math.log(.02)))) if r.random()<.4 else 0.); g=force.get('grain',g); gs=r.uniform(.35,1.) ; log.update(grain=g)
@@ -62,7 +66,7 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False):
         if mv!=(0,0): Y=np.roll(Y,(mv[0]*i,mv[1]*i),(0,1)); C=np.roll(C,(mv[0]*i,mv[1]*i),(0,1))
         fr.append((Y,size(C,H//2,W//2,co,offx=-.25)))
     oy_,oc=store(fr,r,retro,log); i=log['i']
-    if retro: T=blur(T,.65)
+    if retro: T=blur(T,.55)
     T,Cq=yuv(T); C1=size(Cq,H,W,'area'); 
     if g and keep>0: z=G[i]*keep; T=T+size(z[...,0],2*H,2*W,'catmull'); C1=C1+z[...,1:]
     if mv!=(0,0): T=np.roll(T,(2*mv[0]*i,2*mv[1]*i),(0,1)); C1=np.roll(C1,(mv[0]*i,mv[1]*i),(0,1))

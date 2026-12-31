@@ -2,17 +2,26 @@
 import sys,os,glob,time,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
 AMX='amx_bf16' in open('/proc/cpuinfo').read(); H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2
 def load(names,held=0):
-    D={k:[] for k in 'ycYCkg'}; W=[]
+    """All pieces lie in one file for each kind, which the system reads as it needs them: they are more than fits into memory."""
+    A=[]; W=[]
     for one in names.split('+'):
-        n,_,w=one.partition(':'); fs=sorted(glob.glob(f'{H_}/{n}/*.npz')); fs=[f for f in fs if not f.endswith('.tmp.npz')]
-        c=0
-        for f in fs:
-            try: z=np.load(f)
-            except Exception: continue
-            for k in D: D[k].append(z[k])
-            c+=len(z['k'])
-        W.append(np.full(c,float(w or 1)/max(c,1)))
-    return {k:torch.from_numpy(np.concatenate(v).astype(np.int16) if k in 'ycYC' else np.concatenate(v)) for k,v in D.items()},np.concatenate(W)/sum(x.sum() for x in W)
+        n,_,w=one.partition(':'); fs=[f for f in sorted(glob.glob(f'{H_}/{n}/*.npz')) if not f.endswith('.tmp.npz')]; at=f'{H_}/{n}.all'; mark=f'{at}/{len(fs)}'
+        if not os.path.exists(mark):
+            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYC'}; c=0
+            for f in fs:
+                try: z=np.load(f); z={k:z[k] for k in 'ycYC'}
+                except Exception: continue
+                for k in z: out[k].write(z[k].astype(np.int16).tobytes())
+                c+=len(z['y'])
+            for q in out.values(): q.close()
+            open(mark,'w').write(str(c))
+        c=int(open(mark).read()); S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96)}
+        A.append({k:np.memmap(f'{at}/{k}.bin',np.int16,'r',shape=(c,*S[k])) for k in S}); W.append(np.full(c,float(w or 1)/max(c,1)))
+    s=sum(x.sum() for x in W); at=np.cumsum([0]+[len(x) for x in W])
+    class All:
+        def __init__(q,k): q.k=k
+        def __getitem__(q,i): i=np.asarray(i); r=np.searchsorted(at,i,side='right')-1; return torch.from_numpy(np.stack([A[a][q.k][n-at[a]] for a,n in zip(r,i)]))
+    return {k:All(k) for k in 'ycYC'},np.concatenate(W)/s
 class Small(nn.Module):
     """the shape of ArtCNN C4F16, brightness only: what the graphics chip draws where there is no neural engine to do it"""
     def __init__(s,f=16):
@@ -30,10 +39,10 @@ class Critic(nn.Module):
         super().__init__(); c=lambda i,o,st:nn.utils.parametrizations.spectral_norm(nn.Conv2d(i,o,3 if st==1 else 4,st,1)); s.n=nn.Sequential(c(2,f,1),nn.LeakyReLU(.2),c(f,f*2,2),nn.LeakyReLU(.2),c(f*2,f*2,1),nn.LeakyReLU(.2),c(f*2,f*4,2),nn.LeakyReLU(.2),c(f*4,f*4,1),nn.LeakyReLU(.2),c(f*4,1,1))
     def forward(s,L,up): return s.n(torch.cat([L*4-2,(L-up)*8],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,steep=0.,crit='',power=1.,every=60.)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
-    D,w=load(o['data']); N=len(D['k']); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
+    D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
     if o['start']:
         d=torch.load(f"{H_}/{o['out']}/{o['start']}.pt",map_location='cpu'); m=make(d['o']); m.load_state_dict(d['w']); oo=d['o']
     else: oo=dict(mode='J',f=o['f'],l=o['l'],k=2); m=make(oo)
@@ -42,7 +51,7 @@ def main():
     ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
     S=96; h=o['crop']
     def batch(B):
-        i=torch.from_numpy(np.searchsorted(cw,rng.random(B)*cw[-1]).clip(0,N-1)); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
+        i=np.searchsorted(cw,rng.random(B)*cw[-1]).clip(0,N-1); D={k:v[i] for k,v in D_.items()}; i=slice(None); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
         y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C]
         if rng.random()<.5: q=[t.flip(3) for t in q]        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
         if rng.random()<.5: q=[t.flip(2) for t in q]
@@ -71,12 +80,13 @@ def main():
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
         if o['gan'] and f>o['ganfrom']*.5:
             U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False)
+            y1,x1=int(rng.integers(0,2*h-o['see']+1)),int(rng.integers(0,2*h-o['see']+1)); cut=lambda t:t[...,y1:y1+o['see'],x1:x1+o['see']]; U,YS,LS=cut(U),cut(Y),cut(L)
             for p in Q.parameters(): p.requires_grad_(True)
-            with torch.autocast('cpu',torch.bfloat16,enabled=AMX): re,fa=Q(Y,U),Q(L.detach(),U)
+            with torch.autocast('cpu',torch.bfloat16,enabled=AMX): re,fa=Q(YS,U),Q(LS.detach(),U)
             re,fa=re.float(),fa.float(); lq=(F.relu(1-(re-fa.mean())).mean()+F.relu(1+(fa-re.mean())).mean())/2; q_.zero_grad(); lq.backward(); q_.step(); sm[3]+=float(lq)
             if f>o['ganfrom']:
                 for p in Q.parameters(): p.requires_grad_(False)
-                with torch.autocast('cpu',torch.bfloat16,enabled=AMX): fa=Q(L,U)
+                with torch.autocast('cpu',torch.bfloat16,enabled=AMX): fa=Q(LS,U)
                 l=l+o['gan']*min(1,(f-o['ganfrom'])*10)*(F.softplus(-fa.float())).mean()
         opt.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(P,1.); opt.step()
         with torch.no_grad(): torch._foreach_lerp_(E,P,1-min(o['ema'],n/(n+10)))
