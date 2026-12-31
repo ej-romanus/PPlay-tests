@@ -28,7 +28,7 @@ def load(names,held=0):
         # read by many at once: from a slow disk that is several times as fast as one after another
         def one(q,x):
             n=int(x); a=int(np.searchsorted(at,n,side='right')-1); m=A[a][q.k]
-            if m is None: return np.full((192,192),255,np.uint8) if q.k=='M' else np.full(S[q.k],99,np.int16)
+            if m is None: return np.full((192,192),255 if A[a]['Y'] is not None else 0,np.uint8) if q.k=='M' else np.full(S[q.k],-1 if q.k=='Y' else 99,np.int16)        # Y is -1: a piece of a film without an answer
             m_=m if q.k!='M' else A[a]['M']; size=int(np.prod(m_.shape[1:]))*m_.itemsize; r=np.frombuffer(os.pread(fd(m_.filename),size,(n-at[a])*size),m_.dtype).reshape(m_.shape[1:]) if hasattr(os,'pread') else np.array(m_[n-at[a]]); return np.minimum(r,250) if q.k=='M' else r
         def __getitem__(q,i): return torch.from_numpy(np.stack([q.one(x) for x in np.asarray(i)]))
     return {k:All(k) for k in 'ycYCMzus'},np.concatenate(W)/s
@@ -143,7 +143,9 @@ def main():
     threading.Thread(target=ahead,daemon=True).start()
     def batch(B):
         D={k:v.to(DEV,non_blocking=True) for k,v in Q_.get().items()}; i=slice(None); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
-        y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C,D['M'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()[:,None]/255]
+        y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; none=D['Y'][i,0,0]<0        # a piece of a film alone: until a larger network says what it should look like, it stands for itself, plainly enlarged
+        if none.any(): Y=torch.where(none[:,None,None],F.interpolate(y[:,None],scale_factor=2,mode='bicubic',align_corners=False)[:,0],Y); C=torch.where(none[:,None,None,None],F.interpolate(c,scale_factor=2,mode='bilinear',align_corners=False),C)
+        q=[y[:,None],c,Y[:,None],C,D['M'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()[:,None]/255]
         z=(D['z'][i].float()[:,None]-64)/876; u=(D['u'][i].float()-512)/896; by=D['s'][i].long(); twin=(by[:,0]<9)&(h==S)
         if rng.random()<.5:        # colour lies on the left dot of two. Mirrored it lies on the right one, so everything else goes on by one dot of the film, or colour is learned beside its line
             mv=lambda t,k:torch.cat([t[...,k:],t[...,-1:].expand(*t.shape[:-1],k)],-1); q=[t.flip(3) for t in q]; q=[mv(q[0],1),q[1],mv(q[2],2),mv(q[3],1),mv(q[4],2)]; z,u=mv(z.flip(3),1),u.flip(3); by=by*torch.tensor([1,-1])
