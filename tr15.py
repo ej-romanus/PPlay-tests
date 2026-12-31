@@ -87,6 +87,18 @@ def asfilm(L,y):
         z=(y-F.avg_pool2d(y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]
     q=k[e]; a=F.conv2d(F.pad(L.view(1,b,H,W),(12,12,12,12),mode='replicate'),q[:,None,None,:],groups=b); a=F.avg_pool2d(F.conv2d(a,q[:,None,:,None],groups=b),2).view(b,1,H//2,W//2)
     e=F.relu(low(a-y).abs()-.003-1.2*z)[...,6:-6,6:-6]; return e*(1+e/.015)        # one place that is far off is seen, a hundred that are a little off are not
+STEPS=tuple(.2+.075*i for i in range(20)); _S={}
+def toward(L,y,times=4,gain=1.4,soft=1.,low=1.15):
+    """The step behind the network, as the app does it: ours made small and as blurred as the film again is compared with the film, and what is missing is given back. So a shade beside a line stays a shade, whatever the network took it for. The network learns through it. Everything but the last line is done at the film's size"""
+    b,_,h,w=y.shape; d=L.device; n=len(STEPS); by=lambda t,q:F.conv2d(F.conv2d(F.pad(t.transpose(0,1),(q.shape[-1]//2,)*4,mode='replicate'),q[:,None,None,:],groups=b),q[:,None,:,None],groups=b).transpose(0,1)
+    if (d,L.dtype) not in _S: x=torch.arange(-6,7,device=d,dtype=L.dtype); s=torch.tensor(STEPS,device=d,dtype=L.dtype)[:,None]; g_=lambda s:(lambda k:k/k.sum(1,keepdim=True))(torch.exp(-x*x/(2*s*s))); _S[d,L.dtype]=g_(s),g_(torch.sqrt(s*s+.18))
+    k,q=_S[d,L.dtype]; a=F.avg_pool2d(L,2)
+    with torch.no_grad():
+        z=F.conv2d(F.conv2d(F.pad(a,(6,)*4,mode='replicate'),k[:,None,None,:]),k[:,None,:,None],groups=n)-y; e=(gauss(z.flatten(0,1)[:,None],.8)[...,4:-4,4:-4]**2).mean((1,2,3)).view(b,n).argmin(1)
+        t=soft*(.002+(y-F.avg_pool2d(y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values)[:,None,None,None]
+    f=lambda v:v.sign()*F.relu(v.abs()-t); v=y-by(a,k[e]); out=0
+    for _ in range(times): g=gain*f(gauss(v,low)); out=out+g; v=v-by(g,q[e])
+    return L+F.interpolate(out,scale_factor=2,mode='bicubic',align_corners=False)
 def faintly(L,Y):
     """edges of little contrast as steep as drawn. For the rest of the lesson they hardly count, because their whole height is small, and so faint lines stay fainter than they were drawn. What is only grain is left out"""
     with torch.no_grad():
@@ -125,7 +137,7 @@ def tune(o,name):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
         swap(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,step=0,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.backends.cudnn.benchmark=True; torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -200,7 +212,7 @@ def main():
         if o['crisp'] or o['dark']:
             with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint'],C),Y)
         with torch.autocast(DEV,HALF,enabled=AMX): L,K=m(y,c)
-        L,K=L.float(),C if K is None else K.float(); Lq,Kq=L,K; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
+        L,K=L.float(),C if K is None else K.float(); L=toward(L,y) if o['step'] else L; Lq,Kq=L,K; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
         with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); tw=ends(Y)*(M>.99) if o['tip'] else None; we=1+o['line']*(r/(r+o['faintw'])); we=we if tw is None else we*(1+o['tip']*tw); we=we/we.mean(); wr=torch.where(drawn,1.,o['realw'])[:,None,None,None]; w0,we=we,we*wr          # the answers for real pictures are hardly crisper than the film, so of those only what must not happen is learned: rims, made-up lines, other shades
         d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
@@ -239,7 +251,7 @@ def main():
             if u_: c_=(c_+torch.cat([c_[...,1:],c_[...,-1:]],3))/2
             t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]],device=DEV))        # where a dot of the second picture lies in the first
             with torch.autocast(DEV,HALF,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
-            G=2*H-16; at=8+to.expand(len(j),2).long(); ln=torch.arange(G,device=DEV); r1=(at[:,:1]+ln)[:,:,None]; r2=(at[:,1:]+ln)[:,None,:]; cu=lambda t:t[j[:,None,None],0,r1,r2][:,None]; p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
+            G=2*H-16; at=8+to.expand(len(j),2).long(); ln=torch.arange(G,device=DEV); r1=(at[:,:1]+ln)[:,:,None]; r2=(at[:,1:]+ln)[:,None,:]; cu=lambda t:t[j[:,None,None],0,r1,r2][:,None]; L2=L2.float(); L2=toward(L2,torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H])) if o['step'] else L2; p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2[...,8:-8,8:-8]; e_=L2-p
             if o['even'] and o['grey']: wj=wj*(1-cu(gm_)*twin[j][:,None,None,None])        # grain is another one in every picture of a film, so it need not stand still
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=(e_.detach().abs()*wj).mean().float()
             if o['two']:        # the second view is also as crisp as the answer, not only like the first one

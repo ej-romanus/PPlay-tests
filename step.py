@@ -3,7 +3,7 @@
 #   tr16.py is the program around it. graph=0 runs the very same code call by call. own=1 takes the losses from kernels.py (one kernel instead of hundreds of small ones), own=0 from here.
 import os,math,threading,collections,torch,torch.nn as nn,torch.nn.functional as F
 import t2,tr15 as V
-from tr15 import gauss,pool,hats,asfilm,faintly
+from tr15 import gauss,pool,hats,asfilm,faintly,toward
 ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
 dx=lambda v:v[...,:,1:]-v[...,:,:-1]
 dy=lambda v:v[...,1:,:]-v[...,:-1,:]
@@ -59,7 +59,7 @@ class Judge:
         return s.sd
 def fill(o):
     """tr15's list of options with what a step needs"""
-    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
+    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,step=0,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
 class Step:
     def __init__(s,o,T,R,dev,root='.',run=None):
         t2.ZERO=True; V.DEV=dev; s.o=fill(o); s.T,s.R,s.dev,s.root=T,R,dev,root; o=s.o; s.cuda=str(dev).startswith('cuda'); s.b,s.h=o['b'],o['crop']; torch.backends.cudnn.benchmark=True
@@ -230,6 +230,9 @@ class Step:
             if o['still']: j,at,x,c=s.second(B); L2=s.m(x,c)[0]
         l=L.detach().float(); k=B['C'].clone() if K is None else K.detach().float()
         if L2 is not None: l2=L2.detach().float()
+        if o['step']:        # the step behind the network: all losses see what comes out of it, and their pull goes back through it
+            l0=l.requires_grad_(True); l1=toward(l0,B['y']); l=l1.detach()
+            if l2 is not None: m0=l2.requires_grad_(True); m1=toward(m0,x); l2=m1.detach()
         if K_: a1,a2,a3,see,gL,gK,g2=K_.pixels(B,A,l,k,l2,j,at)
         else:
             t,gL,gK,g2=s.pixels(B,A,l.requires_grad_(True),k.requires_grad_(True),None if l2 is None else l2.requires_grad_(True),j,at); z=s.sm.new_zeros(()); a1,a2,a3=t.get('a1',z),t.get('a2',z)/(o['grad'] or 1),t.get('a3',z)/(o['col'] or 1); see=s.seen if o['still'] else z
@@ -239,6 +242,9 @@ class Step:
         if o['weak'] and s.nd: x=l[:s.nd].clone().requires_grad_(True); gL[:s.nd]+=torch.autograd.grad(faintly(x,A['Y'][:s.nd])*(o['weak']/s.b),x)[0]
         if o['back'] and s.b>s.nd: x=l[s.nd:].clone().requires_grad_(True); gL[s.nd:]+=torch.autograd.grad(s.film(B,x),x)[0]
         if s.TE: l.requires_grad_(True); k.requires_grad_(True); tk=s.told(B,A,l,k); a,b=torch.autograd.grad(tk*o['teachw'],(l,k)); gL=gL+a; gK=gK+b; tk=tk.detach()
+        if o['step']:
+            gL=torch.autograd.grad(l1,l0,gL)[0]
+            if l2 is not None: g2=torch.autograd.grad(m1,m0,g2)[0]
         out=[(L,gL)]+([(K,gK)] if K is not None else [])+([(L2,g2)] if L2 is not None else []); G=torch.autograd.grad([a for a,_ in out],s.P,[(g*s.f.scale).to(a.dtype) for a,g in out],allow_unused=True); G=[torch.zeros_like(p) if g is None else g for p,g in zip(s.P,G)]
         with torch.no_grad():
             if s.mu:
