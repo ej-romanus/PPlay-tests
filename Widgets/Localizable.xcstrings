@@ -1,0 +1,321 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A series you like" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Una serie que te gusta" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Uma série que você gosta" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une série que vous aimez" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Eine Serie, die du magst" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Una serie che ti piace" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Любимый сериал" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sevdiğin bir dizi" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "お気に入りのシリーズ" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "좋아하는 시리즈" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "你喜欢的剧集" } }
+      }
+    },
+    "Another series" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Otra serie" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Outra série" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une autre série" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Noch eine Serie" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Un’altra serie" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ещё один сериал" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Başka bir dizi" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "別のシリーズ" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "다른 시리즈" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "另一部剧集" } }
+      }
+    },
+    "Continue %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Seguir viendo %@" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Continuar %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre %@" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%@ weiterschauen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Continua %@" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Продолжить: %@" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Devam et: %@" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%@の続きを見る" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "%@ 이어서 보기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "继续观看%@" } }
+      }
+    },
+    "Continue watching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Continuar viendo" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Continuar assistindo" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre la lecture" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Weiterschauen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Continua a guardare" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Продолжить просмотр" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "İzlemeye devam et" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "視聴を続ける" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "이어서 보기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "继续观看" } }
+      }
+    },
+    "Downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Descargas" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Downloads" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Téléchargements" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Downloads" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Download" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Загрузки" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "İndirilenler" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ダウンロード" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "다운로드" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下载" } }
+      }
+    },
+    "Goes on with a film or series where you stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Continúa una película o serie donde la dejaste." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Continua um filme ou série de onde você parou." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprend un film ou une série là où vous vous êtes arrêté." } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Setzt einen Film oder eine Serie dort fort, wo du aufgehört hast." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Riprende un film o una serie da dove avevi interrotto." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Продолжает фильм или сериал с места остановки." } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Film veya diziyi kaldığın yerden sürdürür." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "映画やシリーズを、前回の続きから再生します。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "영화나 시리즈를 멈춘 곳부터 이어서 봅니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从上次停下的地方继续播放影片或剧集。" } }
+      }
+    },
+    "New episodes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Episodios nuevos" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Novos episódios" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveaux épisodes" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Neue Folgen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovi episodi" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Новые серии" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yeni bölümler" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "新しいエピソード" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "새 에피소드" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新剧集" } }
+      }
+    },
+    "No new episodes soon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Sin episodios nuevos por ahora" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Nenhum episódio novo em breve" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas de nouvel épisode prochainement" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Demnächst keine neuen Folgen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun nuovo episodio in arrivo" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Новых серий пока не будет" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yakında yeni bölüm yok" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "近日公開のエピソードはありません" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "예정된 새 에피소드 없음" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "近期没有新剧集" } }
+      }
+    },
+    "Open downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Abrir descargas" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Abrir downloads" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir les téléchargements" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Downloads öffnen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Apri i download" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Открыть загрузки" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "İndirilenleri aç" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ダウンロードを開く" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "다운로드 열기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开下载" } }
+      }
+    },
+    "Open PPlay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Abrir PPlay" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Abrir o PPlay" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir PPlay" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "PPlay öffnen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Apri PPlay" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Открыть PPlay" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "PPlay’i aç" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "PPlayを開く" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "PPlay 열기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开 PPlay" } }
+      }
+    },
+    "Plays what you were last watching, from where you stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reproduce lo último que estabas viendo, desde donde lo dejaste." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Reproduz o que você estava vendo por último, de onde parou." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lit ce que vous regardiez en dernier, là où vous vous étiez arrêté." } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Spielt, was du zuletzt geschaut hast, ab der Stelle, an der du aufgehört hast." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Riproduce l’ultima cosa che stavi guardando, da dove avevi lasciato." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включает то, что вы смотрели последним, с места остановки." } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "En son izlediğini kaldığın yerden oynatır." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "最後に見ていた作品を続きから再生します。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "마지막으로 보던 작품을 멈춘 곳부터 재생합니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从上次停下的地方继续播放你最近观看的内容。" } }
+      }
+    },
+    "Plays what you were last watching." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reproduce lo último que estabas viendo." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Reproduz o que você estava vendo por último." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lit ce que vous regardiez en dernier." } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Spielt ab, was du zuletzt geschaut hast." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Riproduce l’ultima cosa che stavi guardando." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Воспроизводит то, что вы смотрели последним." } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "En son izlediğini oynatır." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "最後に見ていた作品を再生します。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "마지막으로 보던 작품을 재생합니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "播放你上次观看的内容。" } }
+      }
+    },
+    "PPlay’s downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Descargas de PPlay" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Downloads do PPlay" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Téléchargements de PPlay" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Downloads in PPlay" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Download di PPlay" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Загрузки PPlay" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "PPlay indirmeleri" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "PPlayのダウンロード" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "PPlay 다운로드" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "PPlay 的下载" } }
+      }
+    },
+    "Search films and series" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar películas y series" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Buscar filmes e séries" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher des films et séries" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Filme und Serien suchen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Cerca film e serie" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Поиск фильмов и сериалов" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Film ve dizi ara" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "映画やシリーズを検索" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "영화 및 시리즈 검색" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索电影和剧集" } }
+      }
+    },
+    "Search PPlay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar en PPlay" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Buscar no PPlay" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher dans PPlay" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "In PPlay suchen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Cerca in PPlay" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Поиск в PPlay" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "PPlay’de ara" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "PPlayで検索" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "PPlay에서 검색" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 PPlay 中搜索" } }
+      }
+    },
+    "See new episodes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Ver episodios nuevos" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Ver novos episódios" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Voir les nouveaux épisodes" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Neue Folgen ansehen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Vedi i nuovi episodi" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Посмотреть новые серии" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yeni bölümleri gör" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "新しいエピソードを見る" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "새 에피소드 보기" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看新剧集" } }
+      }
+    },
+    "The next episodes of the series in your library." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Los próximos episodios de las series de tu biblioteca." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Os próximos episódios das séries da sua biblioteca." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les prochains épisodes des séries de votre bibliothèque." } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Die nächsten Folgen der Serien in deiner Mediathek." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "I prossimi episodi delle serie nella tua libreria." } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ближайшие серии сериалов из вашей медиатеки." } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kitaplığındaki dizilerin sıradaki bölümleri." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ライブラリにあるシリーズの次のエピソード。" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "보관함에 있는 시리즈의 다음 에피소드입니다." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "片库中各剧集接下来的更新。" } }
+      }
+    },
+    "Today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Hoy" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Hoje" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Heute" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Oggi" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сегодня" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Bugün" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "오늘" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今天" } }
+      }
+    },
+    "Tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Mañana" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Amanhã" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demain" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Morgen" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Domani" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Завтра" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yarın" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "明日" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "내일" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "明天" } }
+      }
+    },
+    "Tonight’s film" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "La película de esta noche" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "O filme de hoje à noite" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le film de ce soir" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Der Film heute Abend" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Il film di stasera" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Фильм на вечер" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "Bu gecenin filmi" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "今夜の映画" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "오늘 밤 영화" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今晚的电影" } }
+      }
+    },
+    "What you start watching waits here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Lo que empieces a ver te espera aquí" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "O que você começar a ver espera aqui" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce que vous commencez vous attend ici" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Was du anfängst, wartet hier" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Quello che inizi a guardare ti aspetta qui" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Здесь появится то, что вы начнёте смотреть" } },
+        "tr" : { "stringUnit" : { "state" : "translated", "value" : "İzlemeye başladıkların burada bekler" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "見始めた作品がここに表示されます" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "보기 시작한 작품이 여기에 표시됩니다" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开始观看的内容会显示在这里" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
