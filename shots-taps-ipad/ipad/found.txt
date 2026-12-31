@@ -1,0 +1,663 @@
+first day | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sign in” | 444,833 130x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 64,509 55x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Find an add-on” | 54,833 380x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 285,509 20x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 54,744 247x29
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 140,509 69x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 317,510 33x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 54,778 501x41
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 230,509 34x19
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+first day | cut off | Text clipped | “2025” | 230,509 34x19
+first day | cut off | Text clipped | “1 h 58 min” | 140,509 69x19
+first day | cut off | Text clipped | “The sea went out and did not come back. When the sea leaves a harbour town and stays gone, a retired pilot walks out to the ship that has been missing for thirty years.” | 64,540 464x65
+first day | cut off | Text clipped | “Mystery” | 64,509 55x19
+news | small for a finger | Hit area is too small | “29 minutes left” | 64,510 254x19
+news | small for a finger | Hit area is too small | “Titles at the top” | 379,706 76x6
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “IMDb” | 366,479 33x18
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Science fiction” | 64,478 100x19
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2 seasons” | 185,478 70x19
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “84” | 425,478 17x19
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 276,478 34x19
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “8.7” | 332,478 22x19
+news | cut off | Text clipped | “Science fiction” | 64,478 100x19
+news | cut off | Text clipped | “Nine Floors Down” | 314,1118 124x19
+news | cut off | Text clipped | “2026” | 276,478 34x19
+news | cut off | Text clipped | “The Origami War” | 594,1118 116x19
+news | cut off | Text clipped | “2 seasons” | 185,478 70x19
+news | cut off | Text clipped | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+news | contrast | Contrast failed | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+news | contrast | Contrast failed | “29 min left” | 246,510 72x19
+Attributes: Application, 0x11d08e300, pid: 18871, label: 'Spotlight'
+Element subtree:
+ →Application, 0x11d08e300, pid: 18871, label: 'Spotlight'
+    Window (Main), 0x11d08f5c0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11d08d540, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11d08e580, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x11d08e080, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x11d08e1c0, {{117.0, 80.0}, {600.0, 1050.0}}
+            Other, 0x11d08fac0, {{117.0, 80.0}, {600.0, 1050.0}}
+              Other, 0x11d08d680, {{117.0, 80.0}, {600.0, 1050.0}}
+                NavigationBar, 0x11d08e440, {{117.0, 80.0}, {600.0, 61.0}}, identifier: 'SPUISearchView'
+                  TextField, 0x11d08d180, {{117.0, 80.0}, {600.0, 61.0}}, identifier: 'SpotlightSearchField', placeholderValue: 'Search', value: Kestrel, Keyboard Focused, Focused
+                    Button, 0x11d08d2c0, {{118.0, 80.0}, {62.0, 61.0}}, label: 'Search', Disabled
+                    Button, 0x11d08d400, {{653.0, 80.0}, {61.0, 61.0}}, label: 'Clear text'
+                    Other, 0x11d08f980, {{174.0, 80.0}, {523.0, 61.0}}
+                  Button, 0x11d08df40, {{118.0, 80.0}, {62.0, 61.0}}, label: 'Search', Disabled
+                Other, 0x11d08e800, {{117.0, 80.0}, {600.0, 1050.0}}
+                  Other, 0x11d08cf00, {{117.0, 80.0}, {600.0, 1050.0}}
+                    Other, 0x11d08cc80, {{117.0, 141.0}, {600.0, 989.0}}
+                      Other, 0x11d08cb40, {{117.0, 141.0}, {600.0, 989.0}}
+                        Other, 0x11d08ca00, {{117.0, 141.0}, {600.0, 989.0}}
+                          CollectionView, 0x11d08ed00, {{117.0, 141.0}, {600.0, 989.0}}
+                            Other, 0x11c9603c0, {{139.0, 141.0}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:0,Title:Suggestions'
+                              Other, 0x11c960500, {{139.0, 141.0}, {556.0, 38.0}}
+                                Other, 0x11c960640, {{139.0, 141.0}, {556.0, 38.0}}
+                                  Other, 0x11c960780, {{139.0, 141.0}, {556.0, 38.0}}
+                                    StaticText, 0x11c963980, {{139.0, 153.0}, {89.5, 18.0}}, label: 'Suggestions'
+                            Cell, 0x11c963840, {{117.0, 179.0}, {600.0, 57.0}}, identifier: 'Identifier:PunchOutToWebSuggestionCell,Section:0,Row:0', label: 'Kestrel'
+                              Other, 0x11c963700, {{117.0, 179.0}, {600.0, 57.0}}
+                              Other, 0x11c9635c0, {{125.0, 179.0}, {584.0, 57.0}}
+                              Other, 0x11c963480, {{117.0, 179.0}, {600.0, 57.0}}
+                                Other, 0x11c963340, {{117.0, 179.0}, {600.0, 57.0}}
+                                  Other, 0x11c963200, {{117.0, 179.0}, {600.0, 57.0}}, label: 'Kestrel'
+                            Other, 0x11c9630c0, {{139.0, 178.0}, {556.0, 1.0}}
+                              Other, 0x11c962f80, {{139.0, 178.0}, {556.0, 1.0}}
+                                Other, 0x11c962e40, {{139.0, 178.0}, {556.0, 1.0}}
+                                  Other, 0x11c962d00, {{139.0, 178.0}, {556.0, 1.0}}
+                            Other, 0x11c962bc0, {{139.0, 240.0}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:1,Title:PPlay'
+                              Other, 0x11c962a80, {{139.0, 240.0}, {556.0, 38.0}}
+                                Other, 0x11c962940, {{139.0, 240.0}, {556.0, 38.0}}
+                                  Other, 0x11c962800, {{139.0, 240.0}, {556.0, 38.0}}
+                                    StaticText, 0x11c9626c0, {{139.0, 252.0}, {40.0, 18.0}}, label: 'PPlay'
+                            Cell, 0x11c962580, {{117.0, 278.0}, {600.0, 92.0}}, identifier: 'Identifier:AppViewResultCell,Section:1,Row:0', label: 'Kestrel Station'
+                              Other, 0x11c962440, {{117.0, 278.0}, {600.0, 92.0}}
+                              Other, 0x11c962300, {{125.0, 278.0}, {584.0, 92.0}}
+                              Other, 0x11c9621c0, {{117.0, 278.0}, {600.0, 92.0}}
+                                Other, 0x11c962080, {{117.0, 278.0}, {600.0, 92.0}}
+                                  Button, 0x11c961f40, {{637.0, 294.0}, {60.0, 60.0}}, label: 'More'
+                                    Button, 0x11c961e00, {{637.0, 294.0}, {60.0, 60.0}}
+                                  Image, 0x11c961cc0, {{151.0, 311.5}, {32.5, 25.5}}, identifier: 'film', label: 'Movie'
+                                  StaticText, 0x11c961b80, {{211.0, 313.8}, {117.0, 20.5}}, label: 'Kestrel Station'
+                                  Image, 0x11c961a40, {{180.0, 337.0}, {20.0, 20.0}}
+                            Other, 0x11c961900, {{139.0, 277.0}, {556.0, 1.0}}
+                              Other, 0x11c9617c0, {{139.0, 277.0}, {556.0, 1.0}}
+                                Other, 0x11c961680, {{139.0, 277.0}, {556.0, 1.0}}
+                                  Other, 0x11c961540, {{139.0, 277.0}, {556.0, 1.0}}
+                            Other, 0x11c961400, {{139.0, 374.0}, {556.0, 38.5}}, identifier: 'Identifier:SectionHeader,Section:2,Title:App Store'
+                              Other, 0x11c9612c0, {{139.0, 374.0}, {556.0, 38.5}}
+                                Other, 0x11c961180, {{139.0, 374.0}, {556.0, 38.5}}
+                                  Other, 0x11c961040, {{139.0, 374.0}, {556.0, 38.5}}
+                                    StaticText, 0x11c960f00, {{139.0, 386.4}, {71.5, 18.0}}, label: 'App Store'
+                                    Button, 0x11c960dc0, {{577.0, 386.0}, {118.0, 18.0}}, label: 'Search in App'
+                                      StaticText, 0x11c960c80, {{577.0, 386.0}, {118.0, 18.0}}, label: 'Search in App'
+                                      Image, 0x11c960b40, {{682.0, 389.5}, {11.5, 11.5}}, identifier: 'arrow.up.forward.app.fill', label: 'Up-Forward Arrow On A Filled App Rectangle'
+                            Cell, 0x11c960a00, {{117.0, 412.5}, {600.0, 102.0}}, identifier: 'Identifier:ResultCell,Section:2,Row:0', label: 'Kestrel LiNK, Weather,  31'
+                              Other, 0x11c9608c0, {{117.0, 412.5}, {600.0, 102.0}}
+                              Other, 0x11c960000, {{125.0, 412.5}, {584.0, 102.0}}
+                              Other, 0x11c960140, {{117.0, 412.5}, {600.0, 102.0}}
+                                Other, 0x11c960280, {{117.0, 412.5}, {600.0, 102.0}}
+                                  Image, 0x11bb383c0, {{139.0, 431.5}, {66.0, 66.0}}
+                                  Image, 0x11bb38780, {{139.0, 431.5}, {66.0, 66.0}}
+                                  StaticText, 0x11bb3b980, {{217.0, 432.2}, {97.5, 20.5}}, label: 'Kestrel LiNK'
+                                  Other, 0x11bb3b840, {{621.0, 442.5}, {74.0, 42.0}}
+                                    Button, 0x11bb3b700, {{621.0, 432.5}, {74.0, 62.0}}, identifier: 'AppStoreComponents.Lockup[id=1489485544]', label: 'View'
+                                  StaticText, 0x11bb3abc0, {{217.0, 455.8}, {58.0, 18.0}}, label: 'Weather'
+                                  Image, 0x11bb3a800, {{185.0, 477.5}, {20.0, 20.0}}
+                                  Image, 0x11bb38640, {{185.0, 477.5}, {20.0, 20.0}}
+                                  StaticText, 0x11bb3b5c0, {{217.0, 476.8}, {87.5, 18.0}}, label: ' 31'
+                            Other, 0x11bb3a940, {{139.0, 411.5}, {556.0, 1.0}}
+                              Other, 0x11bb3aa80, {{139.0, 411.5}, {556.0, 1.0}}
+                                Other, 0x11bb3a300, {{139.0, 411.5}, {556.0, 1.0}}
+                                  Other, 0x11bb3a440, {{139.0, 411.5}, {556.0, 1.0}}
+                            Other, 0x11bb3a580, {{139.0, 518.5}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:3,Title:Siri Knowledge'
+                              Other, 0x11bb3ad00, {{139.0, 518.5}, {556.0, 38.0}}
+                                Other, 0x11bb3a080, {{139.0, 518.5}, {556.0, 38.0}}
+                                  Other, 0x11bb3a1c0, {{139.0, 518.5}, {556.0, 38.0}}
+                                    StaticText, 0x11bb39540, {{139.0, 530.5}, {107.0, 18.0}}, label: 'Siri Knowledge'
+                            Cell, 0x11bb39cc0, {{117.0, 556.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:3,Row:0', label: 'Kestrel, Small bird of prey'
+                              Other, 0x11bb39b80, {{117.0, 556.5}, {600.0, 92.0}}
+                              Other, 0x11bb3a6c0, {{125.0, 556.5}, {584.0, 92.0}}
+                              Other, 0x11bb39e00, {{117.0, 556.5}, {600.0, 92.0}}
+                                Other, 0x11bb39f40, {{117.0, 556.5}, {600.0, 92.0}}
+                                  Image, 0x11bb39180, {{139.0, 570.5}, {64.0, 64.0}}
+                                  Image, 0x11bb39900, {{139.0, 570.5}, {64.0, 64.0}}
+                                  StaticText, 0x11bb397c0, {{217.0, 582.0}, {56.0, 20.5}}, label: 'Kestrel'
+                                  StaticText, 0x11bb39680, {{217.0, 605.0}, {120.5, 18.0}}, label: 'Small bird of prey'
+                            Other, 0x11bb39a40, {{139.0, 555.5}, {556.0, 1.0}}
+                              Other, 0x11bb392c0, {{139.0, 555.5}, {556.0, 1.0}}
+                                Other, 0x11bb38f00, {{139.0, 555.5}, {556.0, 1.0}}
+                                  Other, 0x11bb38b40, {{139.0, 555.5}, {556.0, 1.0}}
+                            Other, 0x11bb38dc0, {{139.0, 652.5}, {556.0, 36.0}}, identifier: 'Identifier:SectionHeader,Section:4,Title:Images'
+                              Other, 0x11bb38c80, {{139.0, 652.5}, {556.0, 36.0}}
+                                Other, 0x11bb38a00, {{139.0, 652.5}, {556.0, 36.0}}
+                                  Other, 0x11bb388c0, {{139.0, 652.5}, {556.0, 36.0}}
+                                    StaticText, 0x11bb3ae40, {{139.0, 664.5}, {52.0, 18.0}}, label: 'Images'
+                            ScrollView, 0x11bb38280, {{139.0, 692.5}, {556.0, 170.0}}
+                              Cell, 0x11bb39400, {{139.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:0'
+                                Other, 0x11bb39040, {{139.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11bb38140, {{136.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11bb38000, {{139.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11bb38500, {{139.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11bb3b200, {{139.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11bb3b0c0, {{139.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:1'
+                                Other, 0x11bb3af80, {{139.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11bb3b340, {{136.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11bb3b480, {{139.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11eff7340, {{139.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11eff7200, {{139.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11eff48c0, {{228.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:2'
+                                Other, 0x11eff4780, {{228.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11eff4500, {{225.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11eff6d00, {{228.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11eff6e40, {{228.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11eff6f80, {{228.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11eff70c0, {{228.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:3'
+                                Other, 0x11eff4dc0, {{228.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11eff4a00, {{225.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11eff4c80, {{228.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11eff4f00, {{228.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11eff52c0, {{228.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11eff4000, {{317.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:4'
+                                Other, 0x11eff43c0, {{317.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11eff4140, {{314.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11eff4280, {{317.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11eff5400, {{317.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11eff5540, {{317.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11eff5680, {{317.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:5'
+                                Other, 0x11eff5180, {{317.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11eff5040, {{314.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11eff4b40, {{317.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11eff5900, {{317.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11eff57c0, {{317.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11eff5e00, {{406.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:6'
+                                Other, 0x11eff66c0, {{406.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11eff6800, {{403.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11eff6940, {{406.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11eff6580, {{406.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11eff5a40, {{406.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11eff5b80, {{406.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:7'
+                                Other, 0x11eff5cc0, {{406.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11eff6300, {{403.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11eff6440, {{406.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11eff5f40, {{406.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11eff6080, {{406.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11eff61c0, {{495.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:8'
+                                Other, 0x11eff7480, {{495.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11eff7ac0, {{492.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11eff6bc0, {{495.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11eff7980, {{495.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11eff7840, {{495.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11eff7700, {{495.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:9'
+                                Other, 0x11eff6a80, {{495.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11eff75c0, {{492.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11eff4640, {{495.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11ce2b700, {{495.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11ce2b5c0, {{495.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11ce2b480, {{584.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:10'
+                                Other, 0x11ce2b340, {{584.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11ce2b200, {{581.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11ce2b0c0, {{584.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11ce28280, {{584.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11ce28a00, {{584.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11ce288c0, {{584.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:11'
+                                Other, 0x11ce28000, {{584.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11ce28140, {{581.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11ce29680, {{584.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11ce292c0, {{584.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11ce29180, {{584.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11ce28b40, {{673.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:12'
+                                Other, 0x11ce28c80, {{673.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11ce28dc0, {{670.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11ce29040, {{673.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11ce28f00, {{673.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11ce29400, {{673.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11ce29540, {{673.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:13'
+                                Other, 0x11ce29cc0, {{673.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11ce29b80, {{670.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11ce29a40, {{673.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11ce29900, {{673.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11ce297c0, {{673.0, 781.5}, {81.0, 81.0}}
+                            Other, 0x11ce2a1c0, {{139.0, 878.5}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:5,Title:Websites'
+                              Other, 0x11ce2a080, {{139.0, 878.5}, {556.0, 38.0}}
+                                Other, 0x11ce29f40, {{139.0, 878.5}, {556.0, 38.0}}
+                                  Other, 0x11ce29e00, {{139.0, 878.5}, {556.0, 38.0}}
+                                    StaticText, 0x11ce2a940, {{139.0, 890.5}, {66.0, 18.0}}, label: 'Websites'
+                                    Button, 0x11ce2a580, {{615.0, 890.5}, {80.0, 18.0}}, label: 'Show More'
+                            Cell, 0x11ce2a440, {{117.0, 916.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:0', label: 'American Kestrel Identification, All About Birds, Cornell Lab of Ornithology, allaboutbirds.org › guide › American Kestrel'
+                              Other, 0x11ce2a300, {{117.0, 916.5}, {600.0, 92.0}}
+                              Other, 0x11ce2a6c0, {{125.0, 916.5}, {584.0, 92.0}}
+                              Other, 0x11ce2a800, {{117.0, 916.5}, {600.0, 92.0}}
+                                Other, 0x11ce2af80, {{117.0, 916.5}, {600.0, 92.0}}
+                                  Image, 0x11ce2ae40, {{139.0, 930.5}, {64.0, 64.0}}
+                                  Image, 0x11ce2ad00, {{139.0, 930.5}, {64.0, 64.0}}
+                                  StaticText, 0x11ce2abc0, {{217.0, 932.0}, {475.0, 42.5}}, label: 'American Kestrel Identification, All About Birds, Cornell Lab of Ornithology'
+                                  StaticText, 0x11ce2aa80, {{217.0, 975.0}, {299.0, 18.0}}, label: 'allaboutbirds.org › guide › American Kestrel'
+                            Other, 0x11ce283c0, {{139.0, 915.5}, {556.0, 1.0}}
+                              Other, 0x11ce2b840, {{139.0, 915.5}, {556.0, 1.0}}
+                                Other, 0x11ce28500, {{139.0, 915.5}, {556.0, 1.0}}
+                                  Other, 0x11ce2b980, {{139.0, 915.5}, {556.0, 1.0}}
+                            Cell, 0x11ce28780, {{117.0, 1008.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:1', label: 'American Kestrel Overview, All About Birds, Cornell Lab of Ornithology, allaboutbirds.org › guide › American Kestrel'
+                              Other, 0x11ce28640, {{117.0, 1008.5}, {600.0, 92.0}}
+                              Other, 0x11d2db5c0, {{125.0, 1008.5}, {584.0, 92.0}}
+                              Other, 0x11d2d9540, {{117.0, 1008.5}, {600.0, 92.0}}
+                                Other, 0x11d2d8280, {{117.0, 1008.5}, {600.0, 92.0}}
+                                  Image, 0x11d2d9680, {{139.0, 1022.5}, {64.0, 64.0}}
+                                  Image, 0x11d2d8780, {{139.0, 1022.5}, {64.0, 64.0}}
+                                  StaticText, 0x11d2db700, {{217.0, 1024.0}, {464.0, 42.5}}, label: 'American Kestrel Overview, All About Birds, Cornell Lab of Ornithology'
+                                  StaticText, 0x11d2d9040, {{217.0, 1067.0}, {299.0, 18.0}}, label: 'allaboutbirds.org › guide › American Kestrel'
+                            Other, 0x11d2d88c0, {{217.0, 1007.5}, {478.0, 1.0}}
+                            Cell, 0x11d860000, {{117.0, 1100.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:2', label: 'Kestrel Meters Official Site Kestrel Wind & Weather Meters, Hand-held wind and weather trackers from Kestrel Meters. Shop online from the entire line of Kestrel weather instruments. Free, Same-Day Shipping., kestrelmeters.com'
+                              Other, 0x11d860140, {{117.0, 1100.5}, {600.0, 92.0}}
+                              Other, 0x11d860280, {{125.0, 1100.5}, {584.0, 92.0}}
+                              Other, 0x11d8603c0, {{117.0, 1100.5}, {600.0, 92.0}}
+                                Other, 0x11d860500, {{117.0, 1100.5}, {600.0, 92.0}}
+                                  Image, 0x11d860640, {{139.0, 1114.5}, {64.0, 64.0}}
+                                  Image, 0x11d860780, {{139.0, 1114.5}, {64.0, 64.0}}
+                                  StaticText, 0x11d8608c0, {{217.0, 1117.0}, {463.0, 20.5}}, label: 'Kestrel Meters Official Site Kestrel Wind & Weather Meters'
+                                  StaticText, 0x11d860a00, {{217.0, 1139.0}, {476.5, 18.0}}, label: 'Hand-held wind and weather trackers from Kestrel Meters. Shop online from the entire line of Kestrel weather instruments. Free, Same-Day Shipping.'
+                                  StaticText, 0x11d860b40, {{217.0, 1158.0}, {127.0, 18.0}}, label: 'kestrelmeters.com'
+                            Other, 0x11d860c80, {{217.0, 1099.5}, {478.0, 1.0}}
+                            Other, 0x11d860dc0, {{684.0, 141.0}, {30.0, 989.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11d860f00, {{711.0, 1341.0}, {3.0, 7.0}}
+                            Other, 0x11d861040, {{117.0, 1097.0}, {600.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11d861180, {{150.0, 1124.0}, {564.0, 3.0}}
+                            Other, 0x11d8612c0, {{684.0, 141.0}, {30.0, 989.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11d861400, {{711.0, 1341.0}, {3.0, 7.0}}
+                            Other, 0x11d861540, {{117.0, 1097.0}, {600.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11d861680, {{150.0, 1124.0}, {564.0, 3.0}}
+                Other, 0x11d8617c0, {{117.0, 80.0}, {600.0, 1050.0}}
+                Toolbar, 0x11d861900, {{117.0, 80.0}, {600.0, 1050.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x11d861a40, {{117.0, 80.0}, {600.0, 1050.0}}
+              Other, 0x11d861b80, {{117.0, 80.0}, {600.0, 1050.0}}
+                Other, 0x11d861cc0, {{117.0, 80.0}, {600.0, 1050.0}}
+                  Other, 0x11d861e00, {{117.0, 80.0}, {600.0, 1050.0}}
+                    Other, 0x11d861f40, {{117.0, 80.0}, {600.0, 1050.0}}
+                      Other, 0x11d862080, {{117.0, 80.0}, {600.0, 1050.0}}
+                        Other, 0x11d8621c0, {{117.0, 80.0}, {600.0, 50.0}}
+                    Other, 0x11d862300, {{117.0, 80.0}, {600.0, 1050.0}}
+                      Other, 0x11d862440, {{117.0, 80.0}, {600.0, 50.0}}
+    Window, 0x11d862580, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11d8626c0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11d862800, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11d862940, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11d862a80, {{0.0, 870.0}, {834.0, 340.0}}, identifier: 'inputView'
+    Window, 0x11d862bc0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11d862d00, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11d862e40, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11d862f80, {{0.0, 870.0}, {834.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x11d8630c0, {{0.0, 870.0}, {834.0, 55.0}}
+              Other, 0x11d863200, {{0.0, 870.0}, {417.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x11d863340, {{28.0, 870.0}, {389.0, 49.0}}
+                  Other, 0x11d863480, {{28.0, 871.0}, {114.0, 49.0}}
+                    Other, 0x11d8635c0, {{28.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11d863700, {{28.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantUndo', label: 'Undo'
+                    Other, 0x11d863840, {{74.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11d863980, {{74.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Other, 0x11d863ac0, {{120.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11d863c00, {{120.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste', Disabled
+              Other, 0x11d863d40, {{417.0, 870.0}, {417.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x11d863e80, {{417.0, 870.0}, {389.0, 49.0}}
+          Other, 0x11cbcc000, {{0.0, 870.0}, {834.0, 341.0}}
+            Other, 0x11cbcc140, {{0.0, 870.0}, {834.0, 341.0}}
+              Other, 0x11cbcc280, {{0.0, 870.0}, {834.0, 341.0}}
+          Other, 0x11cbcc3c0, {{0.0, 925.0}, {834.0, 282.0}}
+            Keyboard, 0x11cbcc500, {{0.0, 925.0}, {834.0, 282.0}}
+              Other, 0x11cbcc640, {{0.0, 925.0}, {834.0, 282.0}}
+                Other, 0x11cbcc780, {{0.0, 925.0}, {834.0, 282.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, 0x11cbcc8c0, {{6.0, 932.0}, {82.5, 64.5}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x11cbcca00, {{88.5, 932.0}, {66.0, 64.5}}, label: 'q'
+                  Key, 0x11cbccb40, {{154.5, 932.0}, {66.5, 64.5}}, label: 'w'
+                  Key, 0x11cbccc80, {{221.0, 932.0}, {66.0, 64.5}}, label: 'e'
+                  Key, 0x11cbccdc0, {{287.0, 932.0}, {66.0, 64.5}}, label: 'r'
+                  Key, 0x11cbccf00, {{353.0, 932.0}, {66.0, 64.5}}, label: 't'
+                  Key, 0x11cbcd040, {{419.0, 932.0}, {66.0, 64.5}}, label: 'y'
+                  Key, 0x11cbcd180, {{485.0, 932.0}, {66.0, 64.5}}, label: 'u'
+                  Key, 0x11cbcd2c0, {{551.0, 932.0}, {66.0, 64.5}}, label: 'i'
+                  Key, 0x11cbcd400, {{617.0, 932.0}, {66.5, 64.5}}, label: 'o'
+                  Key, 0x11cbcd540, {{683.5, 932.0}, {66.0, 64.5}}, label: 'p'
+                  Key, 0x11cbcd680, {{749.5, 932.0}, {82.5, 64.5}}, identifier: 'delete', label: 'delete'
+                  Key, 0x11cbcd7c0, {{6.0, 996.5}, {102.5, 64.5}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x11cbcd900, {{108.5, 996.5}, {66.0, 64.5}}, label: 'a'
+                  Key, 0x11cbcda40, {{174.5, 996.5}, {66.0, 64.5}}, label: 's'
+                  Key, 0x11cbcdb80, {{240.5, 996.5}, {66.0, 64.5}}, label: 'd'
+                  Key, 0x11cbcdcc0, {{306.5, 996.5}, {66.0, 64.5}}, label: 'f'
+                  Key, 0x11cbcde00, {{372.5, 996.5}, {66.5, 64.5}}, label: 'g'
+                  Key, 0x11cbcdf40, {{439.0, 996.5}, {66.0, 64.5}}, label: 'h'
+                  Key, 0x11cbce080, {{505.0, 996.5}, {66.0, 64.5}}, label: 'j'
+                  Key, 0x11cbce1c0, {{571.0, 996.5}, {66.0, 64.5}}, label: 'k'
+                  Key, 0x11cbce300, {{637.0, 996.5}, {66.0, 64.5}}, label: 'l'
+                  Button, 0x11cbce440, {{703.0, 996.5}, {129.0, 64.5}}, identifier: 'Search', label: 'search'
+                  Button, 0x11cbce580, {{6.0, 1061.0}, {132.0, 64.5}}, identifier: 'shift', label: 'shift'
+                  Key, 0x11cbce6c0, {{138.0, 1061.0}, {66.0, 64.5}}, label: 'z'
+                  Key, 0x11cbce800, {{204.0, 1061.0}, {66.5, 64.5}}, label: 'x'
+                  Key, 0x11cbce940, {{270.5, 1061.0}, {66.0, 64.5}}, label: 'c'
+                  Key, 0x11cbcea80, {{336.5, 1061.0}, {66.0, 64.5}}, label: 'v'
+                  Key, 0x11cbcebc0, {{402.5, 1061.0}, {66.0, 64.5}}, label: 'b'
+                  Key, 0x11cbced00, {{468.5, 1061.0}, {66.0, 64.5}}, label: 'n'
+                  Key, 0x11cbcee40, {{534.5, 1061.0}, {66.0, 64.5}}, label: 'm'
+                  Key, 0x11cbcef80, {{600.5, 1061.0}, {66.5, 64.5}}, label: ','
+                  Key, 0x11cbcf0c0, {{667.0, 1061.0}, {66.0, 64.5}}, label: '.'
+                  Key, 0x11cbcf200, {{733.0, 1061.0}, {99.0, 64.5}}, label: 'shift'
+                  Button, 0x11cbcf340, {{6.0, 1125.5}, {69.5, 64.5}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x11cbcf480, {{75.5, 1125.5}, {70.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x11cbcf5c0, {{145.5, 1125.5}, {69.5, 64.5}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x11cbcf700, {{215.0, 1125.5}, {419.0, 64.5}}, label: 'space'
+                  Key, 0x11cbcf840, {{634.0, 1125.5}, {99.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x11cbcf980, {{733.0, 1125.5}, {99.0, 64.5}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x11d08e300, pid: 18871, label: 'Spotlight'
+Query chain:
+ →Find: Application 'com.apple.Spotlight'
+  Output: {
+    Application, 0x11cbcfac0, pid: 18871, label: 'Spotlight'
+  }
+
+home | small for a finger | Hit area is too small | “29 minutes left” | 64,510 254x19
+home | small for a finger | Hit area is too small | “Titles at the top” | 379,706 76x6
+home | contrast | Contrast failed | “What shall I watch?” | 665,713 135x44
+home | contrast | Contrast failed | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+home | contrast | Contrast failed | “29 min left” | 246,510 72x19
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 276,478 34x19
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “84” | 425,478 17x19
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Science fiction” | 64,478 100x19
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2 seasons” | 185,478 70x19
+home | doesn’t grow | Dynamic Type font sizes are partially unsupported | “8.7” | 332,478 22x19
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “IMDb” | 366,479 33x18
+home | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+home | cut off | Text clipped | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+home | cut off | Text clipped | “2026” | 276,478 34x19
+home | cut off | Text clipped | “Science fiction” | 64,478 100x19
+home | cut off | Text clipped | “United States · JustWatch” | 165,1009 164x18
+home | cut off | Text clipped | “Nine Floors Down” | 314,934 124x19
+home | cut off | Text clipped | “The Origami War” | 594,934 116x19
+home | cut off | Text clipped | “2 seasons” | 185,478 70x19
+home | time | 14 s
+title/series/tt9000001 | small for a finger | Hit area is too small | “29 minutes left in Night Shift” | 34,676 560x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 280,575 34x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “8.7” | 336,575 22x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Science fiction” | 68,575 100x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “84” | 429,575 17x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Continue S1 E2” | 34,709 560x54
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2 seasons” | 189,575 70x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 370,576 33x18
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Season 2 is out now” | 101,610 139x19
+title/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+title/series/tt9000001 | cut off | Text clipped | “Science fiction” | 68,575 100x19
+title/series/tt9000001 | cut off | Text clipped | “2 seasons” | 189,575 70x19
+title/series/tt9000001 | cut off | Text clipped | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 34,851 560x66
+title/series/tt9000001 | contrast | Contrast failed | “Back” | 398,628 38x20
+title/series/tt9000001 | time | 12 s
+title/movie/tt9000004 | small for a finger | Hit area is too small | ? | ?
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Thriller” | 68,575 48x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 34 min” | 137,575 69x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 314,576 33x18
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 227,575 34x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Number 9 in popular films” | 101,610 177x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “TOP” | 72,607 17x10
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Continue” | 34,709 560x54
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.4” | 282,575 20x19
+title/movie/tt9000004 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “10” | 72,616 15x17
+title/movie/tt9000004 | cut off | Text clipped | “1 h 34 min” | 137,575 69x19
+title/movie/tt9000004 | contrast | Contrast failed | “Back” | 398,628 38x20
+title/movie/tt9000004 | contrast | Contrast failed | ? | ?
+title/movie/tt9000004 | time | 9 s
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “WEB-DL” | 221,727 64x21
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “H.264” | 336,803 37x17
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Encode” | 262,801 58x21
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1.1 GB from Archive Direct” | 221,752 164x18
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “640 MB from Archive Direct” | 221,826 170x18
+sources/series/tt9000001 | doesn’t grow | Dynamic Type font sizes are partially unsupported | “H.264” | 301,729 37x17
+sources/series/tt9000001 | contrast | Contrast nearly passed | “4K” | 184,273 53x44
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | not found by VoiceOver | Potentially inaccessible text | ? | ?
+sources/series/tt9000001 | time | 7 s
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+library | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Last watched” | 584,107 115x44
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 34,111 155x36
+library | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+library | cut off | Text clipped | “Last watched” | 584,107 115x44
+library | time | 5 s
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+past | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+past | time | 4 s
+search | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Thriller” | 420,626 185x140
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+search | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Western” | 613,626 185x140
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+search | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+search | cut off | Text clipped | “Night Films Worth Losing Sleep Over” | 400,1145 147x44
+search | contrast | Contrast failed | “Popular lists” | 34,1083 127x29
+search | contrast | Contrast failed | “Adventure” | 34,330 185x140
+search | contrast | Contrast failed | “Animation” | 227,330 185x140
+search | contrast | Contrast failed | “Comedy” | 420,330 185x140
+search | contrast | Contrast failed | “Documentary” | 613,330 185x140
+search | contrast | Contrast failed | “Drama” | 34,478 185x140
+search | contrast | Contrast failed | “Family” | 227,478 185x140
+search | contrast | Contrast failed | “Horror” | 420,478 185x140
+search | contrast | Contrast failed | “Mystery” | 613,478 185x140
+search | contrast | Contrast failed | “Romance” | 34,626 185x140
+search | contrast | Contrast failed | “Science fiction” | 227,626 185x140
+search | contrast | Contrast failed | “Thriller” | 420,626 185x140
+search | contrast | Contrast failed | “Western” | 613,626 185x140
+search | contrast | Contrast failed | “Lighthouse Films, Ranked” | 48,1145 114x44
+search | contrast | Contrast failed | “12 titles” | 48,1194 46x17
+search | contrast | Contrast failed | “Night Films Worth Losing Sleep Over” | 400,1145 147x44
+search | contrast | Contrast failed | “6 titles” | 400,1194 39x17
+search | contrast | Contrast failed | “Lighthouses in Series” | 752,1156 174x22
+search | contrast | Contrast failed | “4 titles” | 752,1183 39x17
+search | contrast | Contrast failed | “By saltandlamp on MDBList” | 752,1204 163x17
+search | time | 15 s
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+search/night | doesn’t grow | Dynamic Type font sizes are partially unsupported | “M. Night Shyamalan” | 54,678 68x34
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+search/night | doesn’t grow | Dynamic Type font sizes are unsupported | “MS” | 60,608 57x27
+search/night | cut off | Text clipped | “By marlow on MDBList” | 400,864 134x17
+search/night | cut off | Text clipped | “From Open Catalogue” | 48,843 130x17
+search/night | cut off | Text clipped | “Film, 2026” | 34,484 68x18
+search/night | cut off | Text clipped | “Night Films Worth Losing Sleep Over” | 400,795 147x44
+search/night | cut off | Text clipped | “Series, 2026” | 218,484 82x18
+search/night | time | 9 s
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 628,811 26x16
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 434,811 26x16
+discover | doesn’t grow | Dynamic Type font sizes are partially unsupported | “New” | 434,525 26x16
+discover | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+discover | time | 5 s
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “December” | 34,111 238x36
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Thu” | 516,178 23x17
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sat” | 740,178 20x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “30” | 405,199 23x25
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sun” | 71,178 24x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “27” | 72,199 23x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “29” | 294,199 23x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Fri” | 631,178 16x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Tue” | 295,178 22x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1” | 633,199 11x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mon” | 181,178 26x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “28” | 183,199 23x25
+calendar | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Wed” | 403,178 27x17
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2” | 744,199 11x25
+calendar | doesn’t grow | Dynamic Type font sizes are partially unsupported | “31” | 516,199 23x25
+calendar | time | 13 s
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+person/Q900/Marit_Oduya | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+person/Q900/Marit_Oduya | contrast | Contrast failed | “Back” | 398,628 38x20
+person/Q900/Marit_Oduya | time | 7 s
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+settings | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+settings | time | 5 s
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+account | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+account | time | 3 s
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 99,288 64x18
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 501,288 55x16
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 367,288 51x20
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPlay” | 635,288 49x16
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “PPLAY” | 233,288 51x23
+appearance | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+appearance | contrast | Contrast failed | “Back” | 398,628 38x20
+appearance | time | 6 s
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+homerows | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+homerows | time | 4 s
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+playback | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+playback | kind | Value duplicates traits | “Intros” | 91,267 652x54
+playback | kind | Value duplicates traits | “Recaps” | 91,322 652x54
+playback | kind | Value duplicates traits | “Credits” | 91,377 652x54
+playback | time | 5 s
+buttons | contrast | Contrast failed | “Chapters” | 91,487 652x54
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+buttons | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+buttons | time | 4 s
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+languages | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+languages | cut off | Text clipped | “While the sound is off” | 91,1040 652x54
+languages | time | 5 s
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+picture | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+picture | cut off | Text clipped | “Off” | 680,679 20x19
+picture | time | 4 s
+sound | contrast | Contrast failed | “Back” | 398,628 38x20
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,650 44x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,650 44x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,595 44x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+sound | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,595 44x44
+sound | cut off | Text clipped | “Off” | 650,607 21x19
+sound | time | 6 s
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,709 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,709 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,519 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 585,518 24x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,764 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,517 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,517 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 472,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,519 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,654 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 470,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,874 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 470,519 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “−” | 588,874 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 357,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,764 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 471,517 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 470,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 470,517 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 470,517 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “+” | 690,654 44x44
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 131,518 26x16
+subtitles | doesn’t grow | Dynamic Type font sizes are unsupported | “Abc” | 245,518 24x16
+subtitles | time | 20 s
+ratings | contrast | Contrast nearly passed | “Save the key” | 131,370 572x50
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+ratings | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+ratings | time | 8 s
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+downloads | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+downloads | time | 8 s
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+notices | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+notices | time | 4 s
+link | contrast | Contrast nearly passed | “Play” | 91,236 652x50
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+link | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+link | time | 5 s
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+copy | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+copy | time | 5 s
+tips | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+tips | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+tips | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+tips | cut off | Text clipped | “Speed goes to normal and back, Audio & subtitles turns subtitles on or off” | 105,907 448x18
+tips | time | 7 s
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+version | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+version | time | 5 s
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 105,260 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “A” | 105,479 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 105,552 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 105,406 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “H” | 105,333 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 105,625 44x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+addons | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 91,111 188x36
+addons | time | 7 s
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “S” | 105,1030 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Finds more copies of what your other add-ons find.” | 162,1142 310x18
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “T” | 105,869 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Train rides, knitting and fireplaces that last for hours.” | 162,986 319x18
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “A” | 105,537 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 105,454 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Short Films Only” | 162,1031 123x21
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sources” | 162,966 53x18
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “S” | 105,952 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Slow Television” | 162,943 116x21
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mirror House” | 162,1099 97x21
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “N” | 105,786 44x44
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “A row of films below twenty minutes, changed every Monday.” | 162,1054 372x18
+shop | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sources” | 162,1122 53x18
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “H” | 105,371 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “F” | 105,703 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “M” | 105,1108 44x44
+shop | doesn’t grow | Dynamic Type font sizes are unsupported | “O” | 105,620 44x44
+shop | time | 17 s
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Add-ons” | 384,33 66x20
+letterboxd | doesn’t grow | Dynamic Type font sizes are unsupported | “Settings” | 385,33 63x20
+letterboxd | time | 7 s
