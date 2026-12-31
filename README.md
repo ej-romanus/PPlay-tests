@@ -9,7 +9,7 @@ Needs: Python with torch (CUDA), numpy, pillow, imageio-ffmpeg. `film.py` takes 
     python pack.py f1
     python get.py chimera f2 4
     python pack.py f2
-The last number is how many places are worked on at once. It can be stopped and started again, what is there stays. f1: about 1,170 places and some 10 GB to load; f2: 169 places and 18 GB, only if the connection is quick. A few places that say "flat" are right (black pictures); errors on more than one in twenty are not. For a trial: `set FEW=4` first, then `python get.py nocturne+clips+draw try 2`.
+The last number is how many places are worked on at once. It can be stopped and started again, what is there stays. What pack.py has packed isn't fetched again, so a first part can be packed as f1 and the rest go on into f1b with the same command. f1: about 1,170 places and some 10 GB to load; f2: 169 places and 18 GB, only if the connection is quick. A few places that say "flat" are right (black pictures); errors on more than one in twenty are not. For a trial: `set FEW=4` first, then `python get.py nocturne+clips+draw try 2`.
 
 ## 2. Speed, a minute each
     python film.py v1 data=f1 start=B1 mins=1 b=16 every=20 lr=1e-5
