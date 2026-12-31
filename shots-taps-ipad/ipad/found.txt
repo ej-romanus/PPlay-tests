@@ -1,0 +1,45 @@
+first day | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 54,744 247x29
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 54,778 501x41
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 64,509 55x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 317,510 33x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 285,509 20x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sign in” | 444,833 130x50
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 230,509 34x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 140,509 69x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Find an add-on” | 54,833 380x50
+first day | cut off | Text clipped | “2025” | 230,509 34x19
+first day | cut off | Text clipped | “The sea went out and did not come back. When the sea leaves a harbour town and stays gone, a retired pilot walks out to the ship that has been missing for thirty years.” | 64,540 464x65
+first day | cut off | Text clipped | “Mystery” | 64,509 55x19
+first day | cut off | Text clipped | “1 h 58 min” | 140,509 69x19
+first day | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 140,509 69x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 54,778 501x41
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 64,509 55x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 317,510 33x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 54,744 247x29
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Find an add-on” | 54,833 380x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sign in” | 444,833 130x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 285,509 20x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 230,509 34x19
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+first day | cut off | Text clipped | “1 h 58 min” | 140,509 69x19
+first day | cut off | Text clipped | “2025” | 230,509 34x19
+first day | cut off | Text clipped | “Mystery” | 64,509 55x19
+first day | cut off | Text clipped | “The sea went out and did not come back. When the sea leaves a harbour town and stays gone, a retired pilot walks out to the ship that has been missing for thirty years.” | 64,540 464x65
+first day | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 285,509 20x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 230,509 34x19
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 317,510 33x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Find an add-on” | 54,833 380x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 54,744 247x29
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 140,509 69x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 64,509 55x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sign in” | 444,833 130x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 54,778 501x41
+first day | cut off | Text clipped | “1 h 58 min” | 140,509 69x19
+first day | cut off | Text clipped | “Mystery” | 64,509 55x19
+first day | cut off | Text clipped | “The sea went out and did not come back. When the sea leaves a harbour town and stays gone, a retired pilot walks out to the ship that has been missing for thirty years.” | 64,540 464x65
+first day | cut off | Text clipped | “2025” | 230,509 34x19
