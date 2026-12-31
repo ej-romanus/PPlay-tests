@@ -33,3 +33,8 @@ Vector drawings used beside the program's own (svg.zip), from npm: DiceBear lore
 `fetch.py drawings-1` loads the scenes that GitHub's machines drew (g0a to g12c, 40 scenes each, 0.7 GB each once unpacked), ready packed: data=g0a:1+g1a:1+...
 
 `even=4` (tr15.py, 31 December, 20:55): grain as strong as in the answer, evenly over flat places. New for x1b.
+
+## tr16.py: the same training, with the card busy all the time
+
+`tr16.py` is called exactly like `tr15.py` (same options, NAME.set, weights and .critic files) and needs `step.py kernels.py pool.py tr15.py t2.py` beside it. It keeps the pieces on the card, records one whole step and repeats it with one call. It has been checked only on a processor so far: losses and gradients are the same as those of `tr15.py`. First run, with nothing else on the card: `python selftest.py data=DATA start=NAME sizes=64,96,128 sec=4`. Its last line is the finished call with the best size.
+Good signs: `own kernels: as the slow way, apart by ...` and `recorded: a step is one call from now on`. If it says otherwise it goes on, only slower. After a CUDA error start it again with `own=0`, then `graph=0`.

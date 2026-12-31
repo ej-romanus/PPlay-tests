@@ -189,7 +189,7 @@ def main():
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
             m_=wr*(torch.ones_like(Y) if tw is None else 1+o['tip']*tw)
             if o['grey']:
-                with torch.no_grad(): g_=gauss(Y,2.5); n_=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; m_=m_*(1-((pool(g_,9)-pool(g_,9,-1)<.05)&(n_>.0006)).float())
+                with torch.no_grad(): g_=gauss(Y,2.5); n_=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; gm_=((pool(g_,9)-pool(g_,9,-1)<.05)&(n_>.0006)).float(); m_=m_*(1-gm_)
             def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*m_[...,:e_.shape[2],:e_.shape[3]]).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
         if o['thin']:        # each thin line and each narrow gap stands out as much as it should, a faint one counts as much as a strong one
@@ -220,7 +220,7 @@ def main():
             t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]],device=DEV))        # where a dot of the second picture lies in the first
             with torch.autocast(DEV,HALF,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
             G=2*H-16; at=8+to.expand(len(j),2).long(); ln=torch.arange(G,device=DEV); r1=(at[:,:1]+ln)[:,:,None]; r2=(at[:,1:]+ln)[:,None,:]; cu=lambda t:t[j[:,None,None],0,r1,r2][:,None]; p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
-            if o['even']: wj=wj*(1-cu(fl_)*(cu(F.avg_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4))>.0006))        # grain is another one in every picture of a film, so it need not stand still
+            if o['even'] and o['grey']: wj=wj*(1-cu(gm_)*twin[j][:,None,None,None])        # grain is another one in every picture of a film, so it need not stand still
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=(e_.detach().abs()*wj).mean().float()
             if o['two']:        # the second view is also as crisp as the answer, not only like the first one
                 Y2,k2,s2=cu(Y),cu(we*M),cu(m_*M); d2=L2-Y2; un=lambda a,b,w:(F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)*w).mean()
