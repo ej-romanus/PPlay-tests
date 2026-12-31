@@ -11,7 +11,7 @@ def load(names,held=0):
             for f in fs:
                 try: z=np.load(f); z={k:z[k] for k in z.files}
                 except Exception: continue
-                for k in z: out[k].write(z[k].astype(np.uint8 if k=='M' else np.int16).tobytes())
+                for k in z.keys()&out.keys(): out[k].write(z[k].astype(np.uint8 if k=='M' else np.int16).tobytes())
                 c+=len(z['y'])
             for q in out.values(): q.close()
             open(mark,'w').write(str(c))
@@ -41,10 +41,13 @@ class Critic(nn.Module):
 def pool(X,k,s=1):
     """the largest of k x k dots around each (s=-1: the smallest)"""
     return s*F.max_pool2d(F.max_pool2d(s*F.pad(X,(k//2,)*4,mode='replicate'),(k,1),1),(1,k),1)
+def gauss(X,g):
+    r=int(3*g+.5); w=torch.exp(-torch.arange(-r,r+1.)**2/2/g**2); w=w/w.sum(); X=F.pad(X,(r,)*4,mode='replicate'); return F.conv2d(F.conv2d(X,w[None,None,None]),w[None,None,:,None])
 def bolder(Y,crisp,dark,faint=0):
-    """The answer with lines that are darker than a real drawing has them, faint ones more than others. Their edges stay as smooth as they were drawn: made steeper than that, they get steps, and that is seen at once.
-    crisp is left from before and does nothing"""
+    """The answer with lines that are darker than a real drawing has them, faint ones more than others. Their edges stay as smooth as they were drawn: made steeper than that, they get steps, and that is seen at once."""
     n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; low=(.015+11*n).clamp(max=.2)        # n: how much grain there is
+    if crisp:        # a little steeper, at real edges only. A small amount keeps the shades between, so that slanted edges stay smooth: look at `steps` in score2.py before taking more than .8
+        hi,lo=pool(Y,3),pool(Y,3,-1); u=((pool(Y,5)-pool(Y,5,-1)-low)/(.03+4*n)).clamp(0,1); Y=torch.minimum(torch.maximum(Y+crisp*u*(Y-gauss(Y,.8)),lo),hi)
     k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1; return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
