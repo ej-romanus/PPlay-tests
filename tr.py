@@ -13,19 +13,30 @@ def load(names,held=0):
             c+=len(z['k'])
         W.append(np.full(c,float(w or 1)/max(c,1)))
     return {k:torch.from_numpy(np.concatenate(v).astype(np.int16) if k in 'ycYC' else np.concatenate(v)) for k,v in D.items()},np.concatenate(W)/sum(x.sum() for x in W)
+class Small(nn.Module):
+    """the shape of ArtCNN C4F16, brightness only: what the graphics chip draws where there is no neural engine to do it"""
+    def __init__(s,f=16):
+        super().__init__(); s.c=nn.ModuleList([nn.Conv2d(1,f,3)]+[nn.Conv2d(f,f,3) for _ in range(5)]+[nn.Conv2d(f,4,3)])
+    def forward(s,x,c=None):
+        p=lambda x:F.pad(x,(1,1,1,1),mode='replicate'); a=x=s.c[0](p(x))
+        for i in range(1,6):
+            x=s.c[i](p(x))
+            if i<5: x=F.relu(x)
+        return F.pixel_shuffle(s.c[6](p(x+a)),2),None
+def make(o): return Small(o['f']) if o['mode']=='A' else t2.make(o)
 class Critic(nn.Module):
     """says which of two pictures looks more like a drawing with perfect lines; sees brightness and what is fine in it"""
     def __init__(s,f=32):
         super().__init__(); c=lambda i,o,st:nn.utils.parametrizations.spectral_norm(nn.Conv2d(i,o,3 if st==1 else 4,st,1)); s.n=nn.Sequential(c(2,f,1),nn.LeakyReLU(.2),c(f,f*2,2),nn.LeakyReLU(.2),c(f*2,f*2,1),nn.LeakyReLU(.2),c(f*2,f*4,2),nn.LeakyReLU(.2),c(f*4,f*4,1),nn.LeakyReLU(.2),c(f*4,1,1))
     def forward(s,L,up): return s.n(torch.cat([L*4-2,(L-up)*8],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,crit='',power=1.,every=60.)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,steep=0.,crit='',power=1.,every=60.)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D,w=load(o['data']); N=len(D['k']); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
     if o['start']:
-        d=torch.load(f"{H_}/{o['out']}/{o['start']}.pt",map_location='cpu'); m=t2.make(d['o']); m.load_state_dict(d['w']); oo=d['o']
-    else: oo=dict(mode='J',f=o['f'],l=o['l'],k=2); m=t2.make(oo)
+        d=torch.load(f"{H_}/{o['out']}/{o['start']}.pt",map_location='cpu'); m=make(d['o']); m.load_state_dict(d['w']); oo=d['o']
+    else: oo=dict(mode='J',f=o['f'],l=o['l'],k=2); m=make(oo)
     m=m.to(memory_format=torch.channels_last); P=list(m.parameters()); opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99)); E=[p.detach().clone() for p in P]
     if o['gan']: Q=Critic(); q_=torch.optim.Adam(Q.parameters(),2e-4,betas=(.5,.99))
     ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
@@ -50,9 +61,12 @@ def main():
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         y,c,Y,C=batch(o['b'])
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
-        L,K=L.float(),K.float()
+        L,K=L.float(),C if K is None else K.float()
         with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()
         d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
+        if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
+            u=lambda a,b: (F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)).mean()
+            l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
         dk=(K-C)[...,1:-1,1:-1]; a3=ch(dk).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
         if o['gan'] and f>o['ganfrom']*.5:
