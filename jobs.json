@@ -1,6 +1,7 @@
 [
- {"name": "d0", "data": "20000 21300", "args": "mins=150 steep=1.5"},
- {"name": "d1", "data": "20000 21300", "args": "mins=150 steep=1.5 gan=.004 ganfrom=.3"},
- {"name": "d2", "data": "21300 22600", "args": "mins=240 start= lr=7e-4 f=128 l=8 b=8 steep=1."},
- {"name": "d3", "data": "21300 22600", "args": "mins=150 start=art lr=1e-3 steep=1.5"},
- {"name": "d4", "data": "22600 23900 .25", "args": "mins=150 steep=1.5"}]
+ {"name": "e0", "data": "40000 41300", "args": "mins=170 start=a1 steep=1.5 lr=6e-4"},
+ {"name": "e1", "data": "40000 41300", "args": "mins=170 start=a1 steep=1.5 lr=6e-4 gan=.004 ganfrom=.2"},
+ {"name": "e2", "data": "41300 42600", "args": "mins=260 start= lr=7e-4 f=128 l=8 b=8 steep=1."},
+ {"name": "e3", "data": "41300 42600", "args": "mins=170 start=art lr=1e-3 steep=1.5"},
+ {"name": "e4", "data": "42600 43900 .2", "args": "mins=170 start=a1 lr=6e-4 steep=1.5"},
+ {"name": "e5", "data": "43900 45200", "args": "mins=260 start= lr=7e-4 f=96 l=8 b=8 steep=1. gan=.003 ganfrom=.4"}]

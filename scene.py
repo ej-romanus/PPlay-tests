@@ -38,7 +38,7 @@ def taper(P,w,a=.0,b=.0,peak=.4,wob=None):
     h=(w/2*f)[:,None]; p=skia.Path(); Q=np.concatenate([P+n*h,(P-n*h)[::-1]]); p.addPoly([skia.Point(*map(float,q)) for q in Q],True); return p
 class Scene:
     def __init__(s,seed,W=3840,H=2160,retro=None):
-        s.seed,s.W,s.H=seed,W,H; r=np.random.default_rng(seed); s.retro=(r.random()<.35) if retro is None else retro
+        s.seed,s.W,s.H=seed,W,H; r=np.random.default_rng(seed); s.retro=(r.random()<.42) if retro is None else retro
         s.lw=float(np.exp(r.normal(math.log(4.3),.4)))       # usual width of a line, in dots of the answer (twice the film's)
         s.ink=r.random(); s.fade=r.uniform(0,.12) if not s.retro else r.uniform(.02,.2)
     def draw(s,answer=True,pop=0.):
@@ -107,31 +107,40 @@ class Scene:
     def background(s):
         r,c,W,H=s.r,s.c,s.W,s.H; a,b=s.pal.fill(),s.pal.fill(); k=r.random()
         sh=skia.GradientShader.MakeLinear([skia.Point(float(r.uniform(0,W)),0),skia.Point(float(r.uniform(0,W)),H)],[C(a).toColor(),C(a*.6+b*.4).toColor()]); 
-        if k<.2: c.drawPaint(s.P(a)); 
-        elif k<.4: c.drawPaint(s.P(a,shader=sh)); s.shapes(few=True)
+        p0,p1=(.06,.15) if s.retro else (.13,.3)
+        if k<p0: c.drawPaint(s.P(a)); 
+        elif k<p1: c.drawPaint(s.P(a,shader=sh)); s.shapes(few=True)
         else:
-            B=float(r.choice([0,0,0,3,5,8,14,25])); f=None
-            if B>0:
-                # what is slightly out of focus becomes crisp, what is far out of it stays as it is
-                if s.answer: B=0 if B<3.5 else B
-                if B>0: f=skia.Paint(); f.setImageFilter(skia.ImageFilters.Blur(B,B,skia.TileMode.kClamp))
+            B=float(r.choice([0,0,0,3,5,8,14,25])); f=None; painted=r.random()<(.85 if s.retro else .65); wet=r.uniform(.8,1.9) if s.retro else r.uniform(0,1.1)
+            if painted: B=max(B,wet)*(1 if not s.answer or B>=5 else .8)       # paint keeps its own softness: only lines are meant to be crisp
+            elif s.answer and B<3.5: B=0          # what is slightly out of focus becomes crisp, what is far out of it stays as it is
+            if B>.3: f=skia.Paint(); f.setImageFilter(skia.ImageFilters.Blur(B,B,skia.TileMode.kClamp))
             c.saveLayer(None,f); c.drawPaint(s.P(a,shader=sh)); 
-            if r.random()<(.85 if s.retro else .65): s.paint(a,b)
+            if painted: s.paint(a,b)
+            if painted and r.random()<.75: s.paper()
             for _ in range(int(r.integers(0,4))):
                 (s.building if r.random()<.6 else s.shapes)()
             if r.random()<.3: s.leaves(a,b)
             c.restore()
+    def paper(s):
+        """grain of paper, dry brush and clouds of pigment, the same in question and answer"""
+        import cv2
+        r,W,H=s.r,s.W,s.H; q=np.random.default_rng(int(r.integers(1<<31))); n=np.zeros((H,W),np.float32); dry=r.random()<.4
+        for z in (1.2,2.5,5,11,24,60):
+            k=max(1,int(z/2.5)); t=q.standard_normal((H//k+1,W//k+1)).astype(np.float32); t=cv2.GaussianBlur(t,(0,0),*((z/k*3.5,z/k*.7) if dry else (z/k,z/k))); n+=cv2.resize(t/t.std(),(W,H),interpolation=cv2.INTER_LINEAR)*float(r.uniform(0,1))
+        n/=n.std(); a=float(np.exp(r.uniform(math.log(.05),math.log(.32)))); g=np.clip(128+n*52,0,255).astype(np.uint8); i=skia.Image.fromarray(np.dstack([g,g,g,np.full_like(g,255)]).copy(),colorType=skia.kRGBA_8888_ColorType); p=skia.Paint(); p.setAlphaf(a); p.setBlendMode(skia.BlendMode.kOverlay); s.c.drawImage(i,0,0,skia.SamplingOptions(),p)
     def paint(s,a,b):
         """strokes of a brush, large ones first, their colours going slowly over the picture"""
         r,c,W,H=s.r,s.c,s.W,s.H; gx=[r.random((6,10)) for _ in range(5)]
         def field(k,x,y):
             u,v=min(8.999,x/W*9),min(4.999,y/H*5); i,j=int(v),int(u); f,g=v-i,u-j; q=gx[k]; return (q[i,j]*(1-g)+q[i,j+1]*g)*(1-f)+(q[i+1,j]*(1-g)+q[i+1,j+1]*g)*f
-        d=s.pal.fill(); rough=r.uniform(.02,.14); base=float(np.exp(r.uniform(math.log(40),math.log(260))))
+        d=s.pal.fill(); rough=r.uniform(.02,.14); wet=float(r.choice([0,.25,.6,.95])); far=float(np.exp(r.uniform(math.log(.05),math.log(.35)))); base=float(np.exp(r.uniform(math.log(40),math.log(260))))
         for size,n in ((base,int(r.integers(120,300))),(base*.45,int(r.integers(200,700))),(base*.16,int(r.integers(200,1300)))):
             n=int(n*(W*H)/(3840*2160)); X=r.uniform(0,W,n); Y=r.uniform(0,H,n)
             for x,y in zip(X,Y):
                 t,u,ang=field(0,x,y),field(1,x,y),field(2,x,y)*6.28+r.normal(0,.35); col=a*(1-t)+b*t; col=col*(1-u*.7)+d*u*.7; col=np.clip(col*(1+r.normal(0,rough*2))+r.normal(0,rough*.35,3),0,1); L=size*r.uniform(1,3.5); v=np.array([math.cos(ang),math.sin(ang)])*L/2; m=np.array([-v[1],v[0]])*r.normal(0,.3); o=np.array([x,y])
-                p=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(size*r.uniform(.3,1)),StrokeCap=skia.Paint.kRound_Cap); p.setColor4f(C(col,r.uniform(.25,.9)),None)
+                p=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(size*r.uniform(.3,1)),StrokeCap=skia.Paint.kRound_Cap); p.setColor4f(C(col,r.uniform(.25,.9)),None); on,z=r.random()<wet,r.uniform(.3,1.)*far*p.getStrokeWidth()
+                if on and z>.6: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,float(z)))
                 q=skia.Path(); q.moveTo(*map(float,o-v)); q.quadTo(*map(float,o+m),*map(float,o+v)); c.drawPath(q,p)
     def leaves(s,a,b):
         r,c,W,H=s.r,s.c,s.W,s.H; z=float(np.exp(r.uniform(math.log(8),math.log(45)))); x,y=r.uniform(0,W),r.uniform(0,H); col=hsv(r.uniform(.2,.42),r.uniform(.2,.8),r.uniform(.3,.8)) if r.random()<.7 else s.pal.fill()
