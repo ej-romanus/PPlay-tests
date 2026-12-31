@@ -1,0 +1,48 @@
+h1 {'data': 'd1', 'mins': 180.0, 'b': 16, 'lr': 0.0007, 'start': 'a2', 'f': 48, 'l': 5, 'edge': 0.12, 'line': 3.0, 'grad': 0.5, 'low': 20.0, 'lowc': 60.0, 'col': 0.4, 'l1': 0.6, 'gan': 0.001, 'ganfrom': 0.3, 'seed': 1, 'flat': 2, 'aug': 0.35, 'fringe': 0.1, 'crop': 96, 'out': 'n', 'ema': 0.999, 'scr': 0, 'steep': 4.0, 'see': 64, 'crit': '', 'power': 1.0, 'every': 60.0, 'crisp': 0.3, 'dark': 0.35, 'calm': 10.0, 'rim': 4.0, 'faint': 1} 8000 pieces
+/home/runner/work/PPlay-tests/PPlay-tests/tr.py:130: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  sm[:3]+=float(a1),float(a2),float(a3); sm[4]+=1
+331 0.01 light 10.604 slope 16.536 colour 2.754 critic 0.000
+659 0.01 light 10.362 slope 16.452 colour 2.845 critic 0.000
+985 0.02 light 10.536 slope 16.848 colour 2.906 critic 0.000
+1312 0.02 light 10.507 slope 17.083 colour 2.912 critic 0.000
+1644 0.03 light 10.306 slope 16.749 colour 3.031 critic 0.000
+1976 0.03 light 10.931 slope 17.922 colour 3.241 critic 0.000
+2306 0.04 light 10.803 slope 17.677 colour 3.289 critic 0.000
+2627 0.04 light 11.010 slope 18.229 colour 3.208 critic 0.000
+2960 0.05 light 10.691 slope 17.636 colour 3.250 critic 0.000
+3295 0.06 light 10.669 slope 17.585 colour 3.305 critic 0.000
+3633 0.06 light 10.756 slope 17.591 colour 3.314 critic 0.000
+3959 0.07 light 10.433 slope 17.170 colour 3.267 critic 0.000
+4281 0.07 light 10.839 slope 17.816 colour 3.358 critic 0.000
+4599 0.08 light 10.734 slope 17.603 colour 3.357 critic 0.000
+4912 0.08 light 10.745 slope 17.715 colour 3.277 critic 0.000
+5214 0.09 light 10.433 slope 17.034 colour 3.295 critic 0.000
+5524 0.09 light 10.631 slope 17.311 colour 3.282 critic 0.000
+5834 0.10 light 10.758 slope 17.485 colour 3.456 critic 0.000
+6132 0.11 light 10.781 slope 17.629 colour 3.412 critic 0.000
+6431 0.11 light 10.642 slope 17.292 colour 3.378 critic 0.000
+6733 0.12 light 10.472 slope 17.231 colour 3.368 critic 0.000
+7034 0.12 light 10.499 slope 17.194 colour 3.308 critic 0.000
+7339 0.13 light 10.656 slope 17.434 colour 3.337 critic 0.000
+7646 0.13 light 10.558 slope 17.263 colour 3.346 critic 0.000
+7959 0.14 light 10.567 slope 17.334 colour 3.296 critic 0.000
+8266 0.14 light 10.528 slope 17.250 colour 3.348 critic 0.000
+8571 0.15 light 10.366 slope 16.916 colour 3.315 critic 0.029
+8776 0.16 light 10.402 slope 16.816 colour 3.343 critic 0.872
+8985 0.16 light 10.264 slope 16.723 colour 3.158 critic 0.712
+9193 0.17 light 10.468 slope 17.136 colour 3.363 critic 0.612
+9397 0.17 light 10.523 slope 17.368 colour 3.285 critic 0.567
+9602 0.18 light 10.328 slope 16.843 colour 3.278 critic 0.536
+9807 0.18 light 10.372 slope 16.900 colour 3.287 critic 0.481
+10017 0.19 light 10.451 slope 17.163 colour 3.163 critic 0.478
+10230 0.19 light 10.086 slope 16.341 colour 3.208 critic 0.447
+10440 0.20 light 10.517 slope 17.144 colour 3.331 critic 0.433
+10649 0.21 light 10.182 slope 16.615 colour 3.163 critic 0.400
+10868 0.21 light 10.540 slope 17.027 colour 3.332 critic 0.398
+11086 0.22 light 10.364 slope 16.857 colour 3.323 critic 0.364
+11305 0.22 light 10.501 slope 17.253 colour 3.277 critic 0.370
+11524 0.23 light 10.378 slope 17.034 colour 3.291 critic 0.338
+11757 0.23 light 10.327 slope 17.120 colour 3.210 critic 0.348
+11989 0.24 light 10.428 slope 16.985 colour 3.310 critic 0.319
+12226 0.24 light 10.359 slope 16.909 colour 3.248 critic 0.305
