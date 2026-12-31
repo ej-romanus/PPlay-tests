@@ -6,6 +6,7 @@ def ff():
     if os.environ.get('FFMPEG'): return os.environ['FFMPEG']
     try: import imageio_ffmpeg; return imageio_ffmpeg.get_ffmpeg_exe()
     except ImportError: return 'ffmpeg'
+NW=dict(creationflags=subprocess.CREATE_NO_WINDOW) if os.name=='nt' else {}        # Windows: no console window for each ffmpeg
 FF=ff(); TMP='/dev/shm' if os.path.isdir('/dev/shm') else tempfile.gettempdir()
 def kern(name):
     if name=='area': return None
@@ -45,8 +46,8 @@ def store(frames,r,retro,log,like=None):
     crf=like['crf']+float(r.normal(0,.7)) if like else crf; pre=str(r.choice(['veryfast','fast','medium'])); f=os.path.join(TMP,f'm{os.getpid()}.mkv')
     v=['-c:v','libx264','-preset',pre,'-crf',f'{crf:.1f}']+(['-tune','animation'] if r.random()<.4 else [])+['-x264-params','keyint=48:aq-mode=%d:threads=1'%r.integers(1,4)] if k<.65 else ['-c:v','libx265','-preset',str(r.choice(['superfast','veryfast','fast'])),'-crf',f'{crf+2:.1f}','-x265-params','log-level=none:pools=1:frame-threads=1']
     if r.random()<.05: v=['-c:v','ffv1']
-    subprocess.run([FF,'-v','error','-y','-f','rawvideo','-pix_fmt',p,'-s',f'{W}x{H}','-r','24000/1001','-i','-',*v,f],input=raw,check=True)
-    o=np.frombuffer(subprocess.run([FF,'-v','error','-i',f,'-f','rawvideo','-pix_fmt',p,'-'],capture_output=True,check=True).stdout,np.uint16 if ten else np.uint8); os.remove(f)
+    subprocess.run([FF,'-v','error','-y','-f','rawvideo','-pix_fmt',p,'-s',f'{W}x{H}','-r','24000/1001','-i','-',*v,f],input=raw,check=True,**NW)
+    o=np.frombuffer(subprocess.run([FF,'-v','error','-i',f,'-f','rawvideo','-pix_fmt',p,'-'],capture_output=True,check=True,**NW).stdout,np.uint16 if ten else np.uint8); os.remove(f)
     n=W*H*3//2; i=int(r.integers(0,len(o)//n)) if r.random()<.7 else 0; o=o[i*n:(i+1)*n].astype(np.uint16)*(1 if ten else 4); log.update(crf=crf,ten=ten,x265=k>=.65,i=i); return o[:W*H].reshape(H,W),o[W*H:].reshape(2,H//2,W//2)
 def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
     s=Scene(seed,2*W,2*H,retro); r=np.random.default_rng([seed,2]); Q=s.draw(False); T=s.draw(True,pop); retro=s.retro; log=dict(seed=seed,retro=retro,lw=s.lw)
@@ -104,5 +105,7 @@ def go(a):
     except Exception as e: print(seed,repr(e)[:200],flush=True)
 if __name__=='__main__':
     cv2.setNumThreads(1); a,b=int(sys.argv[1]),int(sys.argv[2]); out=sys.argv[3]; pop=float(sys.argv[4]) if len(sys.argv)>4 else 0; os.makedirs(out,exist_ok=True)
-    with cf.ProcessPoolExecutor(int(os.environ.get('J','4')),max_tasks_per_child=20) as p: list(p.map(go,[(i,out,pop) for i in range(a,b)]))
+    import multiprocessing as mp        # not ProcessPoolExecutor: with max_tasks_per_child it stops for good once all workers have had their 20 (seen on Windows, Python 3.12)
+    with mp.Pool(int(os.environ.get('J','4')),maxtasksperchild=20) as p:
+        for _ in p.imap_unordered(go,[(i,out,pop) for i in range(a,b) if not os.path.exists(f'{out}/{i:06d}.npz')]): pass
     print('made',len(os.listdir(out)))
