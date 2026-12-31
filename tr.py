@@ -38,16 +38,33 @@ class Critic(nn.Module):
     def __init__(s,f=32):
         super().__init__(); c=lambda i,o,st:nn.utils.parametrizations.spectral_norm(nn.Conv2d(i,o,3 if st==1 else 4,st,1)); s.n=nn.Sequential(c(2,f,1),nn.LeakyReLU(.2),c(f,f*2,2),nn.LeakyReLU(.2),c(f*2,f*2,1),nn.LeakyReLU(.2),c(f*2,f*4,2),nn.LeakyReLU(.2),c(f*4,f*4,1),nn.LeakyReLU(.2),c(f*4,1,1))
     def forward(s,L,up): return s.n(torch.cat([L*4-2,(L-up)*8],1))
-def bolder(Y,crisp,dark):
-    """the answer with lines that are crisper and darker than a real drawing has them, for the bold end of the slider. Nothing goes beyond what lies beside it, so no halos; what is soft or faint stays"""
-    X=F.pad(Y,(4,)*4,mode='replicate'); hi=F.max_pool2d(X,5,1); lo=-F.max_pool2d(-X,5,1); hi,lo=hi[...,2:-2,2:-2],lo[...,2:-2,2:-2]
-    g=torch.exp(-torch.arange(-2.,3.)**2/2/1.1**2); g=g/g.sum(); b=F.conv2d(F.conv2d(X[...,2:-2,2:-2],g[None,None,None]),g[None,None,:,None]); u=((hi-lo-.06)/.1).clamp(0,1)
-    u=u*((torch.maximum((X[...,4:-4,5:-3]-X[...,4:-4,3:-5]).abs(),(X[...,5:-3,4:-4]-X[...,3:-5,4:-4]).abs())/(hi-lo+1e-3)-.25)/.25).clamp(0,1)        # steep already: a line, not a shade
-    Z=torch.minimum(torch.maximum(Y+crisp*u*(Y-b),lo),hi)
-    if dark: X=F.pad(Z,(8,)*4,mode='replicate'); bg=-F.max_pool2d(-F.max_pool2d(X,9,1),9,1); k=bg-Z; Z=torch.where(k>.08,(Z-dark*(k-.08)).clamp(min=0.).minimum(Z),Z)
-    return Z
+def pool(X,k,s=1):
+    """the largest of k x k dots around each (s=-1: the smallest)"""
+    return s*F.max_pool2d(F.max_pool2d(s*F.pad(X,(k//2,)*4,mode='replicate'),(k,1),1),(1,k),1)
+def bolder(Y,crisp,dark,faint=0):
+    """The answer with lines that are darker than a real drawing has them, faint ones more than others. Their edges stay as smooth as they were drawn: made steeper than that, they get steps, and that is seen at once.
+    crisp is left from before and does nothing"""
+    n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; low=(.015+11*n).clamp(max=.2)        # n: how much grain there is
+    k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1; return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
+def cubic(t,d,dim):
+    """each piece moved by its own part of a dot (Catmull-Rom)"""
+    f=torch.floor(d); u=(d-f)[:,None,None,None]; n=t.shape[dim]; p=[2,2,0,0] if dim==3 else [0,0,2,2]; t=F.pad(t,p,mode='replicate'); w=[-.5*u+u*u-.5*u**3,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u+.5*u**3]
+    # moved by d: new(x) = old(x-d); only |d| < 1
+    o=0
+    for k in range(4):
+        a=t.narrow(dim,2-(k-1),n); b=t.narrow(dim,min(4,2-(k-1)+1),n); o=o+w[k]*torch.where((f<0)[:,None,None,None],b,a)
+    return o
+def left(t):
+    t=F.pad(t,(1,0,0,0),mode='replicate'); t=(t[...,0:-1:2]+2*t[...,1::2]+torch.cat([t[...,2::2],t[...,-1:]],3)[...,:t.shape[3]//2])/4; return (t[...,0::2,:]+t[...,1::2,:])/2
+def fringed(y,c,on,R):
+    """Red and blue lie beside green, as many studios do it on purpose and as old films have it. y [B 1 h h], c [B 2 h/2 h/2]"""
+    B=len(y); v=F.interpolate(c,scale_factor=(2,1),mode='bilinear',align_corners=False); u=torch.stack([v,(v+torch.cat([v[...,1:],v[...,-1:]],3))/2],4).flatten(3); r,b=u[:,1:]*1.5748+y,u[:,:1]*1.8556+y
+    def way(): a,m=torch.rand(B)*2*math.pi,(.15+.8*torch.rand(B))*on; return m*torch.cos(a),m*torch.sin(a)
+    rx,ry=way(); bx,by=way(); op=(torch.rand(B)<.4).float(); bx,by=bx*(1-op)-rx*op,by*(1-op)-ry*op
+    dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
+    return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -63,6 +80,7 @@ def main():
         y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C,D['M'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()[:,None]/255]
         if rng.random()<.5: q=[t.flip(3) for t in q]        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
         if rng.random()<.5: q=[t.flip(2) for t in q]
+        if o['fringe']: on=(torch.rand(B)<o['fringe']).float()*(q[4].amin((1,2,3))>.99).float(); q[0],q[1]=fringed(q[0],q[1],on,rng)
         if o['aug']:
             on=(torch.rand(B)<o['aug']).float(); a=(1-on*(1-torch.exp(torch.rand(B)*math.log(1/.1)-math.log(1/.1))))[:,None,None,None]; mid=q[0].mean((1,2,3),keepdim=True); to=mid+on[:,None,None,None]*(torch.rand(B,1,1,1)*(1-a)*.9+.02*(1-a)-mid*(1-a)); b_=to-mid*a; sg=torch.where(torch.rand(B,2)<.3,-1.,1.)[:,:,None,None]; sw=torch.rand(B)<.3
             q[0]=q[0]*a+b_; q[2]=q[2]*a+b_
@@ -78,7 +96,7 @@ def main():
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         y,c,Y,C,M=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
-            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark']),Y)
+            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint']),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
         L,K=L.float(),C if K is None else K.float(); Lq=L; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
         with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()
@@ -86,6 +104,9 @@ def main():
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
             u=lambda a,b: (F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
+        if o['rim']:        # nothing goes beyond what lies beside it: no bright rims
+            with torch.no_grad(): hi=F.max_pool2d(Y,5,1,2); lo=-F.max_pool2d(-Y,5,1,2)
+            l=l+o['rim']*((F.relu(L-hi-.002)+.5*F.relu(lo-L-.002))*we).mean()
         if o['calm']:        # a flat colour is flat: no trace of the encoder's noise in it
             with torch.no_grad(): q=(F.max_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4)<.0012).float()*(M>.99)
             l=l+o['calm']*((dx(L).abs()*q[...,1:]).mean()+(dy(L).abs()*q[...,1:,:]).mean()+(dx(K).abs()*F.avg_pool2d(q,2)[...,1:]).mean())

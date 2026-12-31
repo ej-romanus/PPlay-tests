@@ -1,5 +1,7 @@
 [
- {"name": "g0", "data": "50000 51300", "args": "mins=170 start=a2 steep=2 lr=6e-4 crisp=2 dark=.25 calm=4"},
- {"name": "g1", "data": "50000 51300", "args": "mins=170 start=a2 steep=2 lr=6e-4 crisp=2 dark=.25 gan=.003 ganfrom=.2 calm=4"},
- {"name": "g2", "data": "51300 52600", "args": "mins=170 start=a2 steep=3 lr=6e-4 crisp=3 dark=.35 low=40 calm=4"},
- {"name": "g3", "data": "52600 53900", "args": "mins=170 start=art steep=2 lr=1e-3 crisp=2 dark=.25 calm=4"}]
+ {"name": "h0", "data": "60000 61300", "args": "mins=240 start=a2 steep=3 lr=7e-4 gan=.0007 ganfrom=.3 dark=.35 calm=8 rim=4 faint=1 fringe=.4 col=.7"},
+ {"name": "h1", "data": "60000 61300", "args": "mins=240 start=a2 steep=3 lr=7e-4 dark=.35 calm=8 rim=4 faint=1 fringe=.4 col=.7"},
+ {"name": "h2", "data": "61300 62600", "args": "mins=240 start=a2 steep=4 lr=7e-4 dark=.55 calm=8 rim=4 faint=1 fringe=.4 col=.7"},
+ {"name": "h3", "data": "62600 63900", "args": "mins=240 start=a2 steep=2 lr=7e-4 calm=4 rim=4 fringe=.4 col=.7"},
+ {"name": "h4", "data": "61300 62600", "args": "mins=240 start=a2 b=24 steep=3 lr=1e-3 dark=.35 calm=8 rim=4 faint=1 fringe=.6 col=1"},
+ {"name": "h5", "data": "62600 63900", "args": "mins=240 start=art steep=3 lr=1e-3 dark=.35 calm=8 rim=4 faint=1 fringe=.4 col=.7"}]
