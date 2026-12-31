@@ -1,0 +1,1080 @@
+import AVFoundation
+import CoreVideo
+import Foundation
+import Metal
+import Testing
+@testable import PPlay
+
+/// Draws with the shaders on a real graphics chip, as they are over Apple's player.
+@Suite(.serialized) final class ShaderDrawTests {
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "shaders-\(UUID().uuidString)", directoryHint: .isDirectory)
+    private let before = SMPVMetalGraph.shaderDirectory
+
+    init() throws {
+        device = try #require(MTLCreateSystemDefaultDevice())
+        queue = try #require(device.makeCommandQueue())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    deinit {
+        SMPVMetalGraph.shaderDirectory = before
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func texture(_ format: MTLPixelFormat, _ width: Int, _ height: Int) throws -> MTLTexture {
+        let about = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+        about.usage = [.shaderRead, .shaderWrite, .renderTarget]
+        about.storageMode = .shared
+        return try #require(device.makeTexture(descriptor: about))
+    }
+
+    /// A film of 64 by 36 with a slope in it, drawn larger. The answer is red, green and blue of each dot.
+    private func draw(_ names: [String], to width: Int = 160, _ height: Int = 90) throws -> [Float16] {
+        let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+        try #require(graph.prepare(names), Comment(rawValue: "\(names): \(graph.failure ?? "")"))
+        let luma = try texture(.r8Unorm, 64, 36), chroma = try texture(.rg8Unorm, 32, 18), shown = try texture(.rgba16Float, width, height)
+        let light: [UInt8] = (0..<64 * 36).map { (at: Int) -> UInt8 in UInt8(60 + at % 64 * 2 + at / 64 % 2 * 6) }
+        luma.replace(region: MTLRegionMake2D(0, 0, 64, 36), mipmapLevel: 0, withBytes: light, bytesPerRow: 64)
+        chroma.replace(region: MTLRegionMake2D(0, 0, 32, 18), mipmapLevel: 0, withBytes: [UInt8](repeating: 128, count: 32 * 18 * 2), bytesPerRow: 64)
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 64, 36, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, nil, &buffer)
+        let commands = try #require(queue.makeCommandBuffer())
+        #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(try #require(buffer)), to: shown, command: commands), Comment(rawValue: "\(names): \(graph.failure ?? "")"))
+        commands.commit()
+        commands.waitUntilCompleted()
+        #expect(commands.error == nil, "\(names)")
+        var dots = [Float16](repeating: 0, count: width * height * 4)
+        shown.getBytes(&dots, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return dots
+    }
+
+    private func apart(_ one: [Float16], _ other: [Float16]) -> Float {
+        zip(one, other).reduce(0) { $0 + abs(Float($1.0) - Float($1.1)) } / Float(max(1, one.count))
+    }
+
+    private func own(_ text: String, _ name: String = "own.glsl") throws -> String {
+        try text.write(to: folder.appending(path: name), atomically: true, encoding: .utf8)
+        SMPVMetalGraph.shaderDirectory = folder.path(percentEncoded: false)
+        return name
+    }
+
+    @Test func plainSizingKeepsTheFilm() throws {
+        let dots = try draw([])
+        #expect(dots.allSatisfy({ $0.isFinite }))
+        // Video range: 60 to 192 of 255.
+        #expect(abs(Float(dots[160 * 45 * 4]) - (60 - 16) / 219) < 0.06 && abs(Float(dots[(160 * 46 - 1) * 4]) - (192 - 16) / 219) < 0.06)
+    }
+
+    @Test(arguments: ["FSRCNNX_x2_16-0-4-1.glsl", "ravu-zoom-ar-r3.glsl", "CuNNy-4x16-DS.glsl", "SSimSuperRes.glsl", "Anime4K_Restore_CNN_M.glsl",
+                      "ArtCNN_C4F16_Film.glsl"])
+    func theAppsOwnDraw(name: String) throws {
+        let dots = try draw([name]), plain = try draw([])
+        #expect(dots.allSatisfy({ $0.isFinite }))
+        #expect(apart(dots, plain) > 0.0001 && apart(dots, plain) < 0.05)
+    }
+
+    /// scripts/models/film.py writes its weights into three files, and one it was trained on from is still much like it.
+    @Test func ownNetworkIsMuchLikeWhereItCameFrom() throws {
+        let one = try draw(["ArtCNN_C4F16_Film.glsl"]), other = try draw(["ArtCNN_C4F16.glsl"]), plain = try draw([])
+        #expect(apart(one, other) < 0.01 && apart(one, plain) < 0.02, "\(apart(one, other)) and \(apart(one, plain))")
+    }
+
+    // MARK: Less noise
+
+    /// Numbers by chance, the same ones each time, spread as noise is.
+    private struct Chance {
+        var state: UInt64 = 7
+        mutating func next() -> Double {
+            (0..<12).reduce(-6) { sum, _ in
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                return sum + Double(state >> 40) / Double(1 << 24)
+            }
+        }
+    }
+    /// A plain wall on the left, and stripes three dots wide on the right, 512 by 288, with noise as strong as `noise`, of all from 0 to 1.
+    private func wall(noise: Double) -> [Double] {
+        var chance = Chance()
+        return (0..<512 * 288).map { (at: Int) -> Double in
+            let x = at % 512, base = x < 256 ? 0.4 + Double(at / 512) * 0.0002 : x / 3 % 2 == 0 ? 0.3 : 0.5
+            return base + chance.next() * noise
+        }
+    }
+    /// How much the dots of the wall differ from the wall without noise, and those of the stripes from theirs.
+    private func left(_ seen: [Double]) -> (wall: Double, stripes: Double) {
+        let clean = wall(noise: 0)
+        func apart(_ columns: Range<Int>) -> Double {
+            var sum = 0.0, count = 0.0
+            for y in 16..<272 { for x in columns {
+                let d = seen[y * 512 + x] - clean[y * 512 + x]
+                (sum, count) = (sum + d * d, count + 1)
+            } }
+            return (sum / count).squareRoot()
+        }
+        return (apart(16..<236), apart(276..<496))
+    }
+
+    /// In the film's ten bits, on the way to where HDR films are made smaller.
+    @Test func noiseComesOffAWallAndStripesStay() throws {
+        let quieter = try #require(PPQuieter(device: device))
+        func quiet(_ dots: [Double]) throws -> [Double] {
+            let light = try texture(.r16Unorm, 512, 288), colour = try texture(.rg16Unorm, 256, 144), copy = try texture(.r16Uint, 512, 288)
+            light.replace(region: MTLRegionMake2D(0, 0, 512, 288), mipmapLevel: 0, withBytes: dots.map { UInt16(($0 * 1023).rounded()) << 6 }, bytesPerRow: 1024)
+            colour.replace(region: MTLRegionMake2D(0, 0, 256, 144), mipmapLevel: 0, withBytes: [UInt16](repeating: 512 << 6, count: 256 * 144 * 2), bytesPerRow: 1024)
+            let commands = try #require(queue.makeCommandBuffer())
+            try #require(quieter.quiet(light, colour: colour, on: commands))
+            let made = try #require(quieter.light), blit = try #require(commands.makeBlitCommandEncoder())
+            blit.copy(from: made, to: copy)
+            blit.endEncoding()
+            commands.commit()
+            commands.waitUntilCompleted()
+            #expect(commands.error == nil)
+            var seen = [UInt16](repeating: 0, count: 512 * 288)
+            copy.getBytes(&seen, bytesPerRow: 1024, from: MTLRegionMake2D(0, 0, 512, 288), mipmapLevel: 0)
+            #expect(seen.allSatisfy { $0 & 63 == 0 }, "ten bits, as the film has them")
+            return seen.map { Double($0 >> 6) / 1023 }
+        }
+        for noise in [0.004, 0.008, 0.015] {
+            let film = wall(noise: noise), before = left(film), after = left(try quiet(film))
+            #expect(after.wall < before.wall * 0.3 && after.stripes < before.stripes * 1.1, "\(noise): \(before) and \(after)")
+        }
+        // A step of the ten bits is 0.001.
+        let clean = left(try quiet(wall(noise: 0)))
+        #expect(clean.wall < 0.0008 && clean.stripes < 0.0008, "\(clean)")
+    }
+
+    /// The same for ordinary films, which are drawn.
+    @Test func noiseComesOffAnOrdinaryFilm() throws {
+        let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+        func draw(_ names: [String], _ dots: [Double]) throws -> [Double] {
+            try #require(graph.prepare(names), Comment(rawValue: graph.failure ?? ""))
+            let luma = try texture(.r8Unorm, 512, 288), chroma = try texture(.rg8Unorm, 256, 144), shown = try texture(.rgba16Float, 512, 288)
+            luma.replace(region: MTLRegionMake2D(0, 0, 512, 288), mipmapLevel: 0, withBytes: dots.map { UInt8(($0 * 219 + 16).rounded()) }, bytesPerRow: 512)
+            chroma.replace(region: MTLRegionMake2D(0, 0, 256, 144), mipmapLevel: 0, withBytes: [UInt8](repeating: 128, count: 256 * 144 * 2), bytesPerRow: 512)
+            var buffer: CVPixelBuffer?
+            CVPixelBufferCreate(nil, 512, 288, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, nil, &buffer)
+            let commands = try #require(queue.makeCommandBuffer())
+            #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(try #require(buffer)), to: shown, command: commands), Comment(rawValue: graph.failure ?? ""))
+            commands.commit()
+            commands.waitUntilCompleted()
+            #expect(commands.error == nil)
+            var seen = [Float16](repeating: 0, count: 512 * 288 * 4)
+            shown.getBytes(&seen, bytesPerRow: 4096, from: MTLRegionMake2D(0, 0, 512, 288), mipmapLevel: 0)
+            return stride(from: 1, to: seen.count, by: 4).map { Double(seen[$0]) }
+        }
+        let film = wall(noise: 0.008), before = left(try draw([], film)), after = left(try draw([Shaders.lessNoise], film)), old = left(try draw(["Anime4K_Denoise_Bilateral_Mode.glsl"], film))
+        #expect(after.wall < before.wall * 0.3 && after.wall < old.wall * 0.5 && after.stripes < before.stripes * 1.1, "\(before), \(after), \(old) with Anime4K's")
+    }
+
+    @Test func theViewersOwnIsTranslated() throws {
+        let plain = try draw([])
+        let half = try own("""
+        //!PARAM amount
+        //!TYPE float
+        //!MINIMUM 0
+        //!MAXIMUM 1
+        0.5
+
+        //!HOOK MAIN
+        //!BIND HOOKED
+        //!DESC darker
+        vec4 hook() { vec4 c = HOOKED_texOff(vec2(0.0)); return vec4(c.rgb * amount, c.a); }
+        """)
+        let dots = try draw([half])
+        #expect(zip(dots, plain).enumerated().allSatisfy { $0.offset % 4 == 3 || abs(Float($0.element.0) - Float($0.element.1) / 2) < 0.02 })
+        // Changed, it is another shader.
+        #expect(apart(try draw([try own("//!HOOK MAIN\n//!BIND HOOKED\n//!DESC same\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n")]), plain) < 0.003)
+    }
+
+    /// What goes to light or to where sizing is gentle has to come back as it was.
+    @Test(arguments: ["LUMA", "CHROMA", "MAIN", "LINEAR", "SIGMOID", "PREKERNEL", "POSTKERNEL", "SCALED", "OUTPUT"])
+    func everyPlaceIsThere(hook: String) throws {
+        let same = try own("//!HOOK \(hook)\n//!BIND HOOKED\n//!DESC \(hook)\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n", "\(hook).glsl")
+        #expect(apart(try draw([same]), try draw([])) < 0.003)
+    }
+
+    @Test func aBrokenOneSaysSo() throws {
+        let broken = try own("//!HOOK MAIN\n//!BIND HOOKED\n//!DESC no\nvec4 hook() { return nothing; }\n")
+        let path = folder.appending(path: broken).path(percentEncoded: false)
+        #expect(SMPVMetalGraph.problem(with: path, directory: SMPVEnhancedHDR.directory(), needsMPV: nil) != nil)
+        #expect(try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory())).prepare([broken]) == false)
+    }
+
+    // MARK: Anime4K on the neural engine
+
+    /// Only where nothing changes the picture before it is restored.
+    @Test func findsWhatTheNeuralEngineCanDoOfAnime4K() {
+        func engine(_ names: [String]) -> String? { SMPVFrameStage.engine(for: names)?.replacingOccurrences(of: "Neural engine ", with: "") }
+        #expect(engine(ShaderSet.anime4K(size: 3)) == "Anime4K_Restore_CNN_UL")
+        #expect(engine(ShaderSet.anime4K(size: 3, soft: true)) == "Anime4K_Restore_CNN_Soft_UL")
+        #expect(engine(ShaderSet.anime4K(size: 2)) == "Anime4K_Restore_CNN_VL")
+        #expect(engine([Shaders.betweenPictures] + ShaderSet.anime4K(size: 2, soft: true)) == "Anime4K_Restore_CNN_Soft_VL")
+        #expect(engine(["Anime4K_Restore_CNN_UL.glsl"]) == "Anime4K_Restore_CNN_UL")
+        // The small ones are quick as they are.
+        for names in [ShaderSet.anime4K(size: 1), ShaderSet.anime4K(size: 0), ["Anime4K_Denoise_Bilateral_Mode.glsl"] + ShaderSet.anime4K(size: 3), [Shaders.lessNoise] + ShaderSet.anime4K(size: 3),
+                      ["Deband"] + ShaderSet.anime4K(size: 3), ShaderSet.anime4K(size: 3) + ["CfL_Prediction.glsl"], []] {
+            #expect(engine(names) == nil, "\(names)")
+        }
+        #expect(engine(["ArtCNN_C4F16.glsl"]) == "ArtCNN_C4F16")
+    }
+
+    /// Flat shapes with lines around them and a little noise, in colour, as in a drawing.
+    private func drawing(_ width: Int, _ height: Int) throws -> CVPixelBuffer {
+        var made: CVPixelBuffer?
+        let about = [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, about, &made)
+        let frame = try #require(made)
+        CVPixelBufferLockBaseAddress(frame, [])
+        defer { CVPixelBufferUnlockBaseAddress(frame, []) }
+        for plane in 0..<2 {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self)
+            let row = CVPixelBufferGetBytesPerRowOfPlane(frame, plane), step = plane + 1
+            for y in 0..<height / step {
+                for x in 0..<width / step {
+                    let wave = sin(Double(x * step) / 23) + cos(Double(y * step) / 17)
+                    if plane == 0 {
+                        start[y * row + x] = UInt8((abs(wave) < 0.12 ? 30 : wave > 0 ? 180 : 90) + (x * 7 + y * 13) % 5)
+                    } else {
+                        start[y * row + x * 2] = wave > 0 ? 110 : 150
+                        start[y * row + x * 2 + 1] = wave > 0 ? 160 : 115
+                    }
+                }
+            }
+        }
+        return frame
+    }
+
+    private func planes(_ frame: CVPixelBuffer) throws -> (MTLTexture, MTLTexture) {
+        CVPixelBufferLockBaseAddress(frame, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
+        let made = try (0..<2).map { plane in
+            let width = CVPixelBufferGetWidthOfPlane(frame, plane), height = CVPixelBufferGetHeightOfPlane(frame, plane)
+            let one = try texture(plane == 0 ? .r8Unorm : .rg8Unorm, width, height)
+            one.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)),
+                        bytesPerRow: CVPixelBufferGetBytesPerRowOfPlane(frame, plane))
+            return one
+        }
+        return (made[0], made[1])
+    }
+
+    private func draw(_ frame: CVPixelBuffer, _ names: [String], _ larger: SMPVLarger?, waits: Bool = false, to width: Int, _ height: Int) throws -> [Float16] {
+        let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+        try #require(graph.prepare(names), Comment(rawValue: graph.failure ?? ""))
+        (graph.larger, graph.waitsForLarger) = (larger, waits)
+        let (luma, chroma) = try planes(frame), shown = try texture(.rgba16Float, width, height), commands = try #require(queue.makeCommandBuffer())
+        #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(frame), to: shown, command: commands), Comment(rawValue: graph.failure ?? ""))
+        commands.commit()
+        commands.waitUntilCompleted()
+        #expect(commands.error == nil)
+        var dots = [Float16](repeating: 0, count: width * height * 4)
+        shown.getBytes(&dots, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return dots
+    }
+
+    /// The curves as they are written down, worked out dot by dot: Lanczos to enlarge, the fitted waves to reduce (Kaiser's window beyond them), and for colour the same with
+    /// its own dots in between, or Catmull-Rom where the film isn't larger than the picture both ways.
+    private func byHand(_ frame: CVPixelBuffer, to width: Int, _ height: Int) throws -> [Float] {
+        CVPixelBufferLockBaseAddress(frame, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
+        let film = (CVPixelBufferGetWidth(frame), CVPixelBufferGetHeight(frame))
+        func plane(_ plane: Int, _ part: Int) throws -> (Int, Int) -> Double {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self)
+            let row = CVPixelBufferGetBytesPerRowOfPlane(frame, plane), step = plane + 1
+            return { x, y in Double(start[min(max(y, 0), film.1 / step - 1) * row + min(max(x, 0), film.0 / step - 1) * step + part]) }
+        }
+        func catmull(_ x: Double) -> Double { x < 1 ? (1.5 * x - 2.5) * x * x + 1 : x < 2 ? ((-0.5 * x + 2.5) * x - 4) * x + 2 : 0 }
+        func bessel(_ x: Double) -> Double {
+            var sum = 1.0, part = 1.0
+            for k in 1..<25 {
+                part *= x * x / Double(4 * k * k)
+                sum += part
+            }
+            return sum
+        }
+        /// As far as six dots of the screen, and never more than twelve of the film.
+        func window(_ x: Double, _ far: Double) -> Double {
+            let waves = abs(far - 6) < 1e-6 ? [0.08327692, 0.16802312, 0.16470869, 0.16945526, 0.16259465, 0.17328906, 0.08348217, -0.00664444]
+                : abs(far - 4) < 1e-6 ? [0.12479903, 0.25575259, 0.24089960, 0.26471258, 0.12201845, -0.01013610, 0.00499391, -0.00188000] : []
+            if waves.isEmpty { return kaiser(x, far) }
+            return x < far ? waves.enumerated().reduce(0) { $0 + $1.element * cos(.pi * Double($1.offset) * x / far) } : 0
+        }
+        func kaiser(_ x: Double, _ far: Double) -> Double {
+            guard x < far else { return 0 }
+            let at = Double.pi * 1.04 * x
+            return (at < 1e-4 ? 1 : sin(at) / at) * bessel(4 * (1 - x * x / far / far).squareRoot())
+        }
+        func lanczos(_ x: Double) -> Double { x < 1e-4 ? 1 : x < 3 ? 3 * sin(.pi * x) * sin(.pi * x / 3) / (.pi * .pi * x * x) : 0 }
+        /// One line of dots at another size, held back beside edges.
+        func line(_ from: Int, _ to: Int, _ value: (Int) -> Double) -> [Double] {
+            if from == to { return (0..<to).map(value) }
+            let ratio = Double(to) / Double(from), larger = ratio > 1
+            return (0..<to).map { at in
+                let centre = (Double(at) + 0.5) / ratio - 0.5, near = Int(floor(centre)), far = min(6, 12 * ratio), reach = larger ? 3 : Int(ceil(far / ratio)) + 1
+                var sum = 0.0, total = 0.0
+                for i in near - reach...near + reach + 1 {
+                    let away = abs(Double(i) - centre), share = larger ? lanczos(away) : window(away * ratio, far)
+                    (sum, total) = (sum + share * value(i), total + share)
+                }
+                let more = larger ? 0 : 1, mixed = sum / total, sides = (Int(floor(centre + 1e-4)) - more...Int(ceil(centre - 1e-4)) + more).map(value)
+                let held = larger ? 0.8 : 0.5
+                return mixed * (1 - held) + held * min(max(mixed, sides.min()!), sides.max()!)
+            }
+        }
+        let light = try plane(0, 0), blue = try plane(1, 0), red = try plane(1, 1), isSmaller = width < film.0 && height < film.1
+        /// Brightness gets smaller as light, four dots of the screen to each side.
+        func lit(_ from: Int, _ to: Int, _ value: (Int) -> Double) -> [Double] {
+            (0..<to).map { at in
+                let step = Double(from) / Double(to), centre = (Double(at) + 0.5) * step - 0.5, far = min(4, 12 / step)
+                var sum = 0.0, total = 0.0
+                for i in Int(ceil(centre - far * step))...Int(floor(centre + far * step)) {
+                    let share = kaiser(abs(Double(i) - centre) / step, far)
+                    (sum, total) = (sum + share * value(i), total + share)
+                }
+                let mixed = sum / total, sides = (Int(floor(centre + 1e-4)) - 1...Int(ceil(centre - 1e-4)) + 1).map(value)
+                return mixed * 0.5 + 0.5 * min(max(mixed, sides.min()!), sides.max()!)
+            }
+        }
+        func square(_ value: Double) -> Double { let share = (value - 16) / 219; return share * abs(share) }
+        let rows = (0..<film.1).map { y in isSmaller ? lit(film.0, width) { x in square(light(x, y)) } : line(film.0, width) { x in light(x, y) } }
+        let columns = (0..<width).map { x in
+            let column = { (y: Int) in rows[min(max(y, 0), film.1 - 1)][x] }
+            return isSmaller ? lit(film.1, height, column).map { ($0 < 0 ? -1 : 1) * abs($0).squareRoot() * 219 + 16 } : line(film.1, height, column)
+        }
+        // The colour of a film that gets smaller, one way at a time, `step` dots of its own apart.
+        func tint(_ to: Int, _ step: Double, _ begin: Double, _ value: (Int) -> Double) -> [Double] {
+            (0..<to).map { at in
+                let centre = begin + Double(at) * step, wide = max(1, step), far = min(4 * wide, 12)
+                var sum = 0.0, total = 0.0
+                for i in Int(ceil(centre - far))...Int(floor(centre + far)) {
+                    let share = window(abs(Double(i) - centre) / wide, far / wide)
+                    (sum, total) = (sum + share * value(i), total + share)
+                }
+                let mixed = sum / total, sides = (Int(floor(centre + 1e-4)) - 1...Int(ceil(centre - 1e-4)) + 1).map(value)
+                return mixed * 0.5 + 0.5 * min(max(mixed, sides.min()!), sides.max()!)
+            }
+        }
+        let across = Double(film.0) / Double(width) / 2, down = Double(film.1) / Double(height) / 2
+        let tints: [[[Double]]] = !isSmaller ? [] : [blue, red].map { part in
+            let rows = (0..<film.1 / 2).map { y in tint(width, across, across / 2 - 0.25) { part($0, y) } }
+            return (0..<width).map { x in tint(height, down, down / 2 - 0.5) { rows[min(max($0, 0), rows.count - 1)][x] } }
+        }
+        var dots = [Float]()
+        for y in 0..<height {
+            for x in 0..<width {
+                // The colour's first dot is at the left edge of the film's first, between its first two rows.
+                let across = ((Double(x) + 0.5) * Double(film.0) / Double(width) - 0.5) / 2
+                let down = ((Double(y) + 0.5) * Double(film.1) / Double(height) - 0.5) / 2 - 0.25
+                var colour = (0.0, 0.0)
+                for j in Int(floor(down)) - 1...Int(floor(down)) + 2 {
+                    for i in Int(floor(across)) - 1...Int(floor(across)) + 2 {
+                        let share = catmull(abs(Double(i) - across)) * catmull(abs(Double(j) - down))
+                        colour = (colour.0 + share * blue(i, j), colour.1 + share * red(i, j))
+                    }
+                }
+                if isSmaller { colour = (tints[0][x][y], tints[1][x][y]) }
+                let bright = (columns[x][y] - 16) / 219, b = (colour.0 - 128) / 224, r = (colour.1 - 128) / 224
+                let colours: [Double] = [bright + 1.5748 * r, bright - 0.187324 * b - 0.468124 * r, bright + 1.8556 * b]
+                dots += colours.map { Float($0) }
+            }
+        }
+        return dots
+    }
+
+    @Test(arguments: [(200, 112), (256, 144), (100, 60), (99, 61), (128, 72), (160, 72), (128, 90)], [false, true])
+    func sizesAsTheCurvesSay(size: (width: Int, height: Int), throughAShader: Bool) throws {
+        let (width, height) = size
+        let frame = try drawing(128, 72)
+        CVBufferSetAttachment(frame, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        // Colour that a shader had in its hands is sized as well as the film's own.
+        let same = throughAShader ? [try own("//!HOOK CHROMA\n//!BIND HOOKED\n//!DESC same\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n", "same.glsl")] : []
+        let drawn = try draw(frame, same, nil, to: width, height), right = try byHand(frame, to: width, height)
+        // The chip mixes two dots in steps of 1/256, which can show in colour, and once more where a shader reads them before.
+        let off = right.indices.map { abs(right[$0] - Float(drawn[$0 / 3 * 4 + $0 % 3])) }, worst = right.indices.max { off[$0] < off[$1] } ?? 0
+        #expect(off[worst] < (throughAShader ? 0.009 : 0.006), "\(width) by \(height): \(off[worst]) at \(worst / 3 % width), \(worst / 3 / width), part \(worst % 3): \(drawn[worst / 3 * 4 + worst % 3]) instead of \(right[worst])")
+    }
+
+    /// Stripes nearly as fine as the smaller picture can show. The plain way keeps four fifths of them.
+    @Test func fineDetailStaysWhenAFilmGetsSmaller() throws {
+        let (width, height, to, high) = (384, 32, 242, 20)
+        let frame = try drawing(width, height)
+        CVPixelBufferLockBaseAddress(frame, [])
+        for plane in 0..<2 {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self)
+            for y in 0..<height / (plane + 1) {
+                for x in 0..<width { start[y * CVPixelBufferGetBytesPerRowOfPlane(frame, plane) + x] = plane == 0 ? UInt8((16 + 219 * stripe(x, 1.5868)).rounded()) : 128 }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(frame, [])
+        let dots = try draw(frame, [], nil, to: to, high)
+        try keepsStripes((0..<to).map { Float(dots[(high / 2 * to + $0) * 4]) })
+    }
+
+    /// Stripes too fine for the screen become the grey that the eye makes of them, which has half the light and not half the number.
+    @Test func whatIsTooFineKeepsItsLight() throws {
+        let (width, height, to, high) = (384, 32, 242, 20)
+        let frame = try drawing(width, height)
+        CVPixelBufferLockBaseAddress(frame, [])
+        for plane in 0..<2 {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self)
+            for y in 0..<height / (plane + 1) {
+                for x in 0..<width { start[y * CVPixelBufferGetBytesPerRowOfPlane(frame, plane) + x] = plane == 1 ? 128 : x % 2 == 0 ? 60 : 200 }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(frame, [])
+        let dots = try draw(frame, [], nil, to: to, high), row = (12..<to - 12).map { Double(dots[(high / 2 * to + $0) * 4]) }
+        let dark = 44.0 / 219, bright = 184.0 / 219, right = ((dark * dark + bright * bright) / 2).squareRoot()
+        #expect(abs(row.reduce(0, +) / Double(row.count) - right) < 0.01, "\(row.reduce(0, +) / Double(row.count)) instead of \(right)")
+    }
+
+    private func stripe(_ x: Int, _ step: Float) -> Float { 0.5 + 0.05 * sin(Float.pi * 0.8 / step * Float(x) + 0.3) }
+    private func keepsStripes(_ all: [Float]) throws {
+        let row = all[12..<all.count - 12], mean = row.reduce(0, +) / Float(row.count)
+        let kept = (row.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Float(row.count) * 2).squareRoot() / 0.05
+        #expect(kept > 0.9 && kept < 1.04, "\(kept) of the stripes")
+        #expect(abs(mean - 0.5) < 0.004, "as bright as before: \(mean)")
+    }
+
+    /// HDR and Dolby Vision keep the film's own values and all it says about each picture, and only its size is another.
+    @Test(arguments: [true, false]) func hdrGetsSmallerWithAllThatTheFilmSays(full: Bool) throws {
+        let (width, height) = (384, 216), step = 1.5868, dots = PPSmaller.dots(for: CGSize(width: 242, height: 136.1), in: CGSize(width: 242, height: 167))
+        #expect(dots == CGSize(width: 242, height: 136) && PPSmaller.dots(for: CGSize(width: 300, height: 167), in: CGSize(width: 242, height: 167)) == CGSize(width: 242, height: 166))
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &made)
+        let film = try #require(made), says = Data([1, 2, 3])
+        CVPixelBufferLockBaseAddress(film, [])
+        for plane in 0..<2 {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(film, plane)).assumingMemoryBound(to: UInt16.self)
+            let row = CVPixelBufferGetBytesPerRowOfPlane(film, plane) / 2
+            for y in 0..<height / (plane + 1) {
+                for x in 0..<width {
+                    let light = UInt16((64 + 876 * stripe(x, Float(step))).rounded()), colour: UInt16 = x % 2 == 0 ? 400 : 600
+                    start[y * row + x] = (plane == 0 ? light : colour) << 6
+                }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(film, [])
+        CVBufferSetAttachment(film, "DolbyVisionRPUData" as CFString, says as CFData, .shouldPropagate)
+        CVBufferSetAttachment(film, kCVImageBufferChromaLocationTopFieldKey, kCVImageBufferChromaLocation_Left, .shouldPropagate)
+        CVBufferSetAttachment(film, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ, .shouldPropagate)
+        CVBufferSetAttachment(film, kCVImageBufferCleanApertureKey, [kCVImageBufferCleanApertureWidthKey: width, kCVImageBufferCleanApertureHeightKey: height] as CFDictionary, .shouldPropagate)
+        let smaller = try #require(PPSmaller(device: device)), textures = try #require(PPFrameTextures(device: device)), commands = try #require(queue.makeCommandBuffer())
+        smaller.full = full
+        let held = NSMutableArray()
+        let light = try #require(textures.texture(of: film, plane: 0, format: .r16Uint, usage: .shaderRead, keep: held))
+        let colour = try #require(textures.texture(of: film, plane: 1, format: .rg16Uint, usage: .shaderRead, keep: held))
+        var result = kCVReturnSuccess
+        let small = try #require(smaller.encode(light, colour: colour, like: film, to: dots, step: step, on: commands, keep: held, result: &result))
+        #expect(result == kCVReturnSuccess)
+        commands.commit()
+        commands.waitUntilCompleted()
+        #expect(commands.error == nil && CVPixelBufferGetWidth(small) == 242 && CVPixelBufferGetHeight(small) == 136)
+        #expect(CVBufferCopyAttachment(small, "DolbyVisionRPUData" as CFString, nil) as? Data == says)
+        #expect(CVBufferCopyAttachment(small, kCVImageBufferTransferFunctionKey, nil) as? String == kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String)
+        #expect(CVBufferCopyAttachment(small, kCVImageBufferCleanApertureKey, nil) == nil)
+        #expect(smaller.full == full && CVPixelBufferGetPixelFormatType(small) == (full ? kCVPixelFormatType_444YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange))
+        #expect(CVPixelBufferGetWidthOfPlane(small, 1) == (full ? 242 : 121) && CVPixelBufferGetHeightOfPlane(small, 1) == (full ? 136 : 68))
+        #expect((CVBufferCopyAttachment(small, kCVImageBufferChromaLocationTopFieldKey, nil) == nil) == full)
+        CVPixelBufferLockBaseAddress(small, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(small, .readOnly) }
+        let first = try #require(CVPixelBufferGetBaseAddressOfPlane(small, 0)).assumingMemoryBound(to: UInt16.self) + 70 * (CVPixelBufferGetBytesPerRowOfPlane(small, 0) / 2)
+        try keepsStripes((0..<242).map { (Float(first[$0] >> 6) - 64) / 876 })
+        let second = try #require(CVPixelBufferGetBaseAddressOfPlane(small, 1)).assumingMemoryBound(to: UInt16.self) + 40 * (CVPixelBufferGetBytesPerRowOfPlane(small, 1) / 2)
+        #expect((0..<(full ? 484 : 242)).allSatisfy { abs(Int(second[$0] >> 6) - ($0 % 2 == 0 ? 400 : 600)) <= 1 })
+    }
+
+    /// Each way two lines are made at once. Slopes stay slopes, and which way they go shows whether every dot came to its place, in light and both colours.
+    /// Two are in another shape than the film, lower and higher than its own. The last ones get larger, or stay as large as they are.
+    @Test(arguments: [(true, true, 242, 136), (true, false, 242, 136), (false, true, 242, 136), (false, false, 242, 136), (true, true, 242, 96), (false, true, 242, 240),
+                      (true, true, 484, 272), (true, false, 484, 272), (true, true, 384, 216), (true, false, 384, 216)])
+    func hdrIsSizedWithEveryDotInItsPlace(full: Bool, isHLG: Bool, to: Int, high: Int) throws {
+        let (width, height) = (384, 216), step = 384 / Double(to), rows = [136, 272, 216].contains(high) ? step : 216 / Double(high)
+        let slopes: [(across: Double, down: Double, start: Double)] = [(1, 2, 100), (2, 0.5, 200), (-1.5, 3, 500)]
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &made)
+        let film = try #require(made)
+        func dots(_ picture: CVPixelBuffer, _ part: Int) throws -> (UnsafeMutablePointer<UInt16>, row: Int, every: Int) {
+            let plane = min(part, 1), start = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, plane)).assumingMemoryBound(to: UInt16.self)
+            return (start + (part == 2 ? 1 : 0), CVPixelBufferGetBytesPerRowOfPlane(picture, plane) / 2, plane + 1)
+        }
+        CVPixelBufferLockBaseAddress(film, [])
+        for part in 0..<3 {
+            let (start, row, every) = try dots(film, part), slope = slopes[part]
+            for y in 0..<height / every {
+                for x in 0..<width / every { start[y * row + x * every] = UInt16((slope.start + slope.across * Double(x) + slope.down * Double(y)).rounded()) << 6 }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(film, [])
+        if isHLG {
+            CVBufferSetAttachment(film, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_ITU_R_2100_HLG, .shouldPropagate)
+            // As Apple's decoder hands over a film that doesn't say where its colour lies. In HDR that is on the upper row.
+            CVBufferSetAttachment(film, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_2020, .shouldPropagate)
+            CVBufferSetAttachment(film, kCVImageBufferChromaLocationTopFieldKey, kCVImageBufferChromaLocation_Left, .shouldPropagate)
+        } else { CVBufferSetAttachment(film, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate) }
+        let smaller = try #require(PPSmaller(device: device)), textures = try #require(PPFrameTextures(device: device)), commands = try #require(queue.makeCommandBuffer())
+        smaller.full = full
+        smaller.down = rows
+        let held = NSMutableArray()
+        let light = try #require(textures.texture(of: film, plane: 0, format: .r16Uint, usage: .shaderRead, keep: held))
+        let colour = try #require(textures.texture(of: film, plane: 1, format: .rg16Uint, usage: .shaderRead, keep: held))
+        var result = kCVReturnSuccess
+        let small = try #require(smaller.encode(light, colour: colour, like: film, to: CGSize(width: to, height: high), step: step, on: commands, keep: held, result: &result))
+        commands.commit()
+        commands.waitUntilCompleted()
+        #expect(commands.error == nil)
+        #expect((CVBufferCopyAttachment(small, kCVImageBufferChromaLocationTopFieldKey, nil) as? String == kCVImageBufferChromaLocation_TopLeft as String) == (isHLG && !full))
+        CVPixelBufferLockBaseAddress(small, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(small, .readOnly) }
+        // Around the middle of both. Colour begins at the left edge, between two rows or on the upper one.
+        let below = isHLG ? 0 : 0.5
+        let left = Double(width) / 2 - 0.5 - (Double(to) / 2 - 0.5) * step, top = Double(height) / 2 - 0.5 - (Double(high) / 2 - 0.5) * rows
+        for part in 0..<3 {
+            // In full colour has as many dots as light, still two values beside each other.
+            let (start, row, every) = try dots(small, part), slope = slopes[part], half = part > 0, each = full ? 1 : every
+            var (most, sum, count) = (0.0, 0.0, 0.0)
+            for y in 12..<high / each - 12 {
+                for x in 12..<to / each - 12 {
+                    let across = half ? (left + Double(each * x) * step) / 2 : left + Double(x) * step
+                    let down = half ? (top + (Double(each * y) + (full ? 0 : below)) * rows - below) / 2 : top + Double(y) * rows
+                    let off = Double(start[y * row + x * every] >> 6) - slope.start - slope.across * across - slope.down * down
+                    most = max(most, abs(off))
+                    sum += off
+                    count += 1
+                }
+            }
+            // As many dots as the film has are the film's own.
+            if to == width, part == 0 { #expect(most <= 0.5, "light changed by \(most)") }
+            #expect(most < (to > width ? 2.6 : 1.6), "part \(part): \(most) of 1023")
+            // Every second value of colour lay between two whole ones and went up. Colour from another row would be off by more than that on average.
+            #expect(abs(sum / count - (half ? 0.25 : 0)) < 0.2, "part \(part): \(sum / count) on average")
+        }
+    }
+
+    /// Bars of other colours, some of them only three of the film's dots wide, as a disc would hold them: light for every dot, and colour for every fourth.
+    private func bars(_ width: Int, _ height: Int) throws -> CVPixelBuffer {
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &made)
+        let film = try #require(made), kinds: [[Double]] = [[300, 460, 640], [620, 610, 420], [480, 400, 560], [700, 520, 500]]
+        var dots = [[Double]](), wide = 3, kind = 0
+        while dots.count < width { for _ in 0..<wide { dots.append(kinds[kind % 4]) }; kind += 1; wide = 3 + (wide * 5 + kind) % 11 }
+        let shares: [(Int, Double)] = [(-3, -1), (-1, 9), (0, 16), (1, 9), (3, -1)]
+        CVPixelBufferLockBaseAddress(film, [])
+        for plane in 0..<2 {
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(film, plane)).assumingMemoryBound(to: UInt16.self), row = CVPixelBufferGetBytesPerRowOfPlane(film, plane) / 2
+            for y in 0..<height / (plane + 1) {
+                for x in 0..<width {
+                    // Every sixteen rows the bars are a dot further, so that the picture isn't the same all the way down.
+                    func own(_ at: Int, _ part: Int) -> Double { dots[min(max(at + y * (plane + 1) / 16, 0), width - 1)][part] }
+                    let value = plane == 0 ? own(x, 0) : shares.reduce(0) { $0 + own(x / 2 * 2 + $1.0, 1 + x % 2) * $1.1 } / 32
+                    start[y * row + x] = UInt16(value.rounded()) << 6
+                }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(film, [])
+        CVBufferSetAttachment(film, kCVImageBufferChromaLocationTopFieldKey, kCVImageBufferChromaLocation_TopLeft, .shouldPropagate)
+        CVBufferSetAttachment(film, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ, .shouldPropagate)
+        return film
+    }
+
+    /// The film made as large as the screen: light, blue and red of every dot.
+    private func sized(_ film: CVPixelBuffer, to: Int, _ high: Int, step: Double, follows: Bool) throws -> [[Float]] {
+        let smaller = try #require(PPSmaller(device: device)), textures = try #require(PPFrameTextures(device: device)), commands = try #require(queue.makeCommandBuffer())
+        #expect(smaller.follows)
+        smaller.follows = follows
+        let held = NSMutableArray()
+        let light = try #require(textures.texture(of: film, plane: 0, format: .r16Uint, usage: .shaderRead, keep: held))
+        let colour = try #require(textures.texture(of: film, plane: 1, format: .rg16Uint, usage: .shaderRead, keep: held))
+        var result = kCVReturnSuccess
+        let small = try #require(smaller.encode(light, colour: colour, like: film, to: CGSize(width: to, height: high), step: step, on: commands, keep: held, result: &result))
+        commands.commit()
+        commands.waitUntilCompleted()
+        #expect(commands.error == nil)
+        return try inTenBits(small)
+    }
+
+    /// Colour gets back what a disc doesn't store, where it goes together with light. The graphics chip has to do the same sums as this, in every place.
+    @Test func hdrColourFollowsLight() throws {
+        let (width, height, to, high) = (384, 216, 242, 136), film = try bars(width, height)
+        let without = try sized(film, to: to, high, step: 1.5868, follows: false), with = try sized(film, to: to, high, step: 1.5868, follows: true)
+        #expect(without[0] == with[0], "light stays as it was")
+        // Colour comes in here with ten bits, and there with sixteen.
+        try follows(film, without, with, to, high, beside: 0.2307, two: -0.0603, more: 1, sharp: 3, instead: 1, least: 3, trust: 10, place: (0, 0))
+    }
+
+    /// The same where a network has made light and colour larger. What it would make doesn't matter here, so it gives the film's own dots.
+    @Test func colourOfALargerFilmFollowsLight() throws {
+        let (width, height, to, high, step) = (384, 216, 484, 272, 0.7934), film = try bars(width, height), larger = SMPVLarger()
+        (larger.width, larger.height, larger.scale, larger.offset, larger.tintRows) = (UInt(width), UInt(height), 1, 0, UInt(height))
+        let dots = try inTenBits(film)
+        func given(_ rows: Int, _ value: (Int, Int) -> Float) throws -> MTLTexture {
+            let what = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float, width: width, height: rows, mipmapped: false), one = try #require(device.makeTexture(descriptor: what))
+            one.replace(region: MTLRegionMake2D(0, 0, width, rows), mipmapLevel: 0, withBytes: (0..<width * rows).map { value($0 % width, $0 / width) }, bytesPerRow: width * 4)
+            return one
+        }
+        larger.luma = try given(height) { x, y in
+            let light: Float = dots[0][y * width + x]
+            return (light - 64) / 876
+        }
+        // Blue, and red below it.
+        larger.tint = try given(height * 2) { x, y in
+            let row = y % height / 2, colour: Float = dots[1 + y / height][row * (width / 2) + x / 2]
+            return (colour - 512) / 896
+        }
+        func made(_ follows: Bool) throws -> [[Float]] {
+            let sizer = try #require(PPLarger(device: device)), commands = try #require(queue.makeCommandBuffer()), held = NSMutableArray()
+            #expect(sizer.follows)
+            sizer.follows = follows
+            var result = kCVReturnSuccess
+            let picture = try #require(sizer.encode(larger, like: film, to: CGSize(width: to, height: high), step: step, on: commands, keep: held, result: &result))
+            commands.commit()
+            commands.waitUntilCompleted()
+            #expect(commands.error == nil)
+            return try inTenBits(picture)
+        }
+        let without = try made(false), with = try made(true)
+        #expect(without[0] == with[0], "light stays as it was")
+        try follows(film, without, with, to, high, step: step, beside: 0.2046, two: -0.0453, more: 1.5, sharp: 4, instead: 1, least: 10, trust: 6.5, place: (0, 0))
+    }
+
+    /// Light, blue and red of a picture in ten bits, each by itself.
+    private func inTenBits(_ picture: CVPixelBuffer) throws -> [[Float]] {
+        CVPixelBufferLockBaseAddress(picture, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(picture, .readOnly) }
+        return try (0..<3).map { part in
+            let plane = min(part, 1), start = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, plane)).assumingMemoryBound(to: UInt16.self)
+            let row = CVPixelBufferGetBytesPerRowOfPlane(picture, plane) / 2, wide = CVPixelBufferGetWidthOfPlane(picture, plane), high = CVPixelBufferGetHeightOfPlane(picture, plane)
+            return (0..<wide * high).map { Float(start[$0 / wide * row + $0 % wide * (plane + 1) + (part == 2 ? 1 : 0)] >> 6) }
+        }
+    }
+
+    /// The same for ordinary films, whose light and colour have met by then: 4K, and one that is enlarged.
+    @Test(arguments: [(242, 136), (484, 272)]) func colourFollowsLight(to: Int, high: Int) throws {
+        let (width, height) = (384, 216), film = try bars(width, height), smaller = to < width
+        CVBufferSetAttachment(film, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        CVBufferSetAttachment(film, kCVImageBufferChromaLocationTopFieldKey, kCVImageBufferChromaLocation_Left, .shouldPropagate)
+        func drawn(_ follows: Bool) throws -> [[Float]] {
+            let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+            try #require(graph.prepare([]), Comment(rawValue: graph.failure ?? ""))
+            graph.follows = follows
+            let textures = try #require(PPFrameTextures(device: device)), held = NSMutableArray(), commands = try #require(queue.makeCommandBuffer())
+            let luma = try #require(textures.texture(of: film, plane: 0, format: .r16Unorm, usage: .shaderRead, keep: held))
+            let chroma = try #require(textures.texture(of: film, plane: 1, format: .rg16Unorm, usage: .shaderRead, keep: held)), shown = try texture(.rgba16Float, to, high)
+            #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(film), to: shown, command: commands), Comment(rawValue: graph.failure ?? ""))
+            commands.commit()
+            commands.waitUntilCompleted()
+            #expect(commands.error == nil)
+            var dots = [Float16](repeating: 0, count: to * high * 4)
+            shown.getBytes(&dots, bytesPerRow: to * 8, from: MTLRegionMake2D(0, 0, to, high), mipmapLevel: 0)
+            // Back to light, blue and red in ten bits.
+            var all = [[Float]](repeating: [], count: 3)
+            for i in 0..<to * high {
+                let (r, g, b) = (Float(dots[i * 4]), Float(dots[i * 4 + 1]), Float(dots[i * 4 + 2])), y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                all[0].append(y * 876 + 64)
+                all[1].append((b - y) / 1.8556 * 896 + 512)
+                all[2].append((r - y) / 1.5748 * 896 + 512)
+            }
+            return all
+        }
+        let without = try drawn(false), with = try drawn(true)
+        #expect(zip(without[0], with[0]).allSatisfy { abs($0 - $1) < 2 }, "light stays as it was")
+        try follows(film, without, with, to, high, step: Double(width) / Double(to), beside: smaller ? 0.2307 : 0.2046, two: smaller ? -0.0603 : -0.0453,
+                    more: 1, sharp: smaller ? 1 : 2, instead: smaller ? 0.25 : 0.5, least: 10, trust: 4, place: (0, 0.25), wide: 2)
+    }
+
+    /// Works it out dot by dot, as it is written down in PPFollower.mm: how light and colour go together from the film's own dots, and what comes of it
+    /// from the picture without it. `place` is where the first dot of colour lies, in dots of colour.
+    private func follows(_ film: CVPixelBuffer, _ without: [[Float]], _ with: [[Float]], _ to: Int, _ high: Int, step: Double = 1.5868, beside: Float, two: Float, more: Float, sharp: Float,
+                         instead most: Float, least: Float, trust: Float, place: (across: Double, down: Double), wide size: Int = 4) throws {
+        let own = try inTenBits(film), (width, height) = (CVPixelBufferGetWidth(film), CVPixelBufferGetHeight(film)), (half, low) = (width / 2, height / 2)
+        // Light as soft as colour, where the film's dots of colour are.
+        func shares(_ place: Double) -> [Float] { place > 0 ? [0, 0.5, 0.5] : [0.25, 0.5, 0.25] }
+        let (beyond, below) = (shares(place.across), shares(place.down))
+        let light: [Float] = (0..<half * low).map { at in
+            var sum: Float = 0
+            for b in 0..<3 { for a in 0..<3 {
+                let (x, y) = (min(max(at % half * 2 + a - 1, 0), width - 1), min(max(at / half * 2 + b - 1, 0), height - 1))
+                sum += beyond[a] * below[b] * own[0][y * width + x]
+            } }
+            return sum - 512
+        }
+        let (across, down) = ((half + size - 1) / size, (low + size - 1) / size)
+        let line = [two, beside, 1 - 2 * (beside + two), beside, two]
+        let wide: [Float] = [(beside + 2 * two) / 3, (line[2] + beside + two) / 3, (line[2] + 2 * beside) / 3, (line[2] + beside + two) / 3, (beside + 2 * two) / 3]
+        func dot(_ part: Int, _ x: Int, _ y: Int) -> Float { without[part][min(max(y, 0), high - 1) * to + min(max(x, 0), to - 1)] - 512 }
+        func softer(_ by: [Float]) -> [Float] {
+            (0..<to * high).map { at in
+                var sum: Float = 0
+                for b in 0..<5 { for a in 0..<5 { sum += by[a] * by[b] * dot(0, at % to + a - 2, at / to + b - 2) } }
+                return sum
+            }
+        }
+        let soft = softer(line), softest = softer(wide)
+        for part in 1...2 {
+            func tint(_ x: Int, _ y: Int) -> Float { own[part][min(y, low - 1) * half + min(x, half - 1)] - 512 }
+            func lit(_ x: Int, _ y: Int) -> Float { light[min(y, low - 1) * half + min(x, half - 1)] }
+            // What a dot has that the four it is one of don't all have.
+            func fine(_ value: (Int, Int) -> Float, _ x: Int, _ y: Int) -> Float {
+                let (a, b) = (x / 2 * 2, y / 2 * 2), sum: Float = value(a, b) + value(a + 1, b) + value(a, b + 1) + value(a + 1, b + 1)
+                return value(x, y) - sum / 4
+            }
+            // Means of light and colour, their products, and those of what is finest.
+            let blocks: [[Float]] = (0..<across * down).map { block in
+                var sums = [Float](repeating: 0, count: 7)
+                for i in 0..<size * size {
+                    let (x, y) = (block % across * size + i % size, block / across * size + i / size), l = lit(x, y), c = tint(x, y), detail = fine(lit, x, y), other = fine(tint, x, y)
+                    for (k, value) in [l, c, l * l, l * c, c * c, detail * detail, detail * other].enumerated() { sums[k] += value / Float(size * size) }
+                }
+                return sums
+            }
+            func change(_ block: Int) -> [Float] {
+                var m = [Float](repeating: 0, count: 7)
+                for b in -1...1 { for a in -1...1 {
+                    let share: Float = (a == 0 ? 0.5 : 0.25) * (b == 0 ? 0.5 : 0.25)
+                    let row = min(max(block / across + b, 0), down - 1), column = min(max(block % across + a, 0), across - 1), near = blocks[row * across + column]
+                    for k in 0..<7 { m[k] += near[k] * share }
+                } }
+                let both: Float = m[3] - m[0] * m[1], light: Float = max(m[2] - m[0] * m[0], 0) + 5, tint: Float = max(m[4] - m[1] * m[1], 0) + 4
+                let slope: Float = min(max(both / light, -4), 4), sure: Float = min(both * both / (light * tint), 1), instead: Float = most * sure
+                let has: Float = slope * m[6] / (slope * slope * m[5] + least), gone: Float = (1 - min(max(has, 0), 1)) * min(sure * trust, 1)
+                return [slope * (1 + more * gone), slope * (sharp * gone + instead), instead]
+            }
+            let changes = (0..<across * down).map(change)
+            // Between the middles of blocks, whose own is half a block after its beginning. Both pictures have the same middle.
+            func block(_ at: Int, _ dots: Int, _ film: Int, _ place: Double) -> Float {
+                let there = Double(film) / 2 - 0.5 + (Double(at) - Double(dots) / 2 + 0.5) * step
+                return Float((there / 2 - place - Double(size - 1) / 2) / Double(size))
+            }
+            var off: Float = 0, worst: Float = 0, changed: Float = 0
+            for y in 0..<high { for x in 0..<to {
+                let (u, v) = (block(x, to, width, place.across), block(y, high, height, place.down)), (a, b) = (Int(u.rounded(.down)), Int(v.rounded(.down)))
+                func near(_ k: Int) -> Float {
+                    func one(_ i: Int, _ j: Int) -> Float { changes[min(max(b + j, 0), down - 1) * across + min(max(a + i, 0), across - 1)][k] }
+                    let (p, q) = (u - Float(a), v - Float(b))
+                    let above: Float = one(0, 0) * (1 - p) + one(1, 0) * p, below: Float = one(0, 1) * (1 - p) + one(1, 1) * p
+                    return above * (1 - q) + below * q
+                }
+                var around: Float = 0
+                for j in -1...1 { for i in -1...1 { around += dot(part, x + i, y + j) } }
+                let at = y * to + x, l: Float = dot(0, x, y) - soft[at], detail: Float = soft[at] - softest[at], tint: Float = dot(part, x, y) - around / 9
+                let more: Float = near(0) * l + near(1) * detail - near(2) * tint, wanted: Float = dot(part, x, y) + 512 + min(max(more, -60), 60), is_ = with[part][at]
+                off += abs(is_ - wanted); worst = max(worst, abs(is_ - wanted)); changed += abs(is_ - without[part][at])
+            } }
+            let count = Float(to * high)
+            #expect(off / count < 0.7 && worst < 5, "part \(part): \(off / count) of 1023, \(worst) at most")
+            #expect(changed / count > 2, "part \(part): only \(changed / count) of 1023 were changed")
+        }
+    }
+
+    /// The steps are worked out once and repeated, so what comes next has to be as good as the first of its own graph.
+    @Test(arguments: [[], ShaderSet.anime4K(size: 1), ["FSRCNNX_x2_16-0-4-1.glsl"], ["SSimSuperRes.glsl"]])
+    func theNextPictureIsNotTheOneBefore(set: [String]) throws {
+        let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+        try #require(graph.prepare(set))
+        let frames = try [drawing(320, 180), drawing(320, 180), drawing(200, 120), drawing(320, 180)]
+        for frame in frames[1...] {
+            // Every other row darker, so that it is another picture.
+            CVPixelBufferLockBaseAddress(frame, [])
+            let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, 0)).assumingMemoryBound(to: UInt8.self)
+            for at in 0..<CVPixelBufferGetBytesPerRowOfPlane(frame, 0) * CVPixelBufferGetHeight(frame) { start[at] = start[at] / 2 + 20 }
+            CVPixelBufferUnlockBaseAddress(frame, [])
+        }
+        var seen = [[Float16]]()
+        for (index, frame) in (frames + [frames[0]]).enumerated() {
+            graph.bypass = index == 3
+            let (luma, chroma) = try planes(frame), shown = try texture(.rgba16Float, 512, 288), commands = try #require(queue.makeCommandBuffer())
+            #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(frame), to: shown, command: commands), Comment(rawValue: graph.failure ?? ""))
+            commands.commit()
+            commands.waitUntilCompleted()
+            var dots = [Float16](repeating: 0, count: 512 * 288 * 4)
+            shown.getBytes(&dots, bytesPerRow: 512 * 8, from: MTLRegionMake2D(0, 0, 512, 288), mipmapLevel: 0)
+            seen.append(dots)
+            #expect(dots == (try draw(frame, index == 3 ? [] : set, nil, to: 512, 288)), "picture \(index)")
+        }
+        #expect(seen[0] != seen[1] && seen[0] == seen[4])
+    }
+
+    /// Where only a mouth moves, only that is drawn, and the picture is the one that comes from drawing all of it.
+    @Test(arguments: [0, 1, 2, 3], [1024, 1280]) func onlyWhatChangedIsDrawn(size: Int, width: Int) throws {
+        let set = ShaderSet.anime4K(size: size), height = width * 9 / 16
+        let graph = try #require(SMPVMetalGraph(device: device, directory: SMPVEnhancedHDR.directory()))
+        try #require(graph.prepare(set), Comment(rawValue: graph.failure ?? ""))
+        try #require(graph.reach < 64)
+        let areas = [PPArea(x: 288, y: 160, width: 64, height: 32), PPArea(x: 0, y: 0, width: 32, height: 32), PPArea(x: 608, y: 320, width: 32, height: 40)]
+        let before = try drawing(640, 360), after = try drawing(640, 360), other = try drawing(640, 360)
+        for (frame, places) in [(after, areas), (other, [PPArea(x: 0, y: 0, width: 640, height: 360)])] {
+            CVPixelBufferLockBaseAddress(frame, [])
+            defer { CVPixelBufferUnlockBaseAddress(frame, []) }
+            for plane in 0..<2 {
+                let start = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRowOfPlane(frame, plane)
+                for place in places {
+                    for y in Int(place.y) / (plane + 1)..<Int(place.y + place.height) / (plane + 1) { for x in Int(place.x)..<Int(place.x + place.width) { start[y * row + x] = 255 - start[y * row + x] } }
+                }
+            }
+        }
+        func draw(_ frame: CVPixelBuffer, _ parts: [PPArea]?, on shown: MTLTexture) throws -> [Float16] {
+            graph.areas = parts.map { parts in parts.withUnsafeBytes { Data($0) } }
+            let (luma, chroma) = try planes(frame), commands = try #require(queue.makeCommandBuffer())
+            #expect(graph.encodeVideo(luma, chroma: chroma, as: SMPVVideoOf(frame), to: shown, command: commands), Comment(rawValue: graph.failure ?? ""))
+            commands.commit()
+            commands.waitUntilCompleted()
+            #expect(commands.error == nil)
+            var dots = [Float16](repeating: 0, count: width * height * 4)
+            shown.getBytes(&dots, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            return dots
+        }
+        let shown = try texture(.rgba16Float, width, height), spare = try texture(.rgba16Float, width, height)
+        let whole = try draw(after, nil, on: spare), old = try draw(before, nil, on: shown)
+        // What the steps in between leave behind is from quite another picture.
+        _ = try draw(other, nil, on: spare)
+        let part = try draw(after, areas, on: shown)
+        #expect(part == whole, "\(zip(part, whole).map { abs(Float($0) - Float($1)) }.max() ?? 0) apart")
+        #expect(part != old)
+        // Far from there nothing is touched.
+        shown.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: [Float16](repeating: 7, count: width * height * 4), bytesPerRow: width * 8)
+        let alone = try draw(after, areas, on: shown)
+        #expect(alone[(height * 2 / 3 * width + width / 4) * 4] == 7)
+        #expect(Double(alone.filter { $0 == 7 }.count) > Double(alone.count) * 0.4)
+        #expect(graph.part > 0.05 && graph.part < 0.7, "\(graph.part)")
+        // The same where the neural engine does the lower rows.
+        guard size > 1 else { return }
+        for from in [40, 170, 300] {
+            _ = try draw(before, nil, on: shown)
+            graph.larger = try lower(after, set, from: from)
+            let both = try draw(after, areas, on: shown)
+            graph.larger = nil
+            let most = zip(both, whole).map { abs(Float($0) - Float($1)) }.max() ?? 1
+            #expect(most < 0.004 && graph.part < 0.8, "\(most) apart from row \(from), \(graph.part) of the work")
+        }
+    }
+
+    /// Anime4K makes a picture smaller before a second network enlarges it again. Without a second one that only costs detail.
+    @Test func nothingIsMadeSmallerForNothing() throws {
+        let frame = try drawing(160, 90), set = ["Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K_AutoDownscalePre_x4.glsl"]
+        #expect(try draw(frame, set, nil, to: 448, 252) == draw(frame, [set[0]], nil, to: 448, 252))
+        let more = set + ["Anime4K_Upscale_CNN_x2_S.glsl"]
+        #expect(try draw(frame, more, nil, to: 448, 252) != draw(frame, [more[0], more[2]], nil, to: 448, 252))
+    }
+
+    /// While the neural engine gets ready only its own network is left out.
+    @Test func waitsForTheNeuralEngineWithoutItsNetwork() throws {
+        let frame = try drawing(320, 180), set = ShaderSet.anime4K(size: 3)
+        let waiting = try draw(frame, set, nil, waits: true, to: 512, 288)
+        let without = try draw(frame, set.filter { !$0.contains("Restore_CNN") }, nil, to: 512, 288)
+        #expect(waiting == without)
+        #expect(apart(waiting, try draw(frame, set, nil, to: 512, 288)) > 0.002)
+    }
+
+    /// The lower rows of a picture as the neural engine hands them over, but restored by the shader.
+    private func lower(_ frame: CVPixelBuffer, _ set: [String], from: Int) throws -> SMPVLarger {
+        let width = CVPixelBufferGetWidth(frame), height = CVPixelBufferGetHeight(frame), margin = 4, above = 8
+        let restored = try draw(frame, [set[1]], nil, to: width, height)
+        let across = width + margin * 2, rows = height - from + above + margin
+        // What lies around the part is never looked at.
+        var planes = [Float16](repeating: 7, count: across * rows * 3)
+        for colour in 0..<3 {
+            for y in from..<height { for x in 0..<width { planes[((y - from + above) + colour * rows) * across + x + margin] = restored[(y * width + x) * 4 + colour] } }
+        }
+        let part = try texture(.r16Float, across, rows * 3), larger = SMPVLarger()
+        part.replace(region: MTLRegionMake2D(0, 0, across, rows * 3), mipmapLevel: 0, withBytes: planes, bytesPerRow: across * 2)
+        (larger.luma, larger.width, larger.height, larger.scale) = (part, UInt(width), UInt(height), 1)
+        (larger.rows, larger.margin, larger.from, larger.above) = (UInt(rows), UInt(margin), UInt(from), UInt(above))
+        return larger
+    }
+
+    /// The lower rows restored elsewhere and the others here are the same picture as all of them here, also right where they meet.
+    @Test(arguments: [2, 3], [37, 96, 150]) func aPictureInTwoPartsIsTheSame(size: Int, from: Int) throws {
+        let (width, height) = (320, 180), frame = try drawing(width, height), set = ShaderSet.anime4K(size: size), larger = try lower(frame, set, from: from)
+        let two = try draw(frame, set, larger, to: 512, 288), one = try draw(frame, set, nil, to: 512, 288)
+        let most = zip(two, one).map { abs(Float($0) - Float($1)) }.max() ?? 1
+        #expect(most < 0.004, "\(most)")
+        // And the part does come from there.
+        let part = try #require(larger.luma), across = part.width, rows = part.height
+        part.replace(region: MTLRegionMake2D(0, 0, across, rows), mipmapLevel: 0, withBytes: [Float16](repeating: 0.5, count: across * rows), bytesPerRow: across * 2)
+        let other = try draw(frame, set, larger, to: 512, 288), seam = from * 288 / height, row = 512 * 4
+        #expect(other[..<((seam - 24) * row)] == one[..<((seam - 24) * row)])
+        #expect(apart(Array(other[((seam + 24) * row)...]), Array(one[((seam + 24) * row)...])) > 0.05)
+    }
+
+    /// The picture has to be the one that the shaders draw, only from elsewhere. All of it, or the lower part.
+    @Test(.enabled(if: SMPVFrameStage.engineSpeed > 0), arguments: [ShaderSet.anime4K(size: 2), ShaderSet.anime4K(size: 2, soft: true), ShaderSet.anime4K(size: 3), ShaderSet.anime4K(size: 3, soft: true)], [1, 0.5])
+    func theNeuralEngineDrawsTheSameAnime4K(set: [String], share: Double) async throws {
+        try await compareWithTheNeuralEngine(set, share: share, film: (640, 360), screen: (1024, 576))
+    }
+
+    /// Colour that comes with the brightness is as large as the film. Each of its dots has to land where the film's own dot is.
+    @Test func colourFromANetworkComesToItsPlace() throws {
+        let (width, height) = (128, 72), frame = try drawing(width, height), larger = SMPVLarger()
+        CVBufferSetAttachment(frame, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        let light = try texture(.r16Float, width * 2, height * 2), tint = try texture(.r16Float, width, height * 2)
+        light.replace(region: MTLRegionMake2D(0, 0, width * 2, height * 2), mipmapLevel: 0, withBytes: [Float16](repeating: 0.5, count: width * height * 4), bytesPerRow: width * 4)
+        func blue(_ x: Double, _ y: Double) -> Double { 0.1 * sin(x / 9) + 0.001 * y }
+        func red(_ x: Double, _ y: Double) -> Double { 0.1 * cos(y / 7) - 0.001 * x }
+        let dots = (0..<height * 2).flatMap { y in (0..<width).map { x in Float16(y < height ? blue(Double(x), Double(y)) : red(Double(x), Double(y - height))) } }
+        tint.replace(region: MTLRegionMake2D(0, 0, width, height * 2), mipmapLevel: 0, withBytes: dots, bytesPerRow: width * 2)
+        (larger.luma, larger.width, larger.height, larger.scale) = (light, UInt(width * 2), UInt(height * 2), 1)
+        (larger.tint, larger.tintRows) = (tint, UInt(height))
+        // With the shader's place taken by the network alone, and with bands smoothed before it.
+        for (names, to) in [(["ArtCNN_C4F16_Film.glsl"], 200), (["ArtCNN_C4F16_Film.glsl"], 128), (["Deband", "ArtCNN_C4F16_Film.glsl"], 200)] {
+            let high = to * 9 / 16, drawn = try draw(frame, names, larger, to: to, high)
+            var most = 0.0
+            for y in 8..<high - 8 {
+                for x in 8..<to - 8 {
+                    let across = (Double(x) + 0.5) * Double(width) / Double(to) - 0.5, down = (Double(y) + 0.5) * Double(height) / Double(high) - 0.5, at = (y * to + x) * 4
+                    most = max(most, abs(Double(drawn[at]) - 0.5 - 1.5748 * red(across, down)), abs(Double(drawn[at + 2]) - 0.5 - 1.8556 * blue(across, down)))
+                }
+            }
+            #expect(most < 0.01, "\(names) to \(to): \(most)")
+        }
+        // A shader for colour works on the film's own instead.
+        let names = ["ArtCNN_C4F16_Film.glsl", "KrigBilateral.glsl"], with = try draw(frame, names, larger, to: 200, 112)
+        larger.tint = nil
+        #expect(with == (try draw(frame, names, larger, to: 200, 112)))
+    }
+
+    /// PPlay's own network for films makes brightness and colour in one go. It is much like what the graphics chip draws without it, and closer in colour.
+    @Test(.enabled(if: SMPVFrameStage.engineSpeed > 0), arguments: [(640, 360), (1920, 1080), (1280, 536)])
+    func theNeuralEngineMakesTheColourToo(width: Int, height: Int) async throws {
+        let frame = try drawing(width, height), set = ["ArtCNN_C4F16_Film.glsl"], name = try #require(SMPVFrameStage.engine(for: set))
+        CVBufferSetAttachment(frame, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        // The same picture with ten bits goes in by another way.
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:], kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &made)
+        let ten = try #require(made)
+        for buffer in [frame, ten] { CVPixelBufferLockBaseAddress(buffer, []) }
+        for plane in 0..<2 {
+            let from = try #require(CVPixelBufferGetBaseAddressOfPlane(frame, plane)).assumingMemoryBound(to: UInt8.self), to = try #require(CVPixelBufferGetBaseAddressOfPlane(ten, plane)).assumingMemoryBound(to: UInt16.self)
+            for y in 0..<height / (plane + 1) {
+                for x in 0..<width { to[y * CVPixelBufferGetBytesPerRowOfPlane(ten, plane) / 2 + x] = UInt16(from[y * CVPixelBufferGetBytesPerRowOfPlane(frame, plane) + x]) << 8 }
+            }
+        }
+        for buffer in [frame, ten] { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        CVBufferSetAttachment(ten, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        let to = width * 5 / 4, high = height * 5 / 4, here = try draw(frame, set, nil, to: to, high), flat = try draw(frame, [], nil, to: to, high)
+        var seen = [[Float16]]()
+        for (picture, bits) in [(frame, Int32(8)), (ten, 10)] {
+            var why: NSString?
+            let stage = try #require(SMPVFrameStage(name: name, width: Int32(width), height: Int32(height), bits: bits, device: device, limit: 10_000, reason: &why), Comment(rawValue: "\(why ?? "")"))
+            let larger: SMPVLarger? = await withCheckedContinuation { answer in
+                DispatchQueue.main.async { stage.enlarge(picture, time: .zero) { answer.resume(returning: $0) } }
+            }
+            let result = try #require(larger)
+            #expect(result.tint != nil && result.tintRows >= UInt(height))
+            seen.append(try draw(frame, set, result, to: to, high))
+            print("PPlay: \(name) of \(width) by \(height) in \(bits) bits took \(stage.milliseconds) ms, \(apart(seen.last!, here)) from the shader")
+        }
+        #expect(seen.allSatisfy { $0.allSatisfy(\.isFinite) })
+        #expect(apart(seen[0], seen[1]) < 0.0015, "\(apart(seen[0], seen[1])) between eight and ten bits")
+        #expect(apart(seen[0], here) < 0.008 && apart(seen[0], here) > 0.0001, "\(apart(seen[0], here)) from the shader")
+        // Beyond the picture the network sees zeros. Once that drew a green line around every film (0.56 here; sharpening alone makes 0.2, inside too).
+        var most: Float = 0
+        for y in 0..<high {
+            for x in 0..<to where min(x, y, to - 1 - x, high - 1 - y) < 2 {
+                for part in 0..<3 { most = max(most, abs(Float(seen[0][(y * to + x) * 4 + part]) - Float(flat[(y * to + x) * 4 + part]))) }
+            }
+        }
+        #expect(most < 0.3, "\(most) at the edge")
+        // Red and blue stay apart, and nothing is moved or turned.
+        for part in 0..<3 {
+            let one = stride(from: part, to: here.count, by: 4).map { Float(seen[0][$0]) }, other = stride(from: part, to: here.count, by: 4).map { Float(here[$0]) }
+            #expect(abs(one.reduce(0, +) - other.reduce(0, +)) / Float(one.count) < 0.004, "colour \(part) as bright as before")
+        }
+    }
+
+    /// A large film is cut into more pieces, and this one is a little less wide than most.
+    @Test(.enabled(if: SMPVFrameStage.engineSpeed > 0), arguments: [2, 3]) func theNeuralEngineDrawsTheSameLargeFilm(size: Int) async throws {
+        try await compareWithTheNeuralEngine(ShaderSet.anime4K(size: size), share: 0.8, film: (1888, 1062), screen: (2360, 1328))
+    }
+
+    private func compareWithTheNeuralEngine(_ set: [String], share: Double, film: (Int, Int), screen: (Int, Int)) async throws {
+        let frame = try drawing(film.0, film.1), name = try #require(SMPVFrameStage.engine(for: set))
+        var why: NSString?
+        let made = SMPVFrameStage(name: name, width: Int32(film.0), height: Int32(film.1), bits: 8, share: share, device: device, limit: 10_000, reason: &why)
+        let stage = try #require(made, Comment(rawValue: "\(why ?? "")"))
+        #expect(share == 1 ? stage.share == 1 : abs(stage.share - share) < 0.1)
+        let larger: SMPVLarger? = await withCheckedContinuation { answer in
+            DispatchQueue.main.async { stage.enlarge(frame, time: .zero) { answer.resume(returning: $0) } }
+        }
+        try #require(larger != nil)
+        let (width, height) = screen, step = max(1, width / 1000)
+        let there = try draw(frame, set, larger, to: width, height), here = try draw(frame, set, nil, to: width, height)
+        let plain = try draw(frame, [], nil, to: width, height)
+        // At the very edge of the film the two see something else beyond it.
+        var most: Float = 0, sum: Float = 0, count: Float = 0
+        for y in stride(from: 32, to: height - 32, by: step) {
+            for x in 32..<width - 32 {
+                for colour in 0..<3 {
+                    let at = (y * width + x) * 4 + colour, apart = abs(Float(there[at]) - Float(here[at]))
+                    (most, sum, count) = (max(most, apart), sum + apart, count + 1)
+                }
+            }
+        }
+        print("PPlay: \(name) with \(stage.share) of the picture is \(sum / count) from the shaders, at most \(most), and took \(stage.milliseconds) ms")
+        #expect(sum / count < 0.002 && most < 0.05)
+        #expect(apart(here, plain) > sum / count * 5, "it does something")
+        // Nothing may be moved at the edge.
+        #expect(apart(there, here) < 0.004)
+    }
+
+    #if os(macOS)
+    /// Building them all takes a while, and it is the same on every device.
+    @Test func allThatComeWithTheAppDraw() throws {
+        for name in Shaders.all() where !Shaders.isOwn(name) { #expect(try draw([name]).allSatisfy({ $0.isFinite }), "\(name)") }
+    }
+    #endif
+
+    /// Drawn between two dots, a film is softer than what the shaders made. Only the 13-inch iPad was spared of that.
+    @Test(arguments: [(2420, 1668), (2752, 2064), (3024, 1890), (2556, 1179), (1728, 1117), (1001, 777)])
+    func aFilmIsDrawnOnWholeDots(width: Int, height: Int) {
+        for film in [CGSize(width: 1920, height: 1080), CGSize(width: 1920, height: 804), CGSize(width: 1440, height: 1080)] {
+            for gravity in [AVLayerVideoGravity.resizeAspect, .resizeAspectFill, .resize] {
+                let all = CGSize(width: width, height: height), place = SMPVEnhancedHDR.dots(of: film, in: all, gravity: gravity)
+                #expect(place == CGRect(x: place.minX.rounded(), y: place.minY.rounded(), width: place.width.rounded(), height: place.height.rounded()))
+                #expect(abs(place.midX - all.width / 2) <= 1 && abs(place.midY - all.height / 2) <= 1)
+                #expect(gravity == .resize ? place.size == all : abs(place.width / place.height - film.width / film.height) < 0.01)
+                #expect(gravity != .resizeAspect || place.width <= all.width && place.height <= all.height)
+            }
+        }
+        #expect(SMPVEnhancedHDR.dots(of: CGSize(width: 1920, height: 1080), in: CGSize(width: 2420, height: 1668), gravity: .resizeAspect)
+            == CGRect(x: 0, y: 153, width: 2420, height: 1361))
+    }
+
+    /// A drawing that stays is stored anew for every picture, so its values change a little. What moves, however small, is another picture.
+    @Test(arguments: [false, true]) func aDrawingThatStaysIsRecognised(isDeep: Bool) throws {
+        let width = 1280, height = 720
+        func picture(_ change: (_ x: Int, _ y: Int) -> Int) throws -> CVPixelBuffer {
+            var made: CVPixelBuffer?
+            CVPixelBufferCreate(nil, width, height, isDeep ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, nil, &made)
+            let picture = try #require(made)
+            CVPixelBufferLockBaseAddress(picture, [])
+            defer { CVPixelBufferUnlockBaseAddress(picture, []) }
+            for plane in 0..<2 {
+                let base = try #require(CVPixelBufferGetBaseAddressOfPlane(picture, plane)), row = CVPixelBufferGetBytesPerRowOfPlane(picture, plane)
+                for y in 0..<height / (plane + 1) {
+                    for x in 0..<width {
+                        let value = 100 + (x / 40 + y / 40) % 5 * 20 + (plane == 0 ? change(x, y) : 0)
+                        if isDeep { (base + y * row).storeBytes(of: UInt16(value << 8), toByteOffset: x * 2, as: UInt16.self) }
+                            else { (base + y * row).storeBytes(of: UInt8(value), toByteOffset: x, as: UInt8.self) }
+                    }
+                }
+            }
+            return picture
+        }
+        let first = try picture { _, _ in 0 }
+        func isSame(_ change: (Int, Int) -> Int) throws -> (drawn: Bool, filmed: Bool) {
+            let next = try picture(change)
+            return (SMPVEnhancedHDR.repeats(next, of: first, drawn: true), SMPVEnhancedHDR.repeats(next, of: first, drawn: false))
+        }
+        let same = try isSame { _, _ in 0 }, stored = try isSame { x, y in (x * 31 + y * 17) % 11 == 0 ? (x % 2 == 0 ? 1 : -1) : 0 }
+        #expect(same.drawn && same.filmed)
+        #expect(stored.drawn && !stored.filmed)
+        // A mouth far away, the last corner of the picture, a fade of one step, and grain.
+        #expect(try !isSame { x, y in (600..<608).contains(x) && (300..<304).contains(y) ? 40 : 0 }.drawn)
+        #expect(try !isSame { x, y in x >= width - 6 && y >= height - 6 ? 30 : 0 }.drawn)
+        #expect(try !isSame { _, _ in 1 }.drawn)
+        #expect(try !isSame { x, y in (x * 31 + y * 17) % 7 - 3 }.drawn)
+    }
+}
