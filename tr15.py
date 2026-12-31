@@ -97,7 +97,9 @@ def toward(L,y,way=2,times=4,gain=1.4,soft=1.,low=1.15):
         z=F.conv2d(F.conv2d(F.pad(a,(6,)*4,mode='replicate'),k[:,None,None,:]),k[:,None,:,None],groups=n)-y; e=(gauss(z.flatten(0,1)[:,None],.8)[...,4:-4,4:-4]**2).mean((1,2,3)).view(b,n).argmin(1)
         t=soft*(.002+(y-F.avg_pool2d(y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values)[:,None,None,None]
     f=lambda v:v.sign()*F.relu(v.abs()-t); v=y-by(a,k[e]); out=0
-    if way==2: t=t*.8; return L+F.interpolate(1.5*f(gauss(v,.75)),scale_factor=2,mode='bilinear',align_corners=False)
+    if way>1:
+        t=t*.8; u=lambda v:F.interpolate(v,scale_factor=2,mode='bilinear',align_corners=False); R=L+u(1.5*f(gauss(v,.75)))
+        return R if way==2 else torch.maximum(torch.minimum(R,torch.maximum(L,u(pool(a,5))+.002)),torch.minimum(L,u(pool(a,5,-1))-.002))        # 3: never brighter or darker than what ours already has close by. A film that was sharpened has bright rims, and those are not given back
     for _ in range(times): g=gain*f(gauss(v,low)); out=out+g; v=v-by(g,q[e])
     return L+F.interpolate(out,scale_factor=2,mode='bicubic',align_corners=False)
 def faintly(L,Y):
