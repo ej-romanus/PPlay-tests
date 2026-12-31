@@ -1,0 +1,331 @@
+# scene.py: made-up anime stills, drawn from curves. The same seed gives the same drawing twice: as it should look (answer) and as it was made (question, before it is made smaller).
+# answer=True: lines may be bolder (pop) and slight blur is gone. Blur on purpose, glow, paint and texture are the same in both.
+import skia,numpy as np,glob,math,colorsys,os
+H_=os.path.dirname(os.path.abspath(__file__))
+AV=sorted(glob.glob(H_+'/svg/av/*.svg')); IC=sorted(glob.glob(H_+'/svg/ic/*.svg')); _D={}
+def dom(f):
+    if f not in _D:
+        if len(_D)>300: _D.clear()
+        _D[f]=skia.SVGDOM.MakeFromStream(skia.MemoryStream(open(f,'rb').read(),True))
+    return _D[f]
+FONTS=[f for f in glob.glob('/usr/share/fonts/**/*.[to]tf',recursive=True) if 'moji' not in f and 'ymbol' not in f] or [f for k in ('arial','verdana','tahoma','times','georgia','comic','impact','trebuc','cour','calibri','cambria','candara') for f in sorted(glob.glob(os.path.join(os.environ.get('WINDIR','C:/Windows'),'Fonts',k+'*.ttf')))]
+def C(rgb,a=1.): return skia.Color4f(*[float(min(1,max(0,v))) for v in rgb],float(a))
+def hsv(h,s,v): return np.array(colorsys.hsv_to_rgb(h%1,min(1,max(0,s)),min(1,max(0,v))))
+class Pal:
+    def __init__(s,r,retro):
+        s.r=r; s.h=r.random(); s.retro=retro; s.sat=r.uniform(.25,.9)*(.75 if retro else 1); s.val=r.uniform(.35,1)
+    def fill(s):
+        r=s.r; k=r.random()
+        if k<.25: c=hsv(.03+r.normal(0,.02)+.02,r.uniform(.1,.45),r.uniform(.7,1))                       # skin
+        elif k<.6: c=hsv(s.h+r.normal(0,.08),s.sat*r.uniform(.4,1.2),s.val*r.uniform(.4,1.1))
+        elif k<.8: c=np.full(3,r.uniform(.02,1))*hsv(r.random(),r.uniform(0,.12),1)
+        else: c=hsv(r.random(),r.uniform(.2,1),r.uniform(.2,1))
+        return np.clip(c,.0,1)
+def smooth(P,closed=False,t=.5):
+    """a soft curve through points (Catmull-Rom as beziers)"""
+    P=np.asarray(P,float); n=len(P); p=skia.Path(); p.moveTo(*map(float,P[0])); g=(lambda i:P[i%n]) if closed else (lambda i:P[min(n-1,max(0,i))])
+    for i in range(n if closed else n-1):
+        a,b,c,d=g(i-1),g(i),g(i+1),g(i+2); q=b+(c-a)*t/3; w=c-(d-b)*t/3; p.cubicTo(*map(float,q),*map(float,w),*map(float,c))
+    if closed: p.close()
+    return p
+def bez(q,n=48):
+    t=np.linspace(0,1,n)[:,None]; return (1-t)**3*q[0]+3*(1-t)**2*t*q[1]+3*(1-t)*t*t*q[2]+t**3*q[3]
+def taper(P,w,a=.0,b=.0,peak=.4,wob=None):
+    """a stroke as an outline: width goes from a*w over w to b*w along the line"""
+    P=np.asarray(P,float); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-6; n=np.stack([-d[:,1],d[:,0]],1); t=np.linspace(0,1,len(P))
+    f=np.where(t<peak,a+(1-a)*np.sin(np.pi/2*t/max(peak,1e-3)),b+(1-b)*np.cos(np.pi/2*(t-peak)/max(1-peak,1e-3))); 
+    if wob is not None: f=f*wob
+    h=(w/2*f)[:,None]; p=skia.Path(); Q=np.concatenate([P+n*h,(P-n*h)[::-1]]); p.addPoly([skia.Point(*map(float,q)) for q in Q],True); return p
+class Scene:
+    def __init__(s,seed,W=3840,H=2160,retro=None):
+        s.seed,s.W,s.H=seed,W,H; r=np.random.default_rng(seed); s.retro=(r.random()<float(os.environ.get('RETRO','.42'))) if retro is None else retro
+        s.lw=float(np.exp(r.normal(math.log(4.3),.4)))       # usual width of a line, in dots of the answer (twice the film's)
+        s.ink=r.random(); s.fade=r.uniform(0,.12) if not s.retro else r.uniform(.02,.2)
+    def draw(s,answer=True,pop=0.):
+        r=np.random.default_rng([s.seed,1]); s.r=r; s.answer,s.pop=answer,pop; s.pal=Pal(r,s.retro); W,H=s.W,s.H
+        q=np.random.default_rng([s.seed,7]); s.tint=hsv(q.choice([.97,.99,.02,.6,.75,.08,q.random()]),q.uniform(.6,.98),q.uniform(.3,.85)) if q.random()<float(os.environ.get('TINT','.2')) else None       # some shows draw all lines in one strong colour
+        S=skia.Surface(np.zeros((H,W,4),np.uint8)) if False else skia.Surface.MakeRaster(skia.ImageInfo.Make(W,H,skia.kRGBA_F16_ColorType,skia.kPremul_AlphaType,None)); s.S=S; c=S.getCanvas(); s.c=c
+        s.background()
+        for _ in range(int(r.integers(3,8))):
+            k=r.random()
+            if k<.46: s.face()
+            elif k<.60: s.vector(AV)
+            elif k<.67: s.vector(IC)
+            elif k<.78: s.shapes()
+            elif k<.85: s.building()
+            else: s.cloth()
+        if r.random()<.35: s.hatch()
+        for _ in range(int(r.choice([0,1,2,4],p=[.35,.3,.2,.15]))+int(os.environ.get('SPIKES','0'))): s.spikes()
+        if r.random()<.18: s.dots()
+        if r.random()<.3:        # people far away: eyes and mouth are a few dots
+            for _ in range(int(r.integers(1,6))): s.face(True)
+        if r.random()<.3: s.words()
+        if r.random()<.3: s.strays()
+        if r.random()<.3: s.front()
+        if r.random()<.35: s.light()
+        if r.random()<.55: s.haze()
+        a=np.asarray(S.makeImageSnapshot().toarray(colorType=skia.kRGBA_F16_ColorType)) if False else s.read()
+        a=s.defocus(a)
+        return np.clip(a*(1-s.fade)+s.fade*(.35 if s.retro else .0),0,1)
+    def defocus(s,a):
+        """a part of the picture, lines and all, out of focus: that is meant, and stays as soft as it is"""
+        import cv2
+        q=np.random.default_rng([s.seed,11])
+        if q.random()>float(os.environ.get('OOF','0')): return a
+        H,W=s.H,s.W; h,w=H//16,W//16; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); k=q.random(); soft=float(np.exp(q.uniform(math.log(.5),math.log(12))))
+        if k<.45: t=q.uniform(0,6.283); d=(xx-w*q.uniform(.25,.75))*math.cos(t)+(yy-h*q.uniform(.25,.75))*math.sin(t)          # one side
+        elif k<.8: d=(1-np.hypot((xx-w*q.uniform(.2,.8))/(w*q.uniform(.12,.35)),(yy-h*q.uniform(.2,.8))/(h*q.uniform(.2,.5))))*30*(1 if q.random()<.5 else -1)          # something near, or all around it
+        else: d=np.full((h,w),99.,np.float32)
+        m=cv2.resize((1/(1+np.exp(-np.clip(d/soft,-30,30)))).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)[...,None]; b=cv2.GaussianBlur(np.ascontiguousarray(a),(0,0),float(np.exp(q.uniform(math.log(2.8),math.log(16)))))
+        return a*(1-m)+b*m
+    def read(s):
+        i=skia.ImageInfo.Make(s.W,s.H,skia.kRGBA_F32_ColorType,skia.kPremul_AlphaType,None); b=np.zeros((s.H,s.W,4),np.float32); assert s.S.readPixels(i,b,s.W*16,0,0); return b[...,:3]
+    # paints
+    def P(s,rgb,a=1.,blur=0.,mode=None,shader=None):
+        p=skia.Paint(AntiAlias=True); p.setColor4f(C(rgb,a),None)
+        if shader is not None: p.setShader(shader)
+        if blur>0: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,float(blur)))
+        if mode is not None: p.setBlendMode(mode)
+        return p
+    def inkof(s,fill):
+        r=s.r; k=r.random()
+        if s.tint is not None and k<.9: return np.clip(s.tint*r.uniform(.85,1.1),0,1)
+        f=np.asarray(fill)
+        if k<.5: c=np.array([.05,.04,.06])+r.uniform(0,.08)
+        elif k<.75: c=f*r.uniform(.2,.6)
+        elif k<.87: c=f*r.uniform(.6,.85)
+        else: c=hsv(r.random(),r.uniform(.2,.65),r.uniform(.4,.75)); c=c*min(1,.75*f.mean()/c.mean())       # a line in a colour of its own: tan on white, slate on skin
+        return c
+    def bold(s,ink):
+        return np.asarray(ink)*(1-s.pop) if s.answer else np.asarray(ink)
+    def width(s,f=1.):
+        return float(np.clip(s.lw*f*np.exp(s.r.normal(0,.3)),1.1,16))
+    def wobble(s,n):
+        r=s.r
+        if not s.retro: return None if r.random()<.6 else 1+.12*np.interp(np.arange(n),np.linspace(0,n,6),r.normal(0,1,6))
+        return np.clip(1+.3*np.interp(np.arange(n),np.linspace(0,n,max(4,n//5)),r.normal(0,1,max(4,n//5))),.35,1.8)
+    def stroke(s,P,ink,w,a=None,b=None,alpha=1.):
+        r=s.r; a=r.choice([0,.3,.8,1]) if a is None else a; b=r.choice([0,0,.3,1]) if b is None else b; P=np.asarray(P,float); n=len(P); wob=s.wobble(n); s.c.drawPath(taper(P,w,a,b,float(r.uniform(.2,.7)),wob),s.P(s.bold(ink),alpha))
+    def shaded(s,path,fill,box,ink=None,w=None,soft=False):
+        """flat colour, one or two hard shadows, sometimes a soft slope, then the line around it"""
+        r,c=s.r,s.c; x0,y0,x1,y1=box; fill=np.asarray(fill)
+        sh=None
+        if r.random()<.35:
+            e=np.clip(fill*r.uniform(.55,1.25,3)*r.uniform(.8,1.1),0,1); a=r.uniform(0,6.28); mx,my,R=(x0+x1)/2,(y0+y1)/2,max(x1-x0,y1-y0)/2; sh=skia.GradientShader.MakeLinear([skia.Point(float(mx-R*math.cos(a)),float(my-R*math.sin(a))),skia.Point(float(mx+R*math.cos(a)),float(my+R*math.sin(a)))],[C(fill).toColor(),C(e).toColor()])
+        c.drawPath(path,s.P(fill,shader=sh)); c.save(); c.clipPath(path,skia.ClipOp.kIntersect,True); D=max(x1-x0,y1-y0)
+        for _ in range(int(r.integers(0,3))):                       # shadows of the cel
+            n=int(r.integers(4,9)); t=np.linspace(0,6.28,n,endpoint=False); q=np.stack([r.uniform(x0,x1)+D*r.uniform(.2,.6)*np.cos(t)*(1+r.normal(0,.3,n)),r.uniform(y0,y1)+D*r.uniform(.2,.6)*np.sin(t)*(1+r.normal(0,.3,n))],1)
+            k=fill*np.array([.72,.68,.8])*r.uniform(.75,1.15) if r.random()<.7 else fill*.6+.4; c.drawPath(smooth(q,True,1 if r.random()<.6 else .2),s.P(np.clip(k,0,1),blur=0 if r.random()<.8 else D*r.uniform(.02,.12)))
+        if soft: s.hairlines(box,fill)
+        c.restore()
+        if ink is not None:
+            p=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(w),StrokeJoin=skia.Paint.kRound_Join,StrokeCap=skia.Paint.kRound_Cap); p.setColor4f(C(s.bold(ink)),None); c.drawPath(path,p)
+    def folds(s,path,fill,box):
+        """soft pale strokes on skin and cloth, airbrushed: folds, wrinkles, shadows of twigs. No lines: as soft and as pale in the answer"""
+        q=np.random.default_rng([s.seed,17,int(abs(box[0])*3+fill[0]*999)]); x0,y0,x1,y1=box
+        if q.random()>.35: return
+        s.c.save(); s.c.clipPath(path,skia.ClipOp.kIntersect,True); col=np.asarray(fill)*q.uniform(.6,.92)*np.array([1,.93,.95]); z=float(q.uniform(2.4,3.6)); D=max(x1-x0,y1-y0)
+        for _ in range(int(q.integers(2,8))):
+            a=np.array([q.uniform(x0,x1),q.uniform(y0,y1)]); L=D*q.uniform(.08,.4); an=q.uniform(0,6.28); d=np.array([math.cos(an),math.sin(an)])*L; b=[a,a+d*.33+q.normal(0,L*.12,2),a+d*.66+q.normal(0,L*.12,2),a+d]; s.c.drawPath(taper(bez(b),float(q.uniform(4,10)),q.uniform(0,1),q.uniform(0,1),.5),s.P(np.clip(col,0,1),blur=z))
+        s.c.restore()
+    def hairlines(s,box,fill):
+        r=s.r; x0,y0,x1,y1=box; ink=np.asarray(fill)*r.uniform(.3,.8)
+        for _ in range(int(r.integers(2,9))):
+            a=np.array([r.uniform(x0,x1),r.uniform(y0,y1)]); q=[a+r.normal(0,(x1-x0)*.18,2)*k for k in range(4)]; s.stroke(bez(q),ink,s.width(r.uniform(.3,.9)),0 if r.random()<.6 else None,0)
+    # backgrounds
+    def background(s):
+        r,c,W,H=s.r,s.c,s.W,s.H; a,b=s.pal.fill(),s.pal.fill(); k=r.random()
+        sh=skia.GradientShader.MakeLinear([skia.Point(float(r.uniform(0,W)),0),skia.Point(float(r.uniform(0,W)),H)],[C(a).toColor(),C(a*.6+b*.4).toColor()]); 
+        p0,p1=(.06,.15) if s.retro else (.13,.3)
+        if k<p0: c.drawPaint(s.P(a)); 
+        elif k<p1: c.drawPaint(s.P(a,shader=sh)); s.shapes(few=True)
+        else:
+            B=float(r.choice([0,0,0,3,5,8,14,25])); f=None; painted=r.random()<(.85 if s.retro else .65); wet=r.uniform(.8,1.9) if s.retro else r.uniform(0,1.1)
+            if painted: B=max(B,wet)*(1 if not s.answer or B>=5 else .8)       # paint keeps its own softness: only lines are meant to be crisp
+            if B>.3: f=skia.Paint(); f.setImageFilter(skia.ImageFilters.Blur(B,B,skia.TileMode.kClamp))
+            c.saveLayer(None,f); c.drawPaint(s.P(a,shader=sh)); 
+            if painted: s.paint(a,b)
+            if painted and r.random()<.75: s.paper()
+            for _ in range(int(r.integers(0,4))):
+                (s.building if r.random()<.6 else s.shapes)()
+            if r.random()<.3: s.leaves(a,b)
+            c.restore()
+    def paper(s):
+        """grain of paper, dry brush and clouds of pigment, the same in question and answer"""
+        import cv2
+        r,W,H=s.r,s.W,s.H; q=np.random.default_rng(int(r.integers(1<<31))); n=np.zeros((H,W),np.float32); dry=r.random()<.4
+        for z in (1.2,2.5,5,11,24,60):
+            k=max(1,int(z/2.5)); t=q.standard_normal((H//k+1,W//k+1)).astype(np.float32); t=cv2.GaussianBlur(t,(0,0),*((z/k*3.5,z/k*.7) if dry else (z/k,z/k))); n+=cv2.resize(t/t.std(),(W,H),interpolation=cv2.INTER_LINEAR)*float(r.uniform(0,1))
+        n/=n.std(); a=float(np.exp(r.uniform(math.log(.05),math.log(.32)))); g=np.clip(128+n*52,0,255).astype(np.uint8); i=skia.Image.fromarray(np.dstack([g,g,g,np.full_like(g,255)]).copy(),colorType=skia.kRGBA_8888_ColorType); p=skia.Paint(); p.setAlphaf(a); p.setBlendMode(skia.BlendMode.kOverlay); s.c.drawImage(i,0,0,skia.SamplingOptions(),p)
+    def paint(s,a,b):
+        """strokes of a brush, large ones first, their colours going slowly over the picture"""
+        r,c,W,H=s.r,s.c,s.W,s.H; gx=[r.random((6,10)) for _ in range(5)]
+        def field(k,x,y):
+            u,v=min(8.999,x/W*9),min(4.999,y/H*5); i,j=int(v),int(u); f,g=v-i,u-j; q=gx[k]; return (q[i,j]*(1-g)+q[i,j+1]*g)*(1-f)+(q[i+1,j]*(1-g)+q[i+1,j+1]*g)*f
+        d=s.pal.fill(); rough=r.uniform(.02,.14); wet=float(r.choice([0,.25,.6,.95])); far=float(np.exp(r.uniform(math.log(.05),math.log(.35)))); base=float(np.exp(r.uniform(math.log(40),math.log(260))))
+        for size,n in ((base,int(r.integers(120,300))),(base*.45,int(r.integers(200,700))),(base*.16,int(r.integers(200,1300)))):
+            n=int(n*(W*H)/(3840*2160)); X=r.uniform(0,W,n); Y=r.uniform(0,H,n)
+            for x,y in zip(X,Y):
+                t,u,ang=field(0,x,y),field(1,x,y),field(2,x,y)*6.28+r.normal(0,.35); col=a*(1-t)+b*t; col=col*(1-u*.7)+d*u*.7; col=np.clip(col*(1+r.normal(0,rough*2))+r.normal(0,rough*.35,3),0,1); L=size*r.uniform(1,3.5); v=np.array([math.cos(ang),math.sin(ang)])*L/2; m=np.array([-v[1],v[0]])*r.normal(0,.3); o=np.array([x,y])
+                p=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(size*r.uniform(.3,1)),StrokeCap=skia.Paint.kRound_Cap); p.setColor4f(C(col,r.uniform(.25,.9)),None); on,z=r.random()<wet,r.uniform(.3,1.)*far*p.getStrokeWidth()
+                if on and z>.6: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,float(z)))
+                q=skia.Path(); q.moveTo(*map(float,o-v)); q.quadTo(*map(float,o+m),*map(float,o+v)); c.drawPath(q,p)
+        if r.random()<(.6 if s.retro else .4): s.streaks(a,b)
+        for _ in range(int(os.environ.get('STREAKS','0'))): s.streaks(a,b)
+    def streaks(s,a,b):
+        """thin soft strokes of dark paint: folds of a curtain, bark, boards, cracks, creases in rock. They look like lines but are paint, and stay as soft in the answer as in the question"""
+        r,c,W,H=s.r,s.c,s.W,s.H
+        for _ in range(int(r.integers(1,5))):
+            x,y=r.uniform(0,W),r.uniform(0,H); an=r.choice([math.pi/2,0,r.uniform(0,6.28)])+r.normal(0,.1); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); gap=float(np.exp(r.uniform(math.log(18),math.log(150)))); Lm=float(np.exp(r.uniform(math.log(60),math.log(1500)))); w0=float(np.exp(r.uniform(math.log(2.5),math.log(15)))); soft=float(np.exp(r.uniform(math.log(.7),math.log(4)))); loose=r.uniform(.01,.12); dark=r.uniform(.3,.85); full=r.uniform(.3,1); col=np.asarray(a if r.random()<.5 else b)
+            for i in range(int(r.integers(5,45))):
+                L=Lm*r.uniform(.2,1.2); u=np.array([x,y])+o*gap*i*r.uniform(.7,1.3)+d*r.normal(0,Lm*.4); q=bez([u,u+d*L*.33+r.normal(0,L*loose,2),u+d*L*.66+r.normal(0,L*loose,2),u+d*L],40); w=w0*np.exp(r.normal(0,.4)); wob=np.clip(1+.4*np.interp(np.arange(40),np.linspace(0,40,9),r.normal(0,1,9)),.2,2); k=np.clip(col*(dark*r.uniform(.8,1.2) if r.random()<.85 else r.uniform(1.1,1.5)),0,1)
+                c.drawPath(taper(q,w,r.uniform(0,.8),r.uniform(0,.8),float(r.uniform(.2,.8)),wob),s.P(k,full*r.uniform(.4,1),blur=soft*r.uniform(.7,1.4)))
+    def leaves(s,a,b):
+        r,c,W,H=s.r,s.c,s.W,s.H; z=float(np.exp(r.uniform(math.log(8),math.log(45)))); x,y=r.uniform(0,W),r.uniform(0,H); col=hsv(r.uniform(.2,.42),r.uniform(.2,.8),r.uniform(.3,.8)) if r.random()<.7 else s.pal.fill()
+        for _ in range(int(r.integers(200,900))):
+            o=np.array([x,y])+r.normal(0,1,2)*np.array([W*.13,H*.16]); an=r.uniform(0,6.28); v=np.array([math.cos(an),math.sin(an)])*z*r.uniform(.5,1.6); m=np.array([-v[1],v[0]])*r.uniform(.2,.6); p=skia.Path(); p.moveTo(*map(float,o-v)); p.quadTo(*map(float,o+m),*map(float,o+v)); p.quadTo(*map(float,o-m),*map(float,o-v)); c.drawPath(p,s.P(np.clip(col*r.uniform(.5,1.4),0,1),r.uniform(.6,1)))
+    def building(s):
+        """straight thin lines at every slant, windows, tiles, boards"""
+        r,c,W,H=s.r,s.c,s.W,s.H; w=r.uniform(.12,.6)*W; h=r.uniform(.15,.8)*H; x,y=r.uniform(-.1*W,W),r.uniform(-.1*H,H); c.save(); M=skia.Matrix(); M.setAll(1,float(r.normal(0,.35)),0,float(r.normal(0,.35)),1,0,0,0,1); c.translate(float(x),float(y)); c.concat(M); f=s.pal.fill(); ink=s.inkof(f); lw=s.width(r.choice([.35,.5,.7,1])); box=skia.Rect.MakeWH(float(w),float(h)); c.drawRect(box,s.P(f))
+        nx,ny=int(r.integers(1,14)),int(r.integers(1,14)); st=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=lw); st.setColor4f(C(s.bold(ink)),None); k=r.random()
+        if k<.5:
+            for i in range(nx):
+                for j in range(ny):
+                    q=skia.Rect.MakeXYWH(float(w*(i+.15)/nx),float(h*(j+.15)/ny),float(w*.7/nx),float(h*.7/ny)); 
+                    if r.random()<.85: c.drawRect(q,s.P(np.clip(f*r.uniform(.4,1.4),0,1)))
+                    if r.random()<.8: c.drawRect(q,st)
+        else:
+            for i in range(nx*2): c.drawLine(float(w*i/nx/2),0,float(w*i/nx/2),float(h),st)
+            for j in range(ny if r.random()<.6 else 0): c.drawLine(0,float(h*j/ny),float(w),float(h*j/ny),st)
+        if r.random()<.7: c.drawRect(box,st)
+        c.restore()
+    # figures
+    def shapes(s,few=False):
+        r,W,H=s.r,s.W,s.H
+        for _ in range(int(r.integers(2,5) if few else r.integers(4,16))):
+            n=int(r.integers(3,10)); R=float(np.exp(r.uniform(math.log(25),math.log(700)))); x,y=r.uniform(0,W),r.uniform(0,H); t=np.linspace(0,6.283,n,endpoint=False)+r.uniform(0,6); q=np.stack([x+R*np.cos(t)*(1+r.normal(0,.25,n)),y+R*r.uniform(.4,1)*np.sin(t)*(1+r.normal(0,.25,n))],1); f=s.pal.fill(); s.shaded(smooth(q,True,1 if r.random()<.65 else 0),f,(x-R,y-R,x+R,y+R),s.inkof(f) if r.random()<.75 else None,s.width(),r.random()<.3)
+    def cloth(s):
+        r,W,H=s.r,s.W,s.H; x,y=r.uniform(0,W),r.uniform(0,H); R=r.uniform(.12,.4)*W; q=[(x-R*r.uniform(.3,.6),y-R*.6),(x+R*r.uniform(.2,.6),y-R*.7),(x+R*r.uniform(.5,1),y+R*.2),(x+R*r.uniform(.4,1.1),y+R),(x-R*.2,y+R*1.1),(x-R,y+R*.8)]; f=s.pal.fill(); ink=s.inkof(f); w=s.width(); p=smooth(q,True,.9); s.shaded(p,f,(x-R,y-R,x+R,y+R),ink,w); s.folds(p,f,(x-R,y-R,x+R,y+R)); s.c.save(); s.c.clipPath(p,skia.ClipOp.kIntersect,True)
+        for _ in range(int(r.integers(4,18))):
+            a=np.array([x+r.uniform(-R,R),y+r.uniform(-R,R)]); L=R*r.uniform(.1,.7); an=r.normal(1.4,.5); d=np.array([math.cos(an),math.sin(an)])*L; b=[a,a+d*.33+r.normal(0,L*.12,2),a+d*.66+r.normal(0,L*.12,2),a+d]
+            if r.random()<.5: s.c.drawPath(taper(bez(b),L*r.uniform(.05,.25),0,0,.5),s.P(np.clip(f*r.uniform(.55,.85),0,1)))
+            s.stroke(bez(b),ink,s.width(r.uniform(.4,1.1)),0 if r.random()<.5 else None,0)
+        s.c.restore()
+    def face(s,few=False):
+        r,c,W,H=s.r,s.c,s.W,s.H; R=float(np.exp(r.uniform(*((math.log(36),math.log(150)) if few else (math.log(150),math.log(1500)))))); x,y=r.uniform(.05*W,.95*W),r.uniform(.05*H,.95*H); c.save(); c.translate(float(x),float(y)); c.rotate(float(r.normal(0,18))); c.scale(float(r.choice([-1,1])*r.uniform(.8,1.1)),1.)
+        z=R/600; W1=lambda f=1.: float(np.clip(s.lw*f*np.exp(r.normal(0,.25))*min(1.5,max(.55,z**.5)),1.,18)); skin=hsv(.05+r.normal(0,.015),r.uniform(.08,.45),r.uniform(.75,1)); hair=s.pal.fill(); ink=s.inkof(skin); hink=s.inkof(hair)
+        s.lock(hair,hink,R,W1,back=True)
+        j=r.uniform(.65,.9); q=np.array([(-.78,-.5),(-.8,.1),(-.62,.5),(-.18,.93),(.18,.93),(.62,.5),(.8,.1),(.78,-.5),(0,-1)])*R*np.array([j,1]); p=smooth(q,True,.95); face=p; s.shaded(p,skin,(-R*j,-R,R*j,R),ink,W1()); s.folds(p,skin,(-R*j,-R,R*j,R))
+        for e in (-1,1): s.eye(e*.4*R*j,.08*R,R*r.uniform(.17,.25),e,ink,W1)
+        # nose, mouth, cheeks
+        s.stroke(bez([np.array(v)*R for v in ((.02,.32),(.05,.38),(.0,.42),(-.02,.41))]),ink,W1(.6),0,0)
+        m=r.uniform(.05,.25); o=r.uniform(0,.14); mp=np.array([(-m,.62),(-m*.4,.62+o*.4),(m*.4,.62+o*.4),(m,.62)])*R
+        if r.random()<.45: qq=smooth(np.array([(-m,.6),(0,.59),(m,.6),(m*.6,.62+o),(-m*.6,.62+o)])*R,True,.8); s.shaded(qq,hsv(.99,r.uniform(.4,.8),r.uniform(.3,.7)),(-m*R,.6*R,m*R,.8*R),ink,W1(.7))
+        else: s.stroke(bez(mp),ink,W1(.8),0,0)
+        if r.random()<.5:
+            for e in (-1,1):
+                for k in range(int(r.integers(2,5))): a=np.array([e*.45*R+k*.05*R,.36*R]); s.stroke(bez([a,a+[-.01*R,.03*R],a+[-.02*R,.06*R],a+[-.03*R,.09*R]]),hsv(.99,.5,.85),W1(.5),0,0)
+        if r.random()<.6:          # hair throws a shadow on the skin: a narrow band or wedge beside its line, without a line of its own
+            st=r.bit_generator.state; q=np.random.default_rng([s.seed,13,int(abs(x)*7)]); d=float(np.exp(q.uniform(math.log(7),math.log(34)))); an=q.normal(math.pi/2,.8); sh=np.clip(skin*np.array([.80,.70,.68])*q.uniform(.9,1.12),0,1) if q.random()<.7 else np.clip(skin*np.array([.76,.74,.82]),0,1)
+            c.save(); c.clipPath(face,skia.ClipOp.kIntersect,True); s.c=skia.Surface(8,8).getCanvas(); s.lock(hair,hink,R,W1,back=False,cast=(c,sh,d*math.cos(an),d*math.sin(an),0. if q.random()<.6 else float(q.uniform(1,3.5)))); s.c=c; c.restore(); r.bit_generator.state=st
+        s.lock(hair,hink,R,W1,back=False)
+        for e in (-1,1): a=np.array([e*.4*R*j,-.28*R]); s.stroke(bez([a+[-.17*R,.03*R],a+[-.05*R,-.05*R],a+[.06*R,-.05*R],a+[.18*R,.02*R]]),hink,W1(r.uniform(.8,2.2)),0,0)
+        c.restore()
+    def lock(s,hair,ink,R,W1,back,cast=None):
+        """hair: pointed locks that lie over each other, thin lines inside, a band of light"""
+        r,c=s.r,s.c; n=int(r.integers(5,16)); L=r.uniform(.5,1.6) if not back else r.uniform(1.2,3)
+        for i in r.permutation(n):
+            t=(i+.5)/n*2-1; a=np.array([t*.75*R,-.95*R*math.sqrt(max(0,1-(t*.7)**2))]); an=math.pi/2+t*(-.5 if back else .35)+r.normal(0,.18); ln=R*L*r.uniform(.6,1.1); d=np.array([-math.cos(an),math.sin(an)]); o=np.array([d[1],-d[0]]); w=R*r.uniform(.09,.26)*(2 if back else 1); bend=r.normal(0,.18)*ln
+            tip=a+d*ln+o*bend; l=bez([a-o*w,a-o*w+d*ln*.4,tip-d*ln*.35-o*w*.4,tip],40); q=bez([tip,tip-d*ln*.35+o*w*.4,a+o*w+d*ln*.4,a+o*w],40); p=skia.Path(); p.addPoly([skia.Point(*map(float,v)) for v in np.concatenate([l,q])],True)
+            if cast: k,col,dx,dy,z=cast; k.save(); k.translate(dx,dy); k.drawPath(p,s.P(col,blur=z)); k.restore()
+            f=np.clip(hair*(.72 if back else 1)*r.uniform(.92,1.06),0,1); x0,y0=np.minimum(a,tip)-w; x1,y1=np.maximum(a,tip)+w; c.drawPath(p,s.P(f)); c.save(); c.clipPath(p,skia.ClipOp.kIntersect,True)
+            if r.random()<.5: c.drawPath(taper(bez([a+o*w*.4,a+o*w*.5+d*ln*.4,tip-d*ln*.3,tip]),w*.8,.6,0,.3),s.P(np.clip(f*np.array([.7,.66,.78]),0,1)))
+            if r.random()<.35: u=a+d*ln*r.uniform(.15,.4); c.drawPath(taper(bez([u-o*w,u-o*w*.3+d*w*.4,u+o*w*.3+d*w*.4,u+o*w]),w*.35,.2,.2,.5),s.P(np.clip(f*.5+.5,0,1)))
+            c.restore()
+            w0=W1(); s.stroke(l,ink,w0,1,.3); s.stroke(q,ink,w0,.3,1)
+            for _ in range(int(r.integers(0,4))): v=r.uniform(-.6,.6); s.stroke(bez([a+o*w*v+d*ln*r.uniform(0,.4),a+o*w*v+d*ln*.5,tip-d*ln*.4+o*w*v*.4,tip-d*ln*r.uniform(.05,.3)]),ink,W1(r.uniform(.25,.7)),0,0)
+    def eye(s,x,y,e,side,ink,W1):
+        r,c=s.r,s.c; h=e*r.uniform(.8,1.6); col=hsv(r.random(),r.uniform(.3,.95),r.uniform(.4,.95)); u=bez([np.array(v) for v in ((x-e,y+.1*h),(x-e*.6,y-h*.75),(x+e*.5,y-h*.8),(x+e,y-.05*h))]); d=bez([np.array(v) for v in ((x+e,y-.05*h),(x+e*.8,y+h*.6),(x-e*.5,y+h*.75),(x-e,y+.1*h))]); p=skia.Path(); p.addPoly([skia.Point(*map(float,v)) for v in np.concatenate([u,d])],True); c.drawPath(p,s.P([.96,.96,.98])); c.save(); c.clipPath(p,skia.ClipOp.kIntersect,True); ix=x+r.normal(0,.12)*e; iw,ih=e*.62,h*.72
+        o=skia.Rect.MakeXYWH(float(ix-iw),float(y-ih),float(2*iw),float(2*ih)); sh=skia.GradientShader.MakeLinear([skia.Point(0,float(y-ih)),skia.Point(0,float(y+ih))],[C(col*.35).toColor(),C(np.clip(col*1.25,0,1)).toColor()]); c.drawOval(o,s.P(col,shader=sh)); c.drawOval(skia.Rect.MakeXYWH(float(ix-iw*.42),float(y-ih*.42),float(iw*.84),float(ih*.84)),s.P(col*.12))
+        st=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=W1(.8)); st.setColor4f(C(s.bold(col*.2)),None); c.drawOval(o,st)
+        for _ in range(int(r.integers(0,14))): a=r.uniform(0,6.28); s.stroke(np.array([[ix+iw*.5*math.cos(a),y+ih*.5*math.sin(a)],[ix+iw*.7*math.cos(a),y+ih*.7*math.sin(a)],[ix+iw*.92*math.cos(a),y+ih*.92*math.sin(a)]]),np.clip(col*r.choice([.4,1.6]),0,1),W1(.4),1,0)
+        c.drawPath(taper(u+np.array([0,h*.12]),h*.3,.2,.4,.5),s.P([.2,.15,.3],.35)); c.restore()
+        for v,k in ((.45,.3),(-.35,.14)): c.drawOval(skia.Rect.MakeXYWH(float(ix-iw*v-iw*k),float(y-ih*v*.9-ih*k),float(iw*2*k),float(ih*2*k)),s.P([1,1,1]))
+        s.stroke(u,ink*.7,max(W1(2.2),e*r.uniform(.08,.22)),.4,.8); s.stroke(d[12:40],ink,W1(.7),0,0)
+        for k in range(int(r.integers(0,6))): t=u[int(r.integers(4,44))]; v=np.array([(t[0]-x)*r.uniform(.2,.4)+side*e*.1,-h*r.uniform(.1,.3)]); s.stroke(np.array([t,t+v*.5+[0,.02*h],t+v]),ink*.7,W1(1),1,0)
+        if r.random()<.7: s.stroke(u[6:42]+np.array([0,-h*.22]),ink,W1(.5),0,0)
+        if r.random()<.65:
+            w=max(W1(1.6),e*r.uniform(.05,.14)); t=u[-3 if side>0 else 2]; s.fan(t,(0 if side>0 else math.pi)+side*r.normal(-.25,.25),e*r.uniform(.25,.75),w,int(r.integers(1,5)),r.uniform(.08,.35),ink*.7)
+            for k in range(int(r.integers(0,5))): t=u[int(r.integers(6,42))]; s.fan(t,-math.pi/2+(t[0]-x)/e*.7+r.normal(0,.15),h*r.uniform(.15,.5),w*r.uniform(.4,.9),int(r.choice([1,1,2])),r.uniform(.1,.4),ink*.7)
+    def vector(s,L):
+        r,c=s.r,s.c; f=L[int(r.integers(len(L)))]; z=float(np.exp(r.uniform(math.log(150),math.log(1900)))); d=dom(f); w=d.containerSize().width() or 1024; 
+        if w<=0: w=1024
+        c.save(); c.translate(float(r.uniform(-.2*s.W,.95*s.W)),float(r.uniform(-.3*s.H,.8*s.H))); c.rotate(float(r.normal(0,14))); c.scale(z/w,z/w)
+        try: d.render(c)
+        finally: c.restore()
+    def hatch(s):
+        """many lines side by side: speed lines, folds, shadows, rain"""
+        r,W,H=s.r,s.W,s.H; x,y=r.uniform(0,W),r.uniform(0,H); an=r.uniform(0,6.28); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); g=r.uniform(5,40); ink=s.inkof(s.pal.fill()) if r.random()<.7 else np.ones(3)*r.uniform(.7,1); f=r.uniform(.3,1.1); fan=r.normal(0,.01)
+        for i in range(int(r.integers(8,60))):
+            a=np.array([x,y])+o*i*g*r.uniform(.8,1.2); L=r.uniform(80,900); e=d+o*fan*i; s.stroke(np.array([a+e*L*t for t in np.linspace(0,1,12)]),ink,s.width(f),None,0,r.uniform(.5,1))
+    def strays(s):
+        r,W,H=s.r,s.W,s.H
+        for _ in range(int(r.integers(5,30))):
+            a=np.array([r.uniform(0,W),r.uniform(0,H)]); q=[a+r.normal(0,r.uniform(40,500),2)*k for k in range(4)]; s.stroke(bez(q,40),s.inkof(s.pal.fill()) if r.random()<.75 else np.ones(3),s.width(float(np.exp(r.normal(-.35,.5)))),alpha=1 if r.random()<.7 else r.uniform(.3,.9))
+    def fan(s,o,an,ln,w,n,spread,ink,both=False):
+        """pointed strokes that leave one place side by side: lashes, tips of hair, folds. Where they part there is a narrow gap, and each ends in a point"""
+        r=s.r; d0=np.array([math.cos(an),math.sin(an)]); q0=np.array([-d0[1],d0[0]]); step=w*r.uniform(.5,1.25); b0=r.normal(0,.22)
+        for i in range(n):
+            k=i-(n-1)/2; a=an+k*spread+r.normal(0,spread*.3); d=np.array([math.cos(a),math.sin(a)]); q=np.array([-d[1],d[0]]); L=ln*r.uniform(.45,1.1); u=np.asarray(o)+q0*k*step; c=b0+r.normal(0,.08); P=bez([u-d*L*.08,u+d*L*.3+q*L*c*.4,u+d*L*.65+q*L*c*.8,u+d*L+q*L*c],36); wi=max(1.4,w*r.uniform(.6,1.2)); s.c.drawPath(taper(P,wi,1. if not both else 0.,0.,float(r.uniform(0.02,.35))),s.P(s.bold(ink)))
+    def spikes(s):
+        r,W,H=s.r,s.W,s.H; ink=s.inkof(s.pal.fill()); x,y=r.uniform(0,W),r.uniform(0,H); w=s.lw*float(np.exp(r.uniform(math.log(.7),math.log(4)))); an=r.uniform(0,6.28); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); m=int(r.integers(2,14)); gap=w*r.uniform(3,14); bend=r.normal(0,.0012); turn=r.normal(0,.12); lash=r.random()<.6; P=[]
+        for i in range(m):
+            t=(i-(m-1)/2)*gap; p=np.array([x,y])+o*t+d*bend*t*t; P.append(p); s.fan(p,an+turn*(i-(m-1)/2)+r.normal(0,.08),w*float(np.exp(r.uniform(math.log(4),math.log(16)))),w,int(r.choice([1,2,2,3,4])),r.uniform(.03,.3),ink)
+        if lash and m>3: s.stroke(np.array([p-d*w*.4 for p in P]),ink,w*r.uniform(1,2.4),r.choice([0,.5]),0)          # the lid that lashes stand on, itself ending in a point
+    def dots(s):
+        """rows of dots, short dashes or crosses on a floor or a piece of cloth, seen at a slant: they must stay dots and not run together"""
+        r,c,W,H=s.r,s.c,s.W,s.H; g=float(np.exp(r.uniform(math.log(9),math.log(60)))); k=r.random(); z=g*r.uniform(.12,.34); n=int(min(60,r.uniform(300,1500)/g)); a=r.uniform(0,3.14); t=a+r.uniform(.5,2.6); u,v=np.array([math.cos(a),math.sin(a)])*g,np.array([math.cos(t),math.sin(t)])*g*r.uniform(.5,1.3); o=np.array([r.uniform(0,W),r.uniform(0,H)])-(u+v)*n/2; p=s.P(s.inkof(s.pal.fill()) if r.random()<.6 else s.pal.fill()); row=r.random()<.4; e=r.uniform(.5,1)
+        if k>.6: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(max(1.5,z*.7))
+        for i in range(n):
+            for j in range(n):
+                x,y=map(float,o+u*(i+(.5 if row and j%2 else 0))+v*j)
+                if not(-9<x<W+9 and -9<y<H+9): continue
+                if k<=.6: c.drawOval(skia.Rect.MakeXYWH(x-z,y-z*e,2*z,2*z*e),p)
+                elif k<.8: d=u/g*g*.28; c.drawLine(x-float(d[0]),y-float(d[1]),x+float(d[0]),y+float(d[1]),p)
+                else: c.drawLine(x-z,y-z,x+z,y+z,p); c.drawLine(x-z,y+z,x+z,y-z,p)
+    def words(s):
+        r,c=s.r,s.c
+        if not FONTS: return
+        A='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+        for _ in range(int(r.integers(1,5))):
+            f=skia.Font(skia.Typeface.MakeFromFile(FONTS[int(r.integers(len(FONTS)))]),float(np.exp(r.uniform(math.log(26),math.log(240))))); c.save(); c.translate(float(r.uniform(0,s.W*.9)),float(r.uniform(0,s.H))); c.rotate(float(r.normal(0,10))); c.drawString(''.join(A[i] for i in r.integers(0,len(A),int(r.integers(3,18)))),0,0,f,s.P(s.pal.fill())); c.restore()
+    def front(s):
+        """something out of focus near the camera, or blurred by its movement"""
+        r,c=s.r,s.c; f=skia.Paint()
+        if r.random()<.6: b=float(r.uniform(9,45)); f.setImageFilter(skia.ImageFilters.Blur(b,b))
+        else: b=float(r.uniform(12,70)); f.setImageFilter(skia.ImageFilters.Blur(*((b,.01) if r.random()<.5 else (.01,b))))
+        c.saveLayer(None,f); (s.shapes if r.random()<.5 else s.cloth)(); c.restore()
+    def haze(s):
+        """what was sprayed and is soft on purpose: steam, tears, red cheeks, gleams, beams of the sun, motes. As soft in the answer as in the question"""
+        r,c,W,H=s.r,s.c,s.W,s.H; col=np.clip(hsv(r.random(),r.uniform(0,.35),r.uniform(.75,1)),0,1) if r.random()<.75 else s.pal.fill(); lo,hi=(2.2,9) if r.random()<.6 else (5,30)
+        for _ in range(int(r.integers(4,26))):
+            z=float(np.exp(r.uniform(math.log(lo),math.log(hi)))); x,y=r.uniform(0,W),r.uniform(0,H); R=z*float(np.exp(r.uniform(math.log(1.3),math.log(14)))); a=float(r.uniform(.25,1)); k=r.random(); p=s.P(col if r.random()<.8 else s.pal.fill(),a,blur=z,mode=skia.BlendMode.kScreen if r.random()<.25 else None)
+            if k<.55:                  # a puff of a few round pieces
+                q=skia.Path()
+                for _ in range(int(r.integers(1,6))): u,v=x+r.normal(0,R*.8),y+r.normal(0,R*.6); m=R*r.uniform(.4,1); q.addOval(skia.Rect.MakeXYWH(float(u-m),float(v-m*.8),float(2*m),float(1.6*m)))
+                c.drawPath(q,p)
+            elif k<.8:                 # a stroke
+                an=r.uniform(0,6.28); L=R*r.uniform(3,12); d=np.array([math.cos(an),math.sin(an)]); o=np.array([x,y]); c.drawPath(taper(bez([o,o+d*L*.3+r.normal(0,L*.08,2),o+d*L*.7+r.normal(0,L*.08,2),o+d*L]),max(3.,R*.7),r.uniform(0,1),r.uniform(0,1),.5),p)
+            else:                      # a beam
+                w=float(R*r.uniform(1,5)); an=r.normal(.9,.4); d=np.array([math.cos(an),math.sin(an)])*W; o=np.array([x,y]); n=np.array([-d[1],d[0]])/W*w; q=skia.Path(); q.addPoly([skia.Point(*map(float,v)) for v in (o-d-n,o+d-n*r.uniform(1,2),o+d+n*r.uniform(1,2),o-d+n)],True); p.setAlphaf(a*.5); c.drawPath(q,p)
+    def light(s):
+        r,c,W,H=s.r,s.c,s.W,s.H; k=r.random(); x,y=float(r.uniform(0,W)),float(r.uniform(0,H)); col=np.clip(hsv(r.random(),r.uniform(0,.4),1),0,1); R=float(r.uniform(.1,.7)*W); a=r.uniform(.1,.6)
+        sh=skia.GradientShader.MakeRadial(skia.Point(x,y),R,[C(col,a).toColor(),C(col,0).toColor()]) 
+        if k<.6: c.drawPaint(s.P(col,a,mode=skia.BlendMode.kScreen,shader=sh))
+        elif k<.8:
+            for _ in range(int(r.integers(5,60))): z=float(np.exp(r.uniform(math.log(3),math.log(60)))); c.drawCircle(float(r.uniform(0,W)),float(r.uniform(0,H)),z,s.P(col,r.uniform(.2,.9),blur=z*r.uniform(0,.6)))
+        else: c.drawPaint(s.P(hsv(r.random(),.5,.5),r.uniform(.1,.35),mode=skia.BlendMode.kMultiply))
+if __name__=='__main__':
+    import sys,time,cv2
+    for k in map(int,sys.argv[1:]):
+        t=time.time(); z=Scene(k); a=z.draw(True); u=time.time()-t; cv2.imwrite(f'/tmp/w/a/s{k}.png',(a[...,::-1]*255+.5).astype(np.uint8)); print(k,z.retro,round(z.lw,1),f'{u:.1f}s')

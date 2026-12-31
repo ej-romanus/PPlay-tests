@@ -1,0 +1,11 @@
+# pack.py folder: puts all pieces into the files that tr8.py reads, and removes each .npz once it is in them (saves half the room)
+import sys,os,glob,numpy as np
+n=sys.argv[1]; at=f'{n}.all'; os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCMzus'}; c=0
+for f in sorted(glob.glob(f'{n}/*.npz')):
+    if f.endswith('.tmp.npz'): os.remove(f); continue
+    try: z=np.load(f); z={k:z[k] for k in z.files}
+    except Exception: print('unreadable',f); os.remove(f); continue
+    for k in z.keys()&out.keys(): out[k].write(z[k].astype(np.uint8 if k=='M' else np.int16).tobytes())
+    c+=len(z['y']); os.remove(f)
+for q in out.values(): q.close()
+open(f'{at}/0','w').write(str(c)); print(n,c,'pieces')
