@@ -76,7 +76,7 @@ K(count,In D,In tw,Out o,Out sum,int nd,int n,int W,float line,float faint,float
  EACH{ s[t]=0; DOT(n,W) R r=0; for(int j=y-2;j<=y+2;j++) for(int i=x-2;i<=x+2;i++) if(i>=0&&j>=0&&i<W&&j<W) r+=D[P+j*W+i]; r/=25; r=1+line*(r/(r+faint)); o[I]=r; s[t]=p<nd?r*(1+tip*tw[I]):r; } SYNC
  EACH{ if(!t){ R a=0; for(int i=0;i<256;i++) a+=s[i]; ADD(sum,a); } } }
 /* bit 1: a flat colour, nothing of the drawing near (g: the largest grain around); bit 2: a wide soft slope, where an edge isn't pushed */
-K(marks,In g,In a,In z,In N,unsigned char* o,int nd,int n,int W){ EACH{ DOT(n,W) o[I]=(p<nd&&g[I]<(R).0012?1:0)|(a[I]-z[I]<(R).05&&N[p]>(R).0006?2:0); } }
+K(marks,In g,In a,In z,In N,unsigned char* o,int nd,int n,int W){ EACH{ DOT(n,W) o[I]=(p<nd&&g[I]<(R).0012?1:0)|(a[I]-z[I]<(N[p]<(R).005?10*N[p]:(R).05)&&N[p]>(R).0006?2:0); } }
 /* how far a thin dark line (c - X) or a bright gap (X - o) may stand out: the largest near by, times f, and a little */
 K(hath,In X,In o,In c,Out a,Out b,Ints k,int n,int W){ EACH{ DOT(n,W) int q=k[p]/2; R h=c[I]-X[I],l=X[I]-o[I]; for(int i=x-q;i<=x+q;i++) if(i>=0&&i<W){ int j=P+y*W+i; h=mx(h,c[j]-X[j]); l=mx(l,X[j]-o[j]); } a[I]=h; b[I]=l; } }
 K(hatv,In a,In b,Out A,Out Z,Ints k,In f,In more,int n,int W){ EACH{ DOT(n,W) int q=k[p]/2; R h=a[I],l=b[I]; for(int i=y-q;i<=y+q;i++) if(i>=0&&i<W){ h=mx(h,a[P+i*W+x]); l=mx(l,b[P+i*W+x]); } A[I]=h*f[p]+more[p]; Z[I]=l*f[p]+more[p]; } }

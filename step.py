@@ -153,7 +153,7 @@ class Step:
         if o['steep'] and ne:
             m=wr[:ne].expand(-1,-1,2*s.h,2*s.h) if tf is None else torch.cat([tf,wr[nd:ne].expand(-1,-1,2*s.h,2*s.h)])
             if o['grey']:
-                g=gauss(Y[:ne],2.5); gm=((pool(g,9)-pool(g,9,-1)<.05)&(n>.0006)).float(); m=m*(1-gm)
+                g=gauss(Y[:ne],2.5); gm=((pool(g,9)-pool(g,9,-1)<(10*n).clamp(max=.05))&(n>.0006)).float(); m=m*(1-gm)
                 if o['even']: q['wb']=torch.cat([q['wb'][:ne]*(1-gm*one(B['twin'][:ne])),q['wb'][ne:]])        # grain is another one in every picture of a film, so it need not stand still
             def sgn(b): return b.sign()*(b.abs()>.02)*m[...,:b.shape[2],:b.shape[3]]        # direction and weight of each edge in one map
             e=Y[:ne]; q['S']=[sgn(dx(e)),sgn(dy(e)),sgn(e[...,2:]-e[...,:-2]),sgn(e[...,2:,:]-e[...,:-2,:])]; q['m']=m

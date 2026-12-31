@@ -198,7 +198,7 @@ def main():
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
             m_=wr*(torch.ones_like(Y) if tw is None else 1+o['tip']*tw)
             if o['grey']:
-                with torch.no_grad(): g_=gauss(Y,2.5); n_=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; gm_=((pool(g_,9)-pool(g_,9,-1)<.05)&(n_>.0006)).float(); m_=m_*(1-gm_)
+                with torch.no_grad(): g_=gauss(Y,2.5); n_=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; gm_=((pool(g_,9)-pool(g_,9,-1)<(10*n_).clamp(max=.05))&(n_>.0006)).float(); m_=m_*(1-gm_)
             def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*m_[...,:e_.shape[2],:e_.shape[3]]).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
         if o['thin']:        # each thin line and each narrow gap stands out as much as it should, a faint one counts as much as a strong one
