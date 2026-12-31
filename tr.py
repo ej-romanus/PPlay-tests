@@ -1,13 +1,17 @@
 # tr.py name k=v ... : trains PPlay's network for anime. Starts from the one for films. Data: folders of pieces that make.py wrote, joined by "+" (name:weight)
 import sys,os,glob,time,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
 AMX='amx_bf16' in open('/proc/cpuinfo').read(); H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2
+FD={}
+def fd(f):
+    if f not in FD: FD[f]=os.open(f,os.O_RDONLY)
+    return FD[f]
 def load(names,held=0):
     """All pieces lie in one file for each kind, which the system reads as it needs them: they are more than fits into memory."""
     A=[]; W=[]
     for one in names.split('+'):
         n,_,w=one.partition(':'); fs=[f for f in sorted(glob.glob(f'{H_}/{n}/*.npz')) if not f.endswith('.tmp.npz')]; at=f'{H_}/{n}.all'; mark=f'{at}/{len(fs)}'
         if not os.path.exists(mark):
-            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCM'}; c=0
+            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCMzus'}; c=0
             for f in fs:
                 try: z=np.load(f); z={k:z[k] for k in z.files}
                 except Exception: continue
@@ -15,13 +19,18 @@ def load(names,held=0):
                 c+=len(z['y'])
             for q in out.values(): q.close()
             open(mark,'w').write(str(c))
-        c=int(open(mark).read()); S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96)}
-        A.append({k:np.memmap(f'{at}/{k}.bin',np.int16,'r',shape=(c,*S[k])) for k in S}); real=os.path.exists(f'{at}/M.bin') and os.path.getsize(f'{at}/M.bin')>0; A[-1]['M']=np.memmap(f'{at}/M.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
+        c=int(open(mark).read()); S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96),'z':(96,96),'u':(2,48,48),'s':(2,)}
+        A.append({k:np.memmap(f'{at}/{k}.bin',np.int16,'r',shape=(c,*S[k])) if os.path.exists(f'{at}/{k}.bin') and os.path.getsize(f'{at}/{k}.bin') else None for k in S}); real=os.path.exists(f'{at}/M.bin') and os.path.getsize(f'{at}/M.bin')>0; A[-1]['M']=np.memmap(f'{at}/M.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
     s=sum(x.sum() for x in W); at=np.cumsum([0]+[len(x) for x in W])
     class All:
         def __init__(q,k): q.k=k
-        def __getitem__(q,i): i=np.asarray(i); r=np.searchsorted(at,i,side='right')-1; return torch.from_numpy(np.stack([np.full((192,192),255,np.uint8) if A[a][q.k] is None else (np.minimum(A[a]['M'][n-at[a]],250) if q.k=='M' else A[a][q.k][n-at[a]]) for a,n in zip(r,i)]))
-    return {k:All(k) for k in 'ycYCM'},np.concatenate(W)/s
+        # read by many at once: from a slow disk that is several times as fast as one after another
+        def one(q,x):
+            n=int(x); a=int(np.searchsorted(at,n,side='right')-1); m=A[a][q.k]
+            if m is None: return np.full((192,192),255,np.uint8) if q.k=='M' else np.full(S[q.k],99,np.int16)
+            m_=m if q.k!='M' else A[a]['M']; size=int(np.prod(m_.shape[1:]))*m_.itemsize; r=np.frombuffer(os.pread(fd(m_.filename),size,(n-at[a])*size),m_.dtype).reshape(m_.shape[1:]); return np.minimum(r,250) if q.k=='M' else r
+        def __getitem__(q,i): return torch.from_numpy(np.stack([q.one(x) for x in np.asarray(i)]))
+    return {k:All(k) for k in 'ycYCMzus'},np.concatenate(W)/s
 class Small(nn.Module):
     """the shape of ArtCNN C4F16, brightness only: what the graphics chip draws where there is no neural engine to do it"""
     def __init__(s,f=16):
@@ -67,7 +76,7 @@ def fringed(y,c,on,R):
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -78,18 +87,29 @@ def main():
     if o['gan']: Q=Critic(); q_=torch.optim.Adam(Q.parameters(),2e-4,betas=(.5,.99))
     ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
     S=96; h=o['crop']
+    # The next pieces are read while it learns from these.
+    import threading,queue; from concurrent.futures import ThreadPoolExecutor
+    Q_=queue.Queue(24); R_=np.random.default_rng(o['seed']+77)
+    def ahead():
+        with ThreadPoolExecutor(6) as p:
+            jobs=[]
+            while True:
+                while len(jobs)<6: i=np.searchsorted(cw,R_.random(o['b'])*cw[-1]).clip(0,N-1); jobs.append(p.submit(lambda i=i:{k:v[i] for k,v in D_.items()}))
+                Q_.put(jobs.pop(0).result())
+    threading.Thread(target=ahead,daemon=True).start()
     def batch(B):
-        i=np.searchsorted(cw,rng.random(B)*cw[-1]).clip(0,N-1); D={k:v[i] for k,v in D_.items()}; i=slice(None); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
+        D=Q_.get(); i=slice(None); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
         y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C,D['M'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()[:,None]/255]
-        if rng.random()<.5: q=[t.flip(3) for t in q]        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
-        if rng.random()<.5: q=[t.flip(2) for t in q]
-        if o['fringe']: on=(torch.rand(B)<o['fringe']).float()*(q[4].amin((1,2,3))>.99).float(); q[0],q[1]=fringed(q[0],q[1],on,rng)
+        z=(D['z'][i].float()[:,None]-64)/876; u=(D['u'][i].float()-512)/896; by=D['s'][i].long(); twin=(by[:,0]<9)&(h==S)
+        if rng.random()<.5: q=[t.flip(3) for t in q]; z,u=z.flip(3),u.flip(3); by=by*torch.tensor([1,-1])        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
+        if rng.random()<.5: q=[t.flip(2) for t in q]; z,u=z.flip(2),u.flip(2); by=by*torch.tensor([-1,1])
+        if o['fringe']: on=(torch.rand(B)<o['fringe']).float()*(q[4].amin((1,2,3))>.99).float(); q[0],q[1]=fringed(q[0],q[1],on,rng); twin=twin&(on<.5)
         if o['aug']:
             on=(torch.rand(B)<o['aug']).float(); a=(1-on*(1-torch.exp(torch.rand(B)*math.log(1/.1)-math.log(1/.1))))[:,None,None,None]; mid=q[0].mean((1,2,3),keepdim=True); to=mid+on[:,None,None,None]*(torch.rand(B,1,1,1)*(1-a)*.9+.02*(1-a)-mid*(1-a)); b_=to-mid*a; sg=torch.where(torch.rand(B,2)<.3,-1.,1.)[:,:,None,None]; sw=torch.rand(B)<.3
-            q[0]=q[0]*a+b_; q[2]=q[2]*a+b_
+            q[0]=q[0]*a+b_; q[2]=q[2]*a+b_; z=z*a+b_; u=torch.where(sw[:,None,None,None],u.flip(1),u)*sg*a
             for k in (1,3): t=q[k]; t=torch.where(sw[:,None,None,None],t.flip(1),t)*sg; q[k]=t*a
-        return q
-    t0=time.time(); n=0; last=t0; sm=np.zeros(5); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
+        return q,(z,u,by,twin)
+    t0=time.time(); n=0; last=t0; sm=np.zeros(6); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
     def save():
         z=dict(zip([k for k,_ in m.named_parameters()],[e.clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
     dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
@@ -97,7 +117,7 @@ def main():
         n+=1; f=(time.time()-t0)/60/o['mins']
         if f>=1: break
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
-        y,c,Y,C,M=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
+        (y,c,Y,C,M),(z2,c2,by,twin)=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
             with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint']),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
@@ -113,6 +133,14 @@ def main():
         if o['calm']:        # a flat colour is flat: no trace of the encoder's noise in it
             with torch.no_grad(): q=(F.max_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4)<.0012).float()*(M>.99)
             l=l+o['calm']*((dx(L).abs()*q[...,1:]).mean()+(dy(L).abs()*q[...,1:,:]).mean()+(dx(K).abs()*F.avg_pool2d(q,2)[...,1:]).mean())
+        if o['still']:        # The network sees a film folded two by two. The same drawing one dot further has to look the same, or lines shimmer when they move and get steps when they are slanted
+            v,u_=((0,1),(1,0),(1,1))[int(rng.integers(0,3))]; j=torch.cat([torch.nonzero(twin)[:,0],torch.nonzero(~twin)[:,0]])[:o['stillb']]; H=h-2; c_=c[j]
+            if v: c_=(c_+torch.cat([c_[...,1:,:],c_[...,-1:,:]],2))/2
+            if u_: c_=(c_+torch.cat([c_[...,1:],c_[...,-1:]],3))/2
+            t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]]))        # where a dot of the second picture lies in the first
+            with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
+            G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(we),L2.float()[...,8:-8,8:-8]; e_=L2-p
+            a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=float((e_.detach().abs()*wj).mean())
         dk=(K-C)[...,1:-1,1:-1]; a3=ch(dk).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
         if o['gan'] and f>o['ganfrom']*.5:
@@ -128,6 +156,6 @@ def main():
         opt.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(P,1.); opt.step()
         with torch.no_grad(): torch._foreach_lerp_(E,P,1-min(o['ema'],n/(n+10)))
         sm[:3]+=float(a1),float(a2),float(a3); sm[4]+=1
-        if time.time()-last>o['every']: print(n,f'{f:.2f} light {sm[0]/sm[4]*1000:.3f} slope {sm[1]/sm[4]*1000:.3f} colour {sm[2]/sm[4]*1000:.3f} critic {sm[3]/sm[4]:.3f}',flush=True); sm[:]=0; last=time.time(); save()
+        if time.time()-last>o['every']: print(n,f'{f:.2f} light {sm[0]/sm[4]*1000:.3f} slope {sm[1]/sm[4]*1000:.3f} colour {sm[2]/sm[4]*1000:.3f} critic {sm[3]/sm[4]:.3f} still {sm[5]/sm[4]*1000:.3f}',flush=True); sm[:]=0; last=time.time(); save()
     save(); print('done',n,flush=True)
 if __name__=='__main__': main()
