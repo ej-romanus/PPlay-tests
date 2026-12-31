@@ -93,7 +93,7 @@ def jobs(which):
     if 'chimera' in which:
         for d,a,b,s in (('2398',290,8900,310),('5994',700,110900,800)): [add('chimera',f'{d}_{n:06d}',chim,f'Chimera/tif_DCI4k{d}p/Chimera_DCI4k{d}p_HDR_P3PQ_',n) for n in range(a,b,s)]
     if 'draw' in which: [add('draw',f'{s:04d}',drawn,s) for s in range(200)]
-    random.Random(3).shuffle(J); J.sort(key=lambda j:j[0]=='nocturne' and '.' in j[1] and int(float(j[1].split('_')[1]))%2); return J      # every second place of Nocturne comes last
+    random.Random(3).shuffle(J); late=lambda j:0 if '.' not in j[1] else int(float(j[1].split('_')[1]))%2 if j[0]=='nocturne' else 2*(round(float(j[1].split('_')[1])/1.5)%5>0); J.sort(key=late); return J      # first what the first trainings learn from: of Sol Levante and Sparks, which they don't, only a fifth
 if __name__=='__main__':
     which,D=sys.argv[1].split('+'),sys.argv[2]; n=int(sys.argv[3]) if len(sys.argv)>3 else 4; os.makedirs(D,exist_ok=True); import glob; had={l.strip() for f in glob.glob('*.all/names.txt') for l in open(f)}; J=[j for j in jobs(which) if j[1] not in had]; few=int(os.environ.get('FEW','0')); J=J[:few] if few else J; t0=time.time(); done=[0,0]; print(len(J),'places',flush=True)
     def go(j):
