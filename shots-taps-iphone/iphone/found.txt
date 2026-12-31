@@ -1,0 +1,20 @@
+first day | small for a finger | Hit area is too small | “Mystery, 1 h 58 min, 2025, IMDb 7.9” | 68,465 266x19
+first day | small for a finger | Hit area is too small | “Titles at the top” | 169,566 64x6
+first day | contrast | Contrast failed | “Home” | 8,794 96x54
+first day | contrast | Contrast failed | “Discover” | 183,114 96x44
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 68,465 51x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 40,600 224x26
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 217,465 32x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 40,631 319x63
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 136,465 64x18
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 8,794 96x54
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Calendar” | 201,794 96x54
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 267,465 18x18
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Home” | 64,75 94x24
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 297,466 31x17
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Search” | 104,794 96x54
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 297,794 96x54
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Discover” | 183,114 96x44
+first day | cut off | Text clipped | “1 h 58 min” | 136,465 64x18
+first day | cut off | Text clipped | “2025” | 217,465 32x18
+first day | cut off | Text clipped | “Mystery” | 68,465 51x18
