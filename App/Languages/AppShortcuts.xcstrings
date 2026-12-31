@@ -1,0 +1,546 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Continue watching in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "In ${applicationName} weiterschauen",
+              "Mit ${applicationName} weiterschauen",
+              "${applicationName} fortsetzen"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Continue watching in ${applicationName}",
+              "Continue ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Continúa viendo en ${applicationName}",
+              "Continuar viendo en ${applicationName}",
+              "Continúa ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reprendre la lecture dans ${applicationName}",
+              "Reprends la lecture dans ${applicationName}",
+              "Continuer ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Continua a guardare su ${applicationName}",
+              "Continua a guardare in ${applicationName}",
+              "Continua ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で視聴を続ける",
+              "${applicationName}で続きを見る",
+              "${applicationName}の続きを再生"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 이어서 보기",
+              "${applicationName}에서 계속 보기",
+              "${applicationName} 이어서 보기"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Continuar assistindo no ${applicationName}",
+              "Continue assistindo no ${applicationName}",
+              "Continuar ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Продолжить просмотр в ${applicationName}",
+              "Продолжи просмотр в ${applicationName}",
+              "Продолжить ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} ile izlemeye devam et",
+              "${applicationName} uygulamasında izlemeye devam et"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}中继续观看",
+              "用${applicationName}继续观看",
+              "继续看${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open my downloads in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Meine Downloads in ${applicationName} öffnen",
+              "Öffne meine Downloads in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open my downloads in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abre mis descargas en ${applicationName}",
+              "Abrir mis descargas en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvrir mes téléchargements dans ${applicationName}",
+              "Ouvre mes téléchargements dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri i miei download su ${applicationName}",
+              "Apri i miei download in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}のダウンロードを開く",
+              "${applicationName}でダウンロードを開く"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 내 다운로드 열기",
+              "${applicationName} 다운로드 열기"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir meus downloads no ${applicationName}",
+              "Abra meus downloads no ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Открыть мои загрузки в ${applicationName}",
+              "Открой мои загрузки в ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} içindeki indirilenlerimi aç",
+              "${applicationName} uygulamasında indirilenlerimi aç"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}中打开我的下载",
+              "打开${applicationName}的下载"
+            ]
+          }
+        }
+      }
+    },
+    "Search in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "In ${applicationName} suchen",
+              "Suche in ${applicationName}",
+              "Finde etwas in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Search in ${applicationName}",
+              "Find something in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Busca en ${applicationName}",
+              "Buscar en ${applicationName}",
+              "Encuentra algo en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Rechercher dans ${applicationName}",
+              "Cherche dans ${applicationName}",
+              "Trouve quelque chose dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cerca su ${applicationName}",
+              "Cerca in ${applicationName}",
+              "Trova qualcosa su ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で検索",
+              "${applicationName}で何か探す"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 검색",
+              "${applicationName}에서 찾아보기"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Buscar no ${applicationName}",
+              "Busque no ${applicationName}",
+              "Encontrar algo no ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Поиск в ${applicationName}",
+              "Искать в ${applicationName}",
+              "Найди что-нибудь в ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} içinde ara",
+              "${applicationName} uygulamasında ara",
+              "${applicationName} içinde bir şey bul"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}中搜索",
+              "用${applicationName}搜索",
+              "在${applicationName}里找点东西看"
+            ]
+          }
+        }
+      }
+    },
+    "Show new episodes in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Neue Folgen in ${applicationName} zeigen",
+              "Zeige neue Folgen in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Show new episodes in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Muestra los episodios nuevos en ${applicationName}",
+              "Mostrar los episodios nuevos en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Afficher les nouveaux épisodes dans ${applicationName}",
+              "Montre les nouveaux épisodes dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mostra i nuovi episodi su ${applicationName}",
+              "Mostra i nuovi episodi in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で新しいエピソードを表示",
+              "${applicationName}の新しいエピソードを見せて"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 새 에피소드 보기",
+              "${applicationName} 새 에피소드 보여 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mostrar novos episódios no ${applicationName}",
+              "Mostre os novos episódios no ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Показать новые серии в ${applicationName}",
+              "Покажи новые серии в ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} içindeki yeni bölümleri göster",
+              "${applicationName} uygulamasında yeni bölümleri göster"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}中显示新剧集",
+              "在${applicationName}中查看新剧集"
+            ]
+          }
+        }
+      }
+    },
+    "Watch ${title} in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${title} in ${applicationName} ansehen",
+              "Spiel ${title} in ${applicationName}",
+              "Schau ${title} in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Watch ${title} in ${applicationName}",
+              "Play ${title} in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ver ${title} en ${applicationName}",
+              "Pon ${title} en ${applicationName}",
+              "Reproduce ${title} en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Regarder ${title} dans ${applicationName}",
+              "Lire ${title} dans ${applicationName}",
+              "Mets ${title} dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Guarda ${title} su ${applicationName}",
+              "Riproduci ${title} su ${applicationName}",
+              "Guarda ${title} in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で${title}を見る",
+              "${applicationName}で${title}を再生"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 ${title} 보기",
+              "${applicationName}에서 ${title} 재생"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Assistir a ${title} no ${applicationName}",
+              "Assistir ${title} no ${applicationName}",
+              "Reproduzir ${title} no ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Смотреть ${title} в ${applicationName}",
+              "Включи ${title} в ${applicationName}"
+            ]
+          }
+        },
+        "tr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} uygulamasında ${title} izle",
+              "${applicationName} ile ${title} oynat"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}看${title}",
+              "在${applicationName}中播放${title}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
