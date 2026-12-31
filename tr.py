@@ -63,6 +63,12 @@ def bolder(Y,crisp,dark,faint=0,paint=0,C=None):
     if C is not None:        # Lines in a strong colour (red ones, say) keep it: darker, they would be black. Black ink on something colourful isn't meant: there the colour is no stronger, for its brightness, than around it
         a=F.avg_pool2d(Y,2).clamp(min=0); s=C.pow(2).sum(1,keepdim=True).sqrt(); m=lambda t:F.avg_pool2d(t,13,1,6,count_include_pad=False); q=((s/(a+.05)-(1.25*m(s)/(m(a)+.05)).clamp(min=.35))/.35).clamp(0,1); more=more*(1-F.interpolate(pool(q,3),scale_factor=2,mode='bilinear',align_corners=False))
     return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
+def ends(Y):
+    """where lines end, split or meet, 0..1: there brightness changes in every direction. The eye looks at such places first (tips of lashes)"""
+    n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; g=gauss(Y,.7); x=F.pad(g[...,2:]-g[...,:-2],(1,1,0,0))/2; y=F.pad(g[...,2:,:]-g[...,:-2,:],(0,0,1,1))/2; a,b,c=gauss(x*x,1.6),gauss(y*y,1.6),gauss(x*y,1.6); q=((a+b)/2-(((a-b)/2)**2+c*c+1e-12).sqrt()).clamp(min=0).sqrt(); u=(q-.008-1.5*n).clamp(min=0); return pool(u/(u+.03),5)
+def hats(Y,k=9):
+    """thin dark lines and thin bright gaps: how far they stand out"""
+    return pool(pool(Y,k),k,-1)-Y,Y-pool(pool(Y,k,-1),k)
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
     f=torch.floor(d); u=(d-f)[:,None,None,None]; n=t.shape[dim]; p=[2,2,0,0] if dim==3 else [0,0,2,2]; t=F.pad(t,p,mode='replicate'); w=[-.5*u+u*u-.5*u**3,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u+.5*u**3]
@@ -81,7 +87,7 @@ def fringed(y,c,on,R):
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -127,11 +133,15 @@ def main():
             with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint'],C),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
         L,K=L.float(),C if K is None else K.float(); Lq=L; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
-        with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()
+        with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); tw=ends(Y)*(M>.99) if o['tip'] else None; we=1+o['line']*(r/(r+o['faintw'])); we=we if tw is None else we*(1+o['tip']*tw); we=we/we.mean()
         d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
-            u=lambda a,b: (F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)).mean()
+            m_=1 if tw is None else 1+o['tip']*tw
+            def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*(m_ if tw is None else m_[...,:e_.shape[2],:e_.shape[3]])).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
+        if o['thin']:        # each thin line and each narrow gap stands out as much as it should, a faint one counts as much as a strong one
+            with torch.no_grad(): hy,wy=hats(Y); lo_=(.02+6*(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None])
+            hl,wl=hats(L); l=l+o['thin']*sum((F.relu(p-q-.005)/(p+.06)*(p>lo_)*(M>.99)).mean() for p,q in ((hy,hl),(wy,wl)))
         if o['rim']:        # nothing goes beyond what lies beside it: no bright rims
             with torch.no_grad(): hi=F.max_pool2d(Y,5,1,2); lo=-F.max_pool2d(-Y,5,1,2)
             l=l+o['rim']*((F.relu(L-hi-.002)+.5*F.relu(lo-L-.002))*we).mean()
@@ -144,13 +154,16 @@ def main():
             if u_: c_=(c_+torch.cat([c_[...,1:],c_[...,-1:]],3))/2
             t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]]))        # where a dot of the second picture lies in the first
             with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
-            G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(we),L2.float()[...,8:-8,8:-8]; e_=L2-p
+            G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(we if tw is None else we/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=float((e_.detach().abs()*wj).mean())
         dk=(K-C)[...,1:-1,1:-1]; a3=ch(dk).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
         if o['gan'] and f>o['ganfrom']*.5:
             U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False)
-            y1,x1=int(rng.integers(0,2*h-o['see']+1)),int(rng.integers(0,2*h-o['see']+1)); cut=lambda t:t[drawn][...,y1:y1+o['see'],x1:x1+o['see']]; U,YS,LS=cut(U),cut(Y),cut(Lq)
+            y1,x1=int(rng.integers(0,2*h-o['see']+1)),int(rng.integers(0,2*h-o['see']+1));
+            if tw is not None and rng.random()<.6:        # more often than not it looks at ends of lines
+                v_=F.avg_pool2d(tw.sum(0,keepdim=True),o['see'],8)[0,0]; j_=int(torch.multinomial(v_.flatten()**2+1e-6,1)); y1,x1=8*(j_//v_.shape[1]),8*(j_%v_.shape[1])
+            cut=lambda t:t[drawn][...,y1:y1+o['see'],x1:x1+o['see']]; U,YS,LS=cut(U),cut(Y),cut(Lq)
             for p in Q.parameters(): p.requires_grad_(True)
             with torch.autocast('cpu',torch.bfloat16,enabled=AMX): re,fa=Q(YS,U),Q(LS.detach(),U)
             re,fa=re.float(),fa.float(); lq=(F.relu(1-(re-fa.mean())).mean()+F.relu(1+(fa-re.mean())).mean())/2; q_.zero_grad(); lq.backward(); q_.step(); sm[3]+=float(lq)

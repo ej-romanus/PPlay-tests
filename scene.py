@@ -55,6 +55,10 @@ class Scene:
             elif k<.85: s.building()
             else: s.cloth()
         if r.random()<.35: s.hatch()
+        for _ in range(int(r.choice([0,1,2,4],p=[.35,.3,.2,.15]))): s.spikes()
+        if r.random()<.18: s.dots()
+        if r.random()<.3:        # people far away: eyes and mouth are a few dots
+            for _ in range(int(r.integers(1,6))): s.face(True)
         if r.random()<.3: s.words()
         if r.random()<.3: s.strays()
         if r.random()<.3: s.front()
@@ -185,8 +189,8 @@ class Scene:
             if r.random()<.5: s.c.drawPath(taper(bez(b),L*r.uniform(.05,.25),0,0,.5),s.P(np.clip(f*r.uniform(.55,.85),0,1)))
             s.stroke(bez(b),ink,s.width(r.uniform(.4,1.1)),0 if r.random()<.5 else None,0)
         s.c.restore()
-    def face(s):
-        r,c,W,H=s.r,s.c,s.W,s.H; R=float(np.exp(r.uniform(math.log(150),math.log(1500)))); x,y=r.uniform(.05*W,.95*W),r.uniform(.05*H,.95*H); c.save(); c.translate(float(x),float(y)); c.rotate(float(r.normal(0,18))); c.scale(float(r.choice([-1,1])*r.uniform(.8,1.1)),1.)
+    def face(s,few=False):
+        r,c,W,H=s.r,s.c,s.W,s.H; R=float(np.exp(r.uniform(*((math.log(36),math.log(150)) if few else (math.log(150),math.log(1500)))))); x,y=r.uniform(.05*W,.95*W),r.uniform(.05*H,.95*H); c.save(); c.translate(float(x),float(y)); c.rotate(float(r.normal(0,18))); c.scale(float(r.choice([-1,1])*r.uniform(.8,1.1)),1.)
         z=R/600; W1=lambda f=1.: float(np.clip(s.lw*f*np.exp(r.normal(0,.25))*min(1.5,max(.55,z**.5)),1.,18)); skin=hsv(.05+r.normal(0,.015),r.uniform(.08,.45),r.uniform(.75,1)); hair=s.pal.fill(); ink=s.inkof(skin); hink=s.inkof(hair)
         s.lock(hair,hink,R,W1,back=True)
         j=r.uniform(.65,.9); q=np.array([(-.78,-.5),(-.8,.1),(-.62,.5),(-.18,.93),(.18,.93),(.62,.5),(.8,.1),(.78,-.5),(0,-1)])*R*np.array([j,1]); p=smooth(q,True,.95); s.shaded(p,skin,(-R*j,-R,R*j,R),ink,W1())
@@ -224,6 +228,9 @@ class Scene:
         s.stroke(u,ink*.7,max(W1(2.2),e*r.uniform(.08,.22)),.4,.8); s.stroke(d[12:40],ink,W1(.7),0,0)
         for k in range(int(r.integers(0,6))): t=u[int(r.integers(4,44))]; v=np.array([(t[0]-x)*r.uniform(.2,.4)+side*e*.1,-h*r.uniform(.1,.3)]); s.stroke(np.array([t,t+v*.5+[0,.02*h],t+v]),ink*.7,W1(1),1,0)
         if r.random()<.7: s.stroke(u[6:42]+np.array([0,-h*.22]),ink,W1(.5),0,0)
+        if r.random()<.65:
+            w=max(W1(1.6),e*r.uniform(.05,.14)); t=u[-3 if side>0 else 2]; s.fan(t,(0 if side>0 else math.pi)+side*r.normal(-.25,.25),e*r.uniform(.25,.75),w,int(r.integers(1,5)),r.uniform(.08,.35),ink*.7)
+            for k in range(int(r.integers(0,5))): t=u[int(r.integers(6,42))]; s.fan(t,-math.pi/2+(t[0]-x)/e*.7+r.normal(0,.15),h*r.uniform(.15,.5),w*r.uniform(.4,.9),int(r.choice([1,1,2])),r.uniform(.1,.4),ink*.7)
     def vector(s,L):
         r,c=s.r,s.c; f=L[int(r.integers(len(L)))]; z=float(np.exp(r.uniform(math.log(150),math.log(1900)))); d=dom(f); w=d.containerSize().width() or 1024; 
         if w<=0: w=1024
@@ -239,6 +246,27 @@ class Scene:
         r,W,H=s.r,s.W,s.H
         for _ in range(int(r.integers(5,30))):
             a=np.array([r.uniform(0,W),r.uniform(0,H)]); q=[a+r.normal(0,r.uniform(40,500),2)*k for k in range(4)]; s.stroke(bez(q,40),s.inkof(s.pal.fill()) if r.random()<.75 else np.ones(3),s.width(float(np.exp(r.normal(-.35,.5)))),alpha=1 if r.random()<.7 else r.uniform(.3,.9))
+    def fan(s,o,an,ln,w,n,spread,ink,both=False):
+        """pointed strokes that leave one place side by side: lashes, tips of hair, folds. Where they part there is a narrow gap, and each ends in a point"""
+        r=s.r; d0=np.array([math.cos(an),math.sin(an)]); q0=np.array([-d0[1],d0[0]]); step=w*r.uniform(.5,1.25); b0=r.normal(0,.22)
+        for i in range(n):
+            k=i-(n-1)/2; a=an+k*spread+r.normal(0,spread*.3); d=np.array([math.cos(a),math.sin(a)]); q=np.array([-d[1],d[0]]); L=ln*r.uniform(.45,1.1); u=np.asarray(o)+q0*k*step; c=b0+r.normal(0,.08); P=bez([u-d*L*.08,u+d*L*.3+q*L*c*.4,u+d*L*.65+q*L*c*.8,u+d*L+q*L*c],36); wi=max(1.4,w*r.uniform(.6,1.2)); s.c.drawPath(taper(P,wi,1. if not both else 0.,0.,float(r.uniform(0.02,.35))),s.P(s.bold(ink)))
+    def spikes(s):
+        r,W,H=s.r,s.W,s.H; ink=s.inkof(s.pal.fill()); x,y=r.uniform(0,W),r.uniform(0,H); w=s.lw*float(np.exp(r.uniform(math.log(.7),math.log(4)))); an=r.uniform(0,6.28); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); m=int(r.integers(2,14)); gap=w*r.uniform(3,14); bend=r.normal(0,.0012); turn=r.normal(0,.12); lash=r.random()<.6; P=[]
+        for i in range(m):
+            t=(i-(m-1)/2)*gap; p=np.array([x,y])+o*t+d*bend*t*t; P.append(p); s.fan(p,an+turn*(i-(m-1)/2)+r.normal(0,.08),w*float(np.exp(r.uniform(math.log(4),math.log(16)))),w,int(r.choice([1,2,2,3,4])),r.uniform(.03,.3),ink)
+        if lash and m>3: s.stroke(np.array([p-d*w*.4 for p in P]),ink,w*r.uniform(1,2.4),r.choice([0,.5]),0)          # the lid that lashes stand on, itself ending in a point
+    def dots(s):
+        """rows of dots, short dashes or crosses on a floor or a piece of cloth, seen at a slant: they must stay dots and not run together"""
+        r,c,W,H=s.r,s.c,s.W,s.H; g=float(np.exp(r.uniform(math.log(9),math.log(60)))); k=r.random(); z=g*r.uniform(.12,.34); n=int(min(60,r.uniform(300,1500)/g)); a=r.uniform(0,3.14); t=a+r.uniform(.5,2.6); u,v=np.array([math.cos(a),math.sin(a)])*g,np.array([math.cos(t),math.sin(t)])*g*r.uniform(.5,1.3); o=np.array([r.uniform(0,W),r.uniform(0,H)])-(u+v)*n/2; p=s.P(s.inkof(s.pal.fill()) if r.random()<.6 else s.pal.fill()); row=r.random()<.4; e=r.uniform(.5,1)
+        if k>.6: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(max(1.5,z*.7))
+        for i in range(n):
+            for j in range(n):
+                x,y=map(float,o+u*(i+(.5 if row and j%2 else 0))+v*j)
+                if not(-9<x<W+9 and -9<y<H+9): continue
+                if k<=.6: c.drawOval(skia.Rect.MakeXYWH(x-z,y-z*e,2*z,2*z*e),p)
+                elif k<.8: d=u/g*g*.28; c.drawLine(x-float(d[0]),y-float(d[1]),x+float(d[0]),y+float(d[1]),p)
+                else: c.drawLine(x-z,y-z,x+z,y+z,p); c.drawLine(x-z,y+z,x+z,y-z,p)
     def words(s):
         r,c=s.r,s.c
         if not FONTS: return
