@@ -69,6 +69,9 @@ def ends(Y):
 def hats(Y,k=9):
     """thin dark lines and thin bright gaps: how far they stand out"""
     return pool(pool(Y,k),k,-1)-Y,Y-pool(pool(Y,k,-1),k)
+def trace(y,a=2.2,b=.006):
+    """how far a thin line may stand out, dark and bright: only where the film itself shows a trace of one, however faint. Where two painted colours meet there is none, and an outline there would be made up"""
+    U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False); n=(U-F.avg_pool2d(U,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; g=torch.where(n>.006,gauss(U,1.8),gauss(U,1.2)); return [pool(h,7)*a+b+3*n for h in hats(g,13)]
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
     f=torch.floor(d); u=(d-f)[:,None,None,None]; n=t.shape[dim]; p=[2,2,0,0] if dim==3 else [0,0,2,2]; t=F.pad(t,p,mode='replicate'); w=[-.5*u+u*u-.5*u**3,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u+.5*u**3]
@@ -86,8 +89,14 @@ def fringed(y,c,on,R):
     rx,ry=way(); bx,by=way(); op=(torch.rand(B)<.4).float(); bx,by=bx*(1-op)-rx*op,by*(1-op)-ry*op
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
+def tune(o,name):
+    """what NAME.set holds (k=v ...) counts from now on, so that nothing has to start again"""
+    f=f'{H_}/{name}.set'
+    if os.path.exists(f):
+        for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
+        os.rename(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -125,26 +134,31 @@ def main():
         z=dict(zip([k for k,_ in m.named_parameters()],[e.clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
     dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
     while True:
-        n+=1; f=(time.time()-t0)/60/o['mins']
+        n+=1; f=o['begin']+(1-o['begin'])*(time.time()-t0)/60/o['mins']
         if f>=1: break
-        for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
+        for g in opt.param_groups: g['lr']=o['lr']*(min(1,(f-o['begin'])*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         (y,c,Y,C,M),(z2,c2,by,twin)=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
             with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint'],C),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
         L,K=L.float(),C if K is None else K.float(); Lq=L; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
-        with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); tw=ends(Y)*(M>.99) if o['tip'] else None; we=1+o['line']*(r/(r+o['faintw'])); we=we if tw is None else we*(1+o['tip']*tw); we=we/we.mean()
+        with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); tw=ends(Y)*(M>.99) if o['tip'] else None; we=1+o['line']*(r/(r+o['faintw'])); we=we if tw is None else we*(1+o['tip']*tw); we=we/we.mean(); wr=torch.where(drawn,1.,o['realw'])[:,None,None,None]; w0,we=we,we*wr          # the answers for real pictures are hardly crisper than the film, so of those only what must not happen is learned: rims, made-up lines, other shades
         d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
         if o['steep']:        # an edge that is less steep than it should be counts more than one that is too steep
-            m_=1 if tw is None else 1+o['tip']*tw
-            def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*(m_ if tw is None else m_[...,:e_.shape[2],:e_.shape[3]])).mean()
+            m_=wr*(torch.ones_like(Y) if tw is None else 1+o['tip']*tw)
+            def u(a,b): e_=F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02); return (e_*m_[...,:e_.shape[2],:e_.shape[3]]).mean()
             l=l+o['steep']*(u(dx(L),dx(Y))+u(dy(L),dy(Y))+.5*u(L[...,2:]-L[...,:-2],Y[...,2:]-Y[...,:-2])+.5*u(L[...,2:,:]-L[...,:-2,:],Y[...,2:,:]-Y[...,:-2,:]))
         if o['thin']:        # each thin line and each narrow gap stands out as much as it should, a faint one counts as much as a strong one
             with torch.no_grad(): hy,wy=hats(Y); lo_=(.02+6*(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None])
             hl,wl=hats(L); l=l+o['thin']*sum((F.relu(p-q-.005)/(p+.06)*(p>lo_)*(M>.99)).mean() for p,q in ((hy,hl),(wy,wl)))
+        if o['inv']:        # no line where there is none: in a drawing the answer says so, in a real picture the picture itself
+            with torch.no_grad(): hy2,wy2=[pool(h,5)*1.1+.006 for h in hats(Y)]; tr_=trace(y,o['loose'],.008)
+            real_=(~drawn)[:,None,None,None]; l=l+o['inv']*sum(F.relu(h-torch.where(real_,b_,a_)).clamp(max=.15).mean() for h,a_,b_ in zip(hats(gauss(Lq,.7)),(hy2,wy2),tr_))
+        if o['mass']:        # Blur keeps the sum of a line's darkness: looked at from far away, a line made crisp is as dark as the blurred one was. So a pale line that got thinner may get darker, but only by that much
+            l=l+o['mass']*F.relu((gauss(Lq,4.)-gauss(Y,4.)).abs()-.004).mean()
         if o['rim']:        # nothing goes beyond what lies beside it: no bright rims
             with torch.no_grad(): hi=F.max_pool2d(Y,5,1,2); lo=-F.max_pool2d(-Y,5,1,2)
-            l=l+o['rim']*((F.relu(L-hi-.002)+.5*F.relu(lo-L-.002))*we).mean()
+            l=l+o['rim']*((F.relu(L-hi-.002)+F.relu(lo-L-.002))*w0).mean()
         if o['calm']:        # a flat colour is flat: no trace of the encoder's noise in it
             with torch.no_grad(): q=(F.max_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4)<.0012).float()*(M>.99)
             l=l+o['calm']*((dx(L).abs()*q[...,1:]).mean()+(dy(L).abs()*q[...,1:,:]).mean()+(dx(K).abs()*F.avg_pool2d(q,2)[...,1:]).mean())
@@ -154,9 +168,11 @@ def main():
             if u_: c_=(c_+torch.cat([c_[...,1:],c_[...,-1:]],3))/2
             t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]]))        # where a dot of the second picture lies in the first
             with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
-            G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(we if tw is None else we/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
+            G=2*H-16; at=[(8+int(a),8+int(b_)) for a,b_ in to]; cu=lambda t:torch.stack([t[k][:,a:a+G,b_:b_+G] for k,(a,b_) in zip(j.tolist(),at)]); p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=float((e_.detach().abs()*wj).mean())
-        dk=(K-C)[...,1:-1,1:-1]; a3=ch(dk).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
+        dk=(K-C)[...,1:-1,1:-1]; a3=(ch(dk)*wr).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
+        if o['colg']:        # edges of colour as steep as those of brightness, or grey and coloured rims stay beside them
+            gx_,gy_=(dx(K),dx(C)),(dy(K),dy(C)); l=l+o['colg']*sum((ch(p-q)*wr).mean()+(F.relu(q.abs()-p*q.sign()-.003)*(q.abs()>.015)*wr).mean() for p,q in (gx_,gy_))
         rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
         if o['gan'] and f>o['ganfrom']*.5:
             U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False)
@@ -174,6 +190,6 @@ def main():
         opt.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(P,1.); opt.step()
         with torch.no_grad(): torch._foreach_lerp_(E,P,1-min(o['ema'],n/(n+10)))
         sm[:3]+=float(a1),float(a2),float(a3); sm[4]+=1
-        if time.time()-last>o['every']: print(n,f'{f:.2f} light {sm[0]/sm[4]*1000:.3f} slope {sm[1]/sm[4]*1000:.3f} colour {sm[2]/sm[4]*1000:.3f} critic {sm[3]/sm[4]:.3f} still {sm[5]/sm[4]*1000:.3f}',flush=True); sm[:]=0; last=time.time(); save()
+        if time.time()-last>o['every']: print(n,f'{f:.2f} light {sm[0]/sm[4]*1000:.3f} slope {sm[1]/sm[4]*1000:.3f} colour {sm[2]/sm[4]*1000:.3f} critic {sm[3]/sm[4]:.3f} still {sm[5]/sm[4]*1000:.3f}',flush=True); sm[:]=0; last=time.time(); save(); tune(o,name)
     save(); print('done',n,flush=True)
 if __name__=='__main__': main()

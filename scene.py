@@ -38,12 +38,12 @@ def taper(P,w,a=.0,b=.0,peak=.4,wob=None):
     h=(w/2*f)[:,None]; p=skia.Path(); Q=np.concatenate([P+n*h,(P-n*h)[::-1]]); p.addPoly([skia.Point(*map(float,q)) for q in Q],True); return p
 class Scene:
     def __init__(s,seed,W=3840,H=2160,retro=None):
-        s.seed,s.W,s.H=seed,W,H; r=np.random.default_rng(seed); s.retro=(r.random()<.42) if retro is None else retro
+        s.seed,s.W,s.H=seed,W,H; r=np.random.default_rng(seed); s.retro=(r.random()<float(os.environ.get('RETRO','.42'))) if retro is None else retro
         s.lw=float(np.exp(r.normal(math.log(4.3),.4)))       # usual width of a line, in dots of the answer (twice the film's)
         s.ink=r.random(); s.fade=r.uniform(0,.12) if not s.retro else r.uniform(.02,.2)
     def draw(s,answer=True,pop=0.):
         r=np.random.default_rng([s.seed,1]); s.r=r; s.answer,s.pop=answer,pop; s.pal=Pal(r,s.retro); W,H=s.W,s.H
-        q=np.random.default_rng([s.seed,7]); s.tint=hsv(q.choice([.97,.99,.02,.6,.75,.08,q.random()]),q.uniform(.6,.98),q.uniform(.3,.85)) if q.random()<.2 else None       # some shows draw all lines in one strong colour
+        q=np.random.default_rng([s.seed,7]); s.tint=hsv(q.choice([.97,.99,.02,.6,.75,.08,q.random()]),q.uniform(.6,.98),q.uniform(.3,.85)) if q.random()<float(os.environ.get('TINT','.2')) else None       # some shows draw all lines in one strong colour
         S=skia.Surface(np.zeros((H,W,4),np.uint8)) if False else skia.Surface.MakeRaster(skia.ImageInfo.Make(W,H,skia.kRGBA_F16_ColorType,skia.kPremul_AlphaType,None)); s.S=S; c=S.getCanvas(); s.c=c
         s.background()
         for _ in range(int(r.integers(3,8))):
@@ -55,7 +55,7 @@ class Scene:
             elif k<.85: s.building()
             else: s.cloth()
         if r.random()<.35: s.hatch()
-        for _ in range(int(r.choice([0,1,2,4],p=[.35,.3,.2,.15]))): s.spikes()
+        for _ in range(int(r.choice([0,1,2,4],p=[.35,.3,.2,.15]))+int(os.environ.get('SPIKES','0'))): s.spikes()
         if r.random()<.18: s.dots()
         if r.random()<.3:        # people far away: eyes and mouth are a few dots
             for _ in range(int(r.integers(1,6))): s.face(True)
@@ -65,7 +65,19 @@ class Scene:
         if r.random()<.35: s.light()
         if r.random()<.55: s.haze()
         a=np.asarray(S.makeImageSnapshot().toarray(colorType=skia.kRGBA_F16_ColorType)) if False else s.read()
+        a=s.defocus(a)
         return np.clip(a*(1-s.fade)+s.fade*(.35 if s.retro else .0),0,1)
+    def defocus(s,a):
+        """a part of the picture, lines and all, out of focus: that is meant, and stays as soft as it is"""
+        import cv2
+        q=np.random.default_rng([s.seed,11])
+        if q.random()>float(os.environ.get('OOF','0')): return a
+        H,W=s.H,s.W; h,w=H//16,W//16; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); k=q.random(); soft=float(np.exp(q.uniform(math.log(.5),math.log(12))))
+        if k<.45: t=q.uniform(0,6.283); d=(xx-w*q.uniform(.25,.75))*math.cos(t)+(yy-h*q.uniform(.25,.75))*math.sin(t)          # one side
+        elif k<.8: d=(1-np.hypot((xx-w*q.uniform(.2,.8))/(w*q.uniform(.12,.35)),(yy-h*q.uniform(.2,.8))/(h*q.uniform(.2,.5))))*30*(1 if q.random()<.5 else -1)          # something near, or all around it
+        else: d=np.full((h,w),99.,np.float32)
+        m=cv2.resize((1/(1+np.exp(-np.clip(d/soft,-30,30)))).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)[...,None]; b=cv2.GaussianBlur(np.ascontiguousarray(a),(0,0),float(np.exp(q.uniform(math.log(5),math.log(20)))))
+        return a*(1-m)+b*m
     def read(s):
         i=skia.ImageInfo.Make(s.W,s.H,skia.kRGBA_F32_ColorType,skia.kPremul_AlphaType,None); b=np.zeros((s.H,s.W,4),np.float32); assert s.S.readPixels(i,b,s.W*16,0,0); return b[...,:3]
     # paints
@@ -150,6 +162,7 @@ class Scene:
                 if on and z>.6: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,float(z)))
                 q=skia.Path(); q.moveTo(*map(float,o-v)); q.quadTo(*map(float,o+m),*map(float,o+v)); c.drawPath(q,p)
         if r.random()<(.6 if s.retro else .4): s.streaks(a,b)
+        for _ in range(int(os.environ.get('STREAKS','0'))): s.streaks(a,b)
     def streaks(s,a,b):
         """thin soft strokes of dark paint: folds of a curtain, bark, boards, cracks, creases in rock. They look like lines but are paint, and stay as soft in the answer as in the question"""
         r,c,W,H=s.r,s.c,s.W,s.H

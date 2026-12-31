@@ -1,37 +1,37 @@
 [
  {
-  "name": "m0",
-  "data": "80000 80900",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 thin=.5 faintw=.015 start=k0 lr=7e-4 gan=.001 ganfrom=.1 steep=7 dark=.05"
+  "name": "p0",
+  "data": "91000 91900",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.65 steep=14 gan=.0015 start=m1"
  },
  {
-  "name": "m1",
-  "data": "80900 81800",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 thin=.5 faintw=.015 start=k0 lr=7e-4 gan=.0015 ganfrom=.1 steep=10 dark=.05 tip=7"
+  "name": "p1",
+  "data": "91900 92800",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.65 steep=14 gan=.0015 start=m4"
  },
  {
-  "name": "m2",
-  "data": "81800 82700",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 thin=.5 faintw=.015 start=k2 lr=7e-4 steep=7 dark=.05"
+  "name": "p2",
+  "data": "92800 93700",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.55 steep=12 gan=.0015 still=8 start=m4"
  },
  {
-  "name": "m3",
-  "data": "82700 83600",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 faintw=.015 start=k0 lr=7e-4 gan=.001 ganfrom=.1 steep=7 dark=0 thin=.9"
+  "name": "p3",
+  "data": "93700 94600",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.8 steep=18 gan=.003 start=m4"
  },
  {
-  "name": "m4",
-  "data": "83600 84500",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 thin=.5 faintw=.015 start=k0w2 lr=7e-4 gan=.001 ganfrom=.1 steep=7 dark=.05"
+  "name": "p4",
+  "data": "94600 95500",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.65 steep=14 gan=.0015 start=m6"
  },
  {
-  "name": "m5",
-  "data": "84500 85400",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 thin=.5 faintw=.015 start=k5 lr=1e-3 steep=7 dark=.05"
+  "name": "p5",
+  "data": "95500 96400",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.5 steep=12 lr=1e-3 start=m5"
  },
  {
-  "name": "m6",
-  "data": "85400 86300",
-  "args": "mins=120 calm=25 rim=7 faint=1 fringe=.1 still=3 stillb=10 tip=4 thin=.5 faintw=.015 start=k0w1 lr=7e-4 gan=.001 ganfrom=.1 steep=7 dark=.05"
+  "name": "p6",
+  "data": "96400 97300",
+  "args": "mins=125 calm=30 rim=9 fringe=.1 still=4 stillb=12 tip=6 thin=1 faintw=.015 dark=0 faint=0 col=.8 colg=1.5 mass=5 inv=60 lr=7e-4 ganfrom=.08 crisp=.15 steep=6 tip=4 still=5 start=m4"
  }
 ]
