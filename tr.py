@@ -1,0 +1,72 @@
+# tr.py name k=v ... : trains PPlay's network for anime. Starts from the one for films. Data: folders of pieces that make.py wrote, joined by "+" (name:weight)
+import sys,os,glob,time,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
+AMX='amx_bf16' in open('/proc/cpuinfo').read(); H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2
+def load(names,held=0):
+    D={k:[] for k in 'ycYCkg'}; W=[]
+    for one in names.split('+'):
+        n,_,w=one.partition(':'); fs=sorted(glob.glob(f'{H_}/{n}/*.npz')); fs=[f for f in fs if not f.endswith('.tmp.npz')]
+        c=0
+        for f in fs:
+            try: z=np.load(f)
+            except Exception: continue
+            for k in D: D[k].append(z[k])
+            c+=len(z['k'])
+        W.append(np.full(c,float(w or 1)/max(c,1)))
+    return {k:torch.from_numpy(np.concatenate(v).astype(np.int16) if k in 'ycYC' else np.concatenate(v)) for k,v in D.items()},np.concatenate(W)/sum(x.sum() for x in W)
+class Critic(nn.Module):
+    """says which of two pictures looks more like a drawing with perfect lines; sees brightness and what is fine in it"""
+    def __init__(s,f=32):
+        super().__init__(); c=lambda i,o,st:nn.utils.parametrizations.spectral_norm(nn.Conv2d(i,o,3 if st==1 else 4,st,1)); s.n=nn.Sequential(c(2,f,1),nn.LeakyReLU(.2),c(f,f*2,2),nn.LeakyReLU(.2),c(f*2,f*2,1),nn.LeakyReLU(.2),c(f*2,f*4,2),nn.LeakyReLU(.2),c(f*4,f*4,1),nn.LeakyReLU(.2),c(f*4,1,1))
+    def forward(s,L,up): return s.n(torch.cat([L*4-2,(L-up)*8],1))
+def main():
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,crop=96,out='n',ema=.999,scr=0,crit='',power=1.,every=60.)
+    for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
+    T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
+    D,w=load(o['data']); N=len(D['k']); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
+    if o['start']:
+        d=torch.load(f"{H_}/{o['out']}/{o['start']}.pt",map_location='cpu'); m=t2.make(d['o']); m.load_state_dict(d['w']); oo=d['o']
+    else: oo=dict(mode='J',f=o['f'],l=o['l'],k=2); m=t2.make(oo)
+    m=m.to(memory_format=torch.channels_last); P=list(m.parameters()); opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99)); E=[p.detach().clone() for p in P]
+    if o['gan']: Q=Critic(); q_=torch.optim.Adam(Q.parameters(),2e-4,betas=(.5,.99))
+    ch=lambda d:torch.sqrt(d*d+1e-6)-1e-3
+    S=96; h=o['crop']
+    def batch(B):
+        i=torch.from_numpy(np.searchsorted(cw,rng.random(B)*cw[-1]).clip(0,N-1)); y0=int(rng.integers(0,(S-h)//2+1))*2; x0=int(rng.integers(0,(S-h)//2+1))*2
+        y=(D['y'][i,y0:y0+h,x0:x0+h].float()-64)/876; c=(D['c'][i,:,y0//2:(y0+h)//2,x0//2:(x0+h)//2].float()-512)/896; Y=(D['Y'][i,2*y0:2*(y0+h),2*x0:2*(x0+h)].float()/8-64)/876; C=(D['C'][i,:,y0:y0+h,x0:x0+h].float()/8-512)/896; q=[y[:,None],c,Y[:,None],C]
+        if rng.random()<.5: q=[t.flip(3) for t in q]        # colour lies on the left dot, so mirrored it is off by one: small, and the film network learned with it too
+        if rng.random()<.5: q=[t.flip(2) for t in q]
+        if o['aug']:
+            on=(torch.rand(B)<o['aug']).float(); a=(1-on*(1-torch.exp(torch.rand(B)*math.log(1/.1)-math.log(1/.1))))[:,None,None,None]; mid=q[0].mean((1,2,3),keepdim=True); to=mid+on[:,None,None,None]*(torch.rand(B,1,1,1)*(1-a)*.9+.02*(1-a)-mid*(1-a)); b_=to-mid*a; sg=torch.where(torch.rand(B,2)<.3,-1.,1.)[:,:,None,None]; sw=torch.rand(B)<.3
+            q[0]=q[0]*a+b_; q[2]=q[2]*a+b_
+            for k in (1,3): t=q[k]; t=torch.where(sw[:,None,None,None],t.flip(1),t)*sg; q[k]=t*a
+        return q
+    t0=time.time(); n=0; last=t0; sm=np.zeros(5); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
+    def save():
+        z=dict(zip([k for k,_ in m.named_parameters()],[e.clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
+    dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
+    while True:
+        n+=1; f=(time.time()-t0)/60/o['mins']
+        if f>=1: break
+        for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
+        y,c,Y,C=batch(o['b'])
+        with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
+        L,K=L.float(),K.float()
+        with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()
+        d=L-Y; e=2; a1=(ch(d)*we)[...,e:-e,e:-e].mean(); a2=(ch(dx(d))*we[...,1:]).mean()+(ch(dy(d))*we[...,1:,:]).mean(); l=a1+o['grad']*a2+o['low']*(F.avg_pool2d(d,8)**2).mean()
+        dk=(K-C)[...,1:-1,1:-1]; a3=ch(dk).mean(); l=l+o['col']*(a3+o['lowc']*(F.avg_pool2d(dk,8)**2).mean()+o['l1']*F.avg_pool2d(dk,8).abs().mean())
+        rim=lambda t,k: torch.cat([t[...,:k,:].flatten(),t[...,-k:,:].flatten(),t[...,:k].flatten(),t[...,-k:].flatten()]); l=l+o['edge']*(ch(rim(d,4)).mean()+ch(rim(K-C,2)).mean())
+        if o['gan'] and f>o['ganfrom']*.5:
+            U=F.interpolate(y,scale_factor=2,mode='bicubic',align_corners=False)
+            for p in Q.parameters(): p.requires_grad_(True)
+            with torch.autocast('cpu',torch.bfloat16,enabled=AMX): re,fa=Q(Y,U),Q(L.detach(),U)
+            re,fa=re.float(),fa.float(); lq=(F.relu(1-(re-fa.mean())).mean()+F.relu(1+(fa-re.mean())).mean())/2; q_.zero_grad(); lq.backward(); q_.step(); sm[3]+=float(lq)
+            if f>o['ganfrom']:
+                for p in Q.parameters(): p.requires_grad_(False)
+                with torch.autocast('cpu',torch.bfloat16,enabled=AMX): fa=Q(L,U)
+                l=l+o['gan']*min(1,(f-o['ganfrom'])*10)*(F.softplus(-fa.float())).mean()
+        opt.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(P,1.); opt.step()
+        with torch.no_grad(): torch._foreach_lerp_(E,P,1-min(o['ema'],n/(n+10)))
+        sm[:3]+=float(a1),float(a2),float(a3); sm[4]+=1
+        if time.time()-last>o['every']: print(n,f'{f:.2f} light {sm[0]/sm[4]*1000:.3f} slope {sm[1]/sm[4]*1000:.3f} colour {sm[2]/sm[4]*1000:.3f} critic {sm[3]/sm[4]:.3f}',flush=True); sm[:]=0; last=time.time(); save()
+    save(); print('done',n,flush=True)
+if __name__=='__main__': main()

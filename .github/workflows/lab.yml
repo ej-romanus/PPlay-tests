@@ -1,0 +1,27 @@
+# Trains small networks that enlarge drawings, on made-up drawings only, on GitHub's Linux machines.
+name: Lab
+run-name: Lab ${{ github.event.head_commit.message }}
+on:
+  push: { branches: ['anime-lab*'] }
+permissions: { contents: write }
+jobs:
+  jobs:
+    runs-on: ubuntu-latest
+    outputs: { list: '${{ steps.l.outputs.list }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - id: l
+        run: python3 -c "import json;print('list='+json.dumps(json.load(open('jobs.json'))))" >> $GITHUB_OUTPUT
+  train:
+    needs: jobs
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: { job: '${{ fromJSON(needs.jobs.outputs.list) }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash setup.sh
+      - env: { TOK: '${{ github.token }}' }
+        run: bash run.sh "${{ matrix.job.name }}" "${{ matrix.job.data }}" "${{ matrix.job.args }}"
