@@ -43,6 +43,7 @@ class Scene:
         s.ink=r.random(); s.fade=r.uniform(0,.12) if not s.retro else r.uniform(.02,.2)
     def draw(s,answer=True,pop=0.):
         r=np.random.default_rng([s.seed,1]); s.r=r; s.answer,s.pop=answer,pop; s.pal=Pal(r,s.retro); W,H=s.W,s.H
+        q=np.random.default_rng([s.seed,7]); s.tint=hsv(q.choice([.97,.99,.02,.6,.75,.08,q.random()]),q.uniform(.6,.98),q.uniform(.3,.85)) if q.random()<.2 else None       # some shows draw all lines in one strong colour
         S=skia.Surface(np.zeros((H,W,4),np.uint8)) if False else skia.Surface.MakeRaster(skia.ImageInfo.Make(W,H,skia.kRGBA_F16_ColorType,skia.kPremul_AlphaType,None)); s.S=S; c=S.getCanvas(); s.c=c
         s.background()
         for _ in range(int(r.integers(3,8))):
@@ -73,6 +74,7 @@ class Scene:
     def inkof(s,fill):
         r=s.r; k=r.random()
         if k<.55: c=np.array([.05,.04,.06])+r.uniform(0,.08)
+        if s.tint is not None and k<.9: c=s.tint*r.uniform(.85,1.1); return np.clip(c,0,1)
         elif k<.9: c=np.asarray(fill)*r.uniform(.2,.6)
         else: c=np.asarray(fill)*r.uniform(.6,.85)
         return c

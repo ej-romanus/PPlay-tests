@@ -52,7 +52,7 @@ def pool(X,k,s=1):
     return s*F.max_pool2d(F.max_pool2d(s*F.pad(X,(k//2,)*4,mode='replicate'),(k,1),1),(1,k),1)
 def gauss(X,g):
     r=int(3*g+.5); w=torch.exp(-torch.arange(-r,r+1.)**2/2/g**2); w=w/w.sum(); X=F.pad(X,(r,)*4,mode='replicate'); return F.conv2d(F.conv2d(X,w[None,None,None]),w[None,None,:,None])
-def bolder(Y,crisp,dark,faint=0,paint=0):
+def bolder(Y,crisp,dark,faint=0,paint=0,C=None):
     """The answer with lines that are darker than a real drawing has them, faint ones more than others. Their edges stay as smooth as they were drawn: made steeper than that, they get steps, and that is seen at once."""
     n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; low=(.015+11*n).clamp(max=.2)        # n: how much grain there is
     if crisp:        # a little steeper, at real edges only. A small amount keeps the shades between, so that slanted edges stay smooth: look at `steps` in score2.py before taking more than .8
@@ -60,6 +60,8 @@ def bolder(Y,crisp,dark,faint=0,paint=0):
     k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1
     if paint:        # only what was drawn, not what was painted: a drawn line has hard edges. Soft streaks of paint (folds, bark, cracks) keep their shade
         g=torch.maximum(F.pad((Y[...,1:]-Y[...,:-1]).abs(),(0,1)),F.pad((Y[...,1:,:]-Y[...,:-1,:]).abs(),(0,0,0,1))); more=more*(((pool(g,5)-4*n).clamp(min=0)/(pool(k,5)+.004)-.34)/.2).clamp(0,1)
+    if C is not None:        # Lines in a strong colour (red ones, say) keep it: darker, they would be black. Black ink on something colourful isn't meant: there the colour is no stronger, for its brightness, than around it
+        a=F.avg_pool2d(Y,2).clamp(min=0); s=C.pow(2).sum(1,keepdim=True).sqrt(); m=lambda t:F.avg_pool2d(t,13,1,6,count_include_pad=False); q=((s/(a+.05)-(1.25*m(s)/(m(a)+.05)).clamp(min=.35))/.35).clamp(0,1); more=more*(1-F.interpolate(pool(q,3),scale_factor=2,mode='bilinear',align_corners=False))
     return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
@@ -122,7 +124,7 @@ def main():
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         (y,c,Y,C,M),(z2,c2,by,twin)=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
-            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint']),Y)
+            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint'],C),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
         L,K=L.float(),C if K is None else K.float(); Lq=L; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
         with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()
