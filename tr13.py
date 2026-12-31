@@ -2,6 +2,7 @@
 import sys,os,glob,time,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
 DEV=os.environ.get('DEV') or ('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')        # tr13 = tr12 for a graphics chip: DEV=cuda, mps or cpu
 HALF=torch.float16 if DEV=='cuda' else torch.bfloat16; AMX=DEV=='cuda' or (DEV=='cpu' and os.path.exists('/proc/cpuinfo') and 'amx_bf16' in open('/proc/cpuinfo').read()); H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2
+def stem(k): return k if k.islower() or sys.platform not in ('win32','darwin') else k+'_'        # Windows and the Mac take y.bin and Y.bin for one and the same file
 FD={}
 def fd(f):
     if f not in FD: FD[f]=os.open(f,os.O_RDONLY|getattr(os,'O_BINARY',0))
@@ -12,7 +13,7 @@ def load(names,held=0):
     for one in names.split('+'):
         n,_,w=one.partition(':'); fs=[f for f in sorted(glob.glob(f'{H_}/{n}/*.npz')) if not f.endswith('.tmp.npz')]; at=f'{H_}/{n}.all'; mark=f'{at}/{len(fs)}'
         if not os.path.exists(mark):
-            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCMzus'}; c=0
+            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{stem(k)}.bin','wb') for k in 'ycYCMzus'}; c=0
             for f in fs:
                 try: z=np.load(f); z={k:z[k] for k in z.files}
                 except Exception: continue
@@ -21,7 +22,7 @@ def load(names,held=0):
             for q in out.values(): q.close()
             open(mark,'w').write(str(c))
         c=int(open(mark).read()); S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96),'z':(96,96),'u':(2,48,48),'s':(2,)}
-        A.append({k:np.memmap(f'{at}/{k}.bin',np.int16,'r',shape=(c,*S[k])) if os.path.exists(f'{at}/{k}.bin') and os.path.getsize(f'{at}/{k}.bin') else None for k in S}); real=os.path.exists(f'{at}/M.bin') and os.path.getsize(f'{at}/M.bin')>0; A[-1]['M']=np.memmap(f'{at}/M.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
+        A.append({k:np.memmap(f'{at}/{stem(k)}.bin',np.int16,'r',shape=(c,*S[k])) if os.path.exists(f'{at}/{stem(k)}.bin') and os.path.getsize(f'{at}/{stem(k)}.bin') else None for k in S}); real=os.path.exists(f'{at}/{stem("M")}.bin') and os.path.getsize(f'{at}/{stem("M")}.bin')>0; A[-1]['M']=np.memmap(f'{at}/{stem("M")}.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
     s=sum(x.sum() for x in W); at=np.cumsum([0]+[len(x) for x in W])
     class All:
         def __init__(q,k): q.k=k
@@ -91,12 +92,18 @@ def fringed(y,c,on,R):
     rx,ry=way(); bx,by=way(); op=(torch.rand(B)<.4).float(); bx,by=bx*(1-op)-rx*op,by*(1-op)-ry*op
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
+def swap(a,b):
+    """puts a in the place of b. Windows refuses while anybody reads b (a virus scanner, a copy), so it tries for a few seconds"""
+    for k in range(50):
+        try: return os.replace(a,b)
+        except PermissionError: time.sleep(.1)
+    print('could not replace',os.path.basename(b),flush=True)
 def tune(o,name):
     """what NAME.set holds (k=v ...) counts from now on, so that nothing has to start again"""
     f=f'{H_}/{name}.set'
     if os.path.exists(f):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
-        os.rename(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
+        swap(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
     name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
@@ -135,7 +142,7 @@ def main():
         return q,(z,u,by,twin)
     t0=time.time(); n=0; n0=0; last=t0; sm=torch.zeros(6); SC=torch.amp.GradScaler('cuda',enabled=DEV=='cuda'); SQ=torch.amp.GradScaler('cuda',enabled=DEV=='cuda',init_scale=2048.); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
     def save():
-        z=dict(zip([k for k,_ in m.named_parameters()],[e.detach().cpu().clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
+        z=dict(zip([k for k,_ in m.named_parameters()],[e.detach().cpu().clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); swap(f+'.new',f)
         if o['gan']: torch.save({k:v.cpu() for k,v in Q.state_dict().items()},f+'.critic')
     dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
     while True:

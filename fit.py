@@ -2,9 +2,10 @@
 # Good: "light off by" about 0.2 to 6 and "colour off by" about 0.2 to 3 (of 255), nothing broken, and the card gets what lies on the disk.
 import sys,os,time,threading,queue,numpy as np,torch
 from concurrent.futures import ThreadPoolExecutor
+def stem(k): return k if k.islower() or sys.platform not in ('win32','darwin') else k+'_'        # Windows and the Mac take y.bin and Y.bin for one and the same file
 S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96)}
 for n in sys.argv[1:]:
-    g=n if n.endswith('.all') else n+'.all'; A={k:np.memmap(f'{g}/{k}.bin',np.int16,'r') for k in S}
+    g=n if n.endswith('.all') else n+'.all'; A={k:np.memmap(f'{g}/{stem(k)}.bin',np.int16,'r') for k in S}
     print(n,'marks',[f for f in os.listdir(g) if f.isdigit()],{f:open(f'{g}/{f}').read() for f in os.listdir(g) if f.isdigit()},'pieces in each file',{k:round(float(len(a)/np.prod(S[k])),3) for k,a in A.items()},{f:os.path.getsize(f'{g}/{f}') for f in os.listdir(g) if f.endswith('.bin')})
     c=min(len(a)//int(np.prod(S[k])) for k,a in A.items()); A={k:a[:c*int(np.prod(S[k]))].reshape(c,*S[k]) for k,a in A.items()}
     i=np.unique(np.linspace(0,c-1,min(c,2000)).astype(int)); m=[]

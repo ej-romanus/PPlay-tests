@@ -2,6 +2,7 @@
 import sys,os,glob,time,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
 DEV=os.environ.get('DEV') or ('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')        # tr13 = tr12 for a graphics chip: DEV=cuda, mps or cpu
 HALF=torch.float16 if DEV=='cuda' else torch.bfloat16; AMX=DEV=='cuda' or (DEV=='cpu' and os.path.exists('/proc/cpuinfo') and 'amx_bf16' in open('/proc/cpuinfo').read()); H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2
+def stem(k): return k if k.islower() or sys.platform not in ('win32','darwin') else k+'_'        # Windows and the Mac take y.bin and Y.bin for one and the same file
 FD={}
 def fd(f):
     if f not in FD: FD[f]=os.open(f,os.O_RDONLY|getattr(os,'O_BINARY',0))
@@ -12,7 +13,7 @@ def load(names,held=0):
     for one in names.split('+'):
         n,_,w=one.partition(':'); fs=[f for f in sorted(glob.glob(f'{H_}/{n}/*.npz')) if not f.endswith('.tmp.npz')]; at=f'{H_}/{n}.all'; mark=f'{at}/{len(fs)}'
         if not os.path.exists(mark):
-            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCMzus'}; c=0
+            os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{stem(k)}.bin','wb') for k in 'ycYCMzus'}; c=0
             for f in fs:
                 try: z=np.load(f); z={k:z[k] for k in z.files}
                 except Exception: continue
@@ -21,7 +22,7 @@ def load(names,held=0):
             for q in out.values(): q.close()
             open(mark,'w').write(str(c))
         c=int(open(mark).read()); S={'y':(96,96),'c':(2,48,48),'Y':(192,192),'C':(2,96,96),'z':(96,96),'u':(2,48,48),'s':(2,)}
-        A.append({k:np.memmap(f'{at}/{k}.bin',np.int16,'r',shape=(c,*S[k])) if os.path.exists(f'{at}/{k}.bin') and os.path.getsize(f'{at}/{k}.bin') else None for k in S}); real=os.path.exists(f'{at}/M.bin') and os.path.getsize(f'{at}/M.bin')>0; A[-1]['M']=np.memmap(f'{at}/M.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
+        A.append({k:np.memmap(f'{at}/{stem(k)}.bin',np.int16,'r',shape=(c,*S[k])) if os.path.exists(f'{at}/{stem(k)}.bin') and os.path.getsize(f'{at}/{stem(k)}.bin') else None for k in S}); real=os.path.exists(f'{at}/{stem("M")}.bin') and os.path.getsize(f'{at}/{stem("M")}.bin')>0; A[-1]['M']=np.memmap(f'{at}/{stem("M")}.bin',np.uint8,'r',shape=(c,192,192)) if real else None; W.append(np.full(c,float(w or 1)/max(c,1)))
     s=sum(x.sum() for x in W); at=np.cumsum([0]+[len(x) for x in W])
     class All:
         def __init__(q,k): q.k=k

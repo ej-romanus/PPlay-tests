@@ -1,6 +1,7 @@
 # pack.py folder: puts all pieces into the files that tr8.py reads, and removes each .npz once it is in them (saves half the room)
 import sys,os,glob,numpy as np
-n=sys.argv[1]; at=f'{n}.all'; os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{k}.bin','wb') for k in 'ycYCMzus'}; c=0
+def stem(k): return k if k.islower() or sys.platform not in ('win32','darwin') else k+'_'        # Windows and the Mac take y.bin and Y.bin for one and the same file
+n=sys.argv[1]; at=f'{n}.all'; os.makedirs(at,exist_ok=True); out={k:open(f'{at}/{stem(k)}.bin','wb') for k in 'ycYCMzus'}; c=0
 for f in sorted(glob.glob(f'{n}/*.npz')):
     if f.endswith('.tmp.npz'): os.remove(f); continue
     try:
