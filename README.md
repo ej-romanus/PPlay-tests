@@ -27,3 +27,7 @@ Weights are written to n/NAME.pt once a minute. NAME.set (k=v ...) changes a num
 Vector drawings used beside the program's own (svg.zip), from npm: DiceBear lorelei, notionists, open-peeps (CC0 1.0), adventurer, micah, croodles, big-smile, personas, toon-head (CC BY 4.0), Noto emoji (Apache 2.0), Fluent emoji (MIT), game-icons (CC BY 3.0).
 
 `tr14.py` is tr13.py with three more things to try: `teach=A+B` (larger networks, or several, whose own answer for the same piece counts too; `teachw` how much), `rep=1` (each layer learns as two smaller ones after each other and is saved as one, so the network stays as large as it was) and `opt=muon` with `mlr=.01` (steps that are even in all directions).
+
+`tr15.py` is tr14.py with far fewer small steps for the processor, which kept the graphics card waiting: use it instead of tr13.py, it is called the same way.
+
+`fetch.py drawings-1` loads 1200 more scenes that GitHub's machines drew (g0 to g11, 100 scenes each, 1.7 GB each once unpacked), ready packed: data=g0:1+g1:1+...
