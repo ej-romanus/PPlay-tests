@@ -108,7 +108,7 @@ def tune(o,name):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
         swap(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.backends.cudnn.benchmark=True; torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -210,6 +210,9 @@ def main():
         if o['calm']:        # a flat colour is flat: no trace of the encoder's noise in it
             with torch.no_grad(): q=(F.max_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4)<.0012).float()*(M>.99)
             l=l+o['calm']*(((dx(L)-dx(Y)).abs()*q[...,1:]).mean()+((dy(L)-dy(Y)).abs()*q[...,1:,:]).mean()+((dx(K)-dx(C)).abs()*F.avg_pool2d(q,2)[...,1:]).mean())
+        if o['even']:        # grain is as strong as in the answer, evenly over a wall, a face, a sky: not kept in patches with bare places between them. Dot by dot it can't be known, so its strength is compared, over 24 dots, where nothing else is
+            with torch.no_grad(): g_=gauss(Y,2.5); fl_=((pool(g_,9)-pool(g_,9,-1)<.04)&(M>.99)).float(); f4_=F.avg_pool2d(fl_,24,8); vy_=(F.avg_pool2d((Y-gauss(Y,2.))**2*fl_,24,8)/f4_.clamp(min=.2)+2.5e-7).sqrt()
+            l=l+o['even']*(((F.avg_pool2d((L-gauss(L,2.))**2*fl_,24,8)/f4_.clamp(min=.2)+2.5e-7).sqrt()-vy_).abs()*(f4_>.5)).mean()
         if o['still']:        # The network sees a film folded two by two. The same drawing one dot further has to look the same, or lines shimmer when they move and get steps when they are slanted
             v,u_=((0,1),(1,0),(1,1))[int(rng.integers(0,3))]; j=torch.cat([torch.nonzero(twin)[:,0],torch.nonzero(~twin)[:,0]])[:o['stillb']]; H=h-2; c_=c[j]
             if v: c_=(c_+torch.cat([c_[...,1:,:],c_[...,-1:,:]],2))/2
@@ -217,6 +220,7 @@ def main():
             t=twin[j][:,None,None,None]; to=torch.where(twin[j][:,None],-by[j],torch.tensor([[2*v,2*u_]],device=DEV))        # where a dot of the second picture lies in the first
             with torch.autocast(DEV,HALF,enabled=AMX): L2=m(torch.where(t,z2[j][...,:H,:H],y[j][...,v:v+H,u_:u_+H]),torch.where(t,c2[j][...,:H//2,:H//2],c_[...,:H//2,:H//2]))[0]
             G=2*H-16; at=8+to.expand(len(j),2).long(); ln=torch.arange(G,device=DEV); r1=(at[:,:1]+ln)[:,:,None]; r2=(at[:,1:]+ln)[:,None,:]; cu=lambda t:t[j[:,None,None],0,r1,r2][:,None]; p,wj,L2=cu(Lq),cu(w0 if tw is None else w0/(1+o['tip']*tw)),L2.float()[...,8:-8,8:-8]; e_=L2-p
+            if o['even']: wj=wj*(1-cu(fl_)*(cu(F.avg_pool2d((Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs(),9,1,4))>.0006))        # grain is another one in every picture of a film, so it need not stand still
             a4=(ch(e_)*wj).mean()+.5*((ch(dx(e_))*wj[...,1:]).mean()+(ch(dy(e_))*wj[...,1:,:]).mean()); l=l+o['still']*a4; sm[5]+=(e_.detach().abs()*wj).mean().float()
             if o['two']:        # the second view is also as crisp as the answer, not only like the first one
                 Y2,k2,s2=cu(Y),cu(we*M),cu(m_*M); d2=L2-Y2; un=lambda a,b,w:(F.relu(b.abs()-a*b.sign()-.004)*(b.abs()>.02)*w).mean()

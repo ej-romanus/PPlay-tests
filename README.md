@@ -31,3 +31,5 @@ Vector drawings used beside the program's own (svg.zip), from npm: DiceBear lore
 `tr15.py` is tr14.py with far fewer small steps for the processor, which kept the graphics card waiting: use it instead of tr13.py, it is called the same way.
 
 `fetch.py drawings-1` loads the scenes that GitHub's machines drew (g0a to g12c, 40 scenes each, 0.7 GB each once unpacked), ready packed: data=g0a:1+g1a:1+...
+
+`even=4` (tr15.py, 31 December, 20:55): grain as strong as in the answer, evenly over flat places. New for x1b.
