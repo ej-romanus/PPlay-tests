@@ -56,7 +56,10 @@ class Scene:
             else: s.cloth()
         if r.random()<.35: s.hatch()
         for _ in range(int(r.choice([0,1,2,4],p=[.35,.3,.2,.15]))+int(os.environ.get('SPIKES','0'))): s.spikes()
-        if r.random()<.18: s.dots()
+        if r.random()<.3: s.dots()
+        few=int(os.environ.get('DOTS','0'))
+        for _ in range(int(r.choice([0,1,2],p=[.55,.3,.15]))+few): s.windows()
+        for _ in range(int(r.choice([0,1,2,3],p=[.35,.35,.2,.1]))+few): s.moles()
         if r.random()<.3:        # people far away: eyes and mouth are a few dots
             for _ in range(int(r.integers(1,6))): s.face(True)
         if r.random()<.3: s.words()
@@ -285,14 +288,30 @@ class Scene:
     def dots(s):
         """rows of dots, short dashes or crosses on a floor or a piece of cloth, seen at a slant: they must stay dots and not run together"""
         r,c,W,H=s.r,s.c,s.W,s.H; g=float(np.exp(r.uniform(math.log(9),math.log(60)))); k=r.random(); z=g*r.uniform(.12,.34); n=int(min(60,r.uniform(300,1500)/g)); a=r.uniform(0,3.14); t=a+r.uniform(.5,2.6); u,v=np.array([math.cos(a),math.sin(a)])*g,np.array([math.cos(t),math.sin(t)])*g*r.uniform(.5,1.3); o=np.array([r.uniform(0,W),r.uniform(0,H)])-(u+v)*n/2; p=s.P(s.inkof(s.pal.fill()) if r.random()<.6 else s.pal.fill()); row=r.random()<.4; e=r.uniform(.5,1)
-        if k>.6: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(max(1.5,z*.7))
+        if k>.9 and z<7: k=.1        # crosses only where they can be told from dots, or small dots are taken for crosses
+        if k>.72: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(max(1.5,z*.7))
         for i in range(n):
             for j in range(n):
                 x,y=map(float,o+u*(i+(.5 if row and j%2 else 0))+v*j)
                 if not(-9<x<W+9 and -9<y<H+9): continue
-                if k<=.6: c.drawOval(skia.Rect.MakeXYWH(x-z,y-z*e,2*z,2*z*e),p)
-                elif k<.8: d=u/g*g*.28; c.drawLine(x-float(d[0]),y-float(d[1]),x+float(d[0]),y+float(d[1]),p)
+                if k<=.55: c.drawOval(skia.Rect.MakeXYWH(x-z,y-z*e,2*z,2*z*e),p)
+                elif k<=.72: c.save(); c.translate(x,y); c.rotate(math.degrees(a)); c.drawRoundRect(skia.Rect.MakeXYWH(-z,-z*e,2*z,2*z*e),z*.2,z*.2,p); c.restore()
+                elif k<.9: d=u/g*g*.28; c.drawLine(x-float(d[0]),y-float(d[1]),x+float(d[0]),y+float(d[1]),p)
                 else: c.drawLine(x-z,y-z,x+z,y+z,p); c.drawLine(x-z,y+z,x+z,y-z,p)
+    def windows(s):
+        """a few rows of small windows, rivets, stitches or buttons along a curve, far away: each stays the round or square dot that it is"""
+        r,c,W,H=s.r,s.c,s.W,s.H; g=float(np.exp(r.uniform(math.log(8),math.log(44)))); z=g*r.uniform(.2,.38); e=r.uniform(.6,1.5); n=int(r.integers(8,70)); an=r.uniform(-.5,.5)+(math.pi/2 if r.random()<.25 else 0); o=np.array([r.uniform(0,W),r.uniform(0,H)]); bow=r.normal(0,.5)/max(n,1); f=s.pal.fill(); p=s.P(s.inkof(f) if r.random()<.75 else np.clip(np.asarray(f)*.4+.6,0,1)); q=r.uniform(.1,1); up=g*r.uniform(1.,2.6)
+        for i in range(n):
+            d=np.array([math.cos(an),math.sin(an)]); o=o+d*g; an+=bow
+            for k in range(1+int(abs(bow*n)*7)%4):
+                x,y=map(float,o+np.array([-d[1],d[0]])*up*k)
+                if -40<x<W+40 and -40<y<H+40: c.save(); c.translate(x,y); c.rotate(math.degrees(an)); c.drawRoundRect(skia.Rect.MakeXYWH(-z,-z*e,2*z,2*z*e),z*q,min(z,z*e)*q,p); c.restore()
+    def moles(s):
+        """single small dots: moles, freckles, stars, sparks, buttons, full stops. Round ones stay round however small they are"""
+        r,c,W,H=s.r,s.c,s.W,s.H; near=r.random()<.4; n=int(np.exp(r.uniform(math.log(6),math.log(140)))); o=np.array([r.uniform(0,W),r.uniform(0,H)]); R=r.uniform(60,700); one=s.inkof(s.pal.fill()); m=r.uniform(.6,2.1); light=r.random()<.3
+        for _ in range(n):
+            z=float(np.clip(np.exp(r.normal(m,.35)),1.2,11)); x,y=map(float,o+r.normal(0,R,2)) if near else (float(r.uniform(0,W)),float(r.uniform(0,H))); e=float(r.uniform(.7,1)); k=r.random(); col=one if k<.6 else s.inkof(s.pal.fill()); col=np.clip(np.asarray(col)*.2+.8,0,1) if light else col
+            c.save(); c.translate(x,y); c.rotate(float(r.uniform(0,180))); c.drawOval(skia.Rect.MakeXYWH(-z,-z*e,2*z,2*z*e),s.P(col)); c.restore()
     def words(s):
         r,c=s.r,s.c
         if not FONTS: return
