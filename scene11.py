@@ -9,6 +9,7 @@ def dom(f):
         _D[f]=skia.SVGDOM.MakeFromStream(skia.MemoryStream(open(f,'rb').read(),True))
     return _D[f]
 FONTS=[f for f in glob.glob('/usr/share/fonts/**/*.[to]tf',recursive=True) if 'moji' not in f and 'ymbol' not in f] or [f for k in ('arial','verdana','tahoma','times','georgia','comic','impact','trebuc','cour','calibri','cambria','candara') for f in sorted(glob.glob(os.path.join(os.environ.get('WINDIR','C:/Windows'),'Fonts',k+'*.ttf')))]
+KANA=[f for f in sorted(glob.glob('/usr/share/fonts/**/*.[to]t[fc]',recursive=True)) if any(k in f.lower() for k in ('ipa','vlgothic','vl-gothic','vl-pgothic','cjk','wqy','takao','mplus'))]        # letters of Japan
 def C(rgb,a=1.): return skia.Color4f(*[float(min(1,max(0,v))) for v in rgb],float(a))
 def hsv(h,s,v): return np.array(colorsys.hsv_to_rgb(h%1,min(1,max(0,s)),min(1,max(0,v))))
 class Pal:
@@ -60,6 +61,13 @@ class Scene:
         few=int(os.environ.get('DOTS','0'))
         for _ in range(int(r.choice([0,1,2],p=[.55,.3,.15]))+few): s.windows()
         for _ in range(int(r.choice([0,1,2,3],p=[.35,.35,.2,.1]))+few): s.moles()
+        q=np.random.default_rng([s.seed,19]); more=int(os.environ.get('SOFT','0'))        # a source of its own, so that all else in the drawing stays as it was
+        for _ in range(int(q.choice([0,1,2],p=[.4,.4,.2]))+more): s.trims(q)
+        for _ in range(int(q.choice([0,1,2,3],p=[.3,.35,.25,.1]))+more): s.unsharp(q)
+        for _ in range(int(q.choice([0,1,2,3],p=[.25,.35,.25,.15]))+more): s.stains(q)
+        for _ in range(int(q.choice([0,1,2],p=[.5,.35,.15]))+more): s.nets(q)
+        for _ in range(int(q.choice([0,1,2],p=[.45,.35,.2]))+more): s.dabs(q)
+        for _ in range(int(q.choice([0,1,2],p=[.5,.35,.15]))+more): s.signs(q)
         if r.random()<.3:        # people far away: eyes and mouth are a few dots
             for _ in range(int(r.integers(1,6))): s.face(True)
         if r.random()<.3: s.words()
@@ -312,12 +320,80 @@ class Scene:
         for _ in range(n):
             z=float(np.clip(np.exp(r.normal(m,.35)),1.2,11)); x,y=map(float,o+r.normal(0,R,2)) if near else (float(r.uniform(0,W)),float(r.uniform(0,H))); e=float(r.uniform(.7,1)); k=r.random(); col=one if k<.6 else s.inkof(s.pal.fill()); col=np.clip(np.asarray(col)*.2+.8,0,1) if light else col
             c.save(); c.translate(x,y); c.rotate(float(r.uniform(0,180))); c.drawOval(skia.Rect.MakeXYWH(-z,-z*e,2*z,2*z*e),s.P(col)); c.restore()
+    def unsharp(s,q):
+        """single things out of focus among crisp ones, without a line: posts and bars before a bright window, corners of furniture, flakes, patches of light, letters that glow. Each keeps its own blur, also where it is soft on one side only"""
+        c,W,H=s.c,s.W,s.H; x,y=float(q.uniform(0,W)),float(q.uniform(0,H)); k=q.random(); z=float(np.exp(q.uniform(math.log(3.6),math.log(11)))); any_=lambda lo,hi,sat=.6: hsv(q.random(),q.uniform(0,sat),q.uniform(lo,hi)); hard=q.random()<.3; c.save(); c.translate(x,y); c.rotate(float(q.normal(0,14)))
+        if k<.35:                  # bars before something bright (or lights before something dark): the slope of each side has a width of its own
+            h=float(q.uniform(200,1100)); g=float(np.exp(q.uniform(math.log(36),math.log(170)))); n=int(q.integers(2,12)); back,bar=any_(.85,1,.15),any_(.3,.85,.35)
+            if q.random()<.25: back,bar=bar*.4,back
+            c.drawRect(skia.Rect.MakeXYWH(-g,0,g*(n+1),h),s.P(back,blur=z))
+            for i in range(n):
+                w=g*float(q.uniform(.15,.5)); l,m=(float(np.exp(q.uniform(math.log(6),math.log(26)))) for _ in range(2)); m=l if q.random()<.6 else m; b=w+l+m; t=np.linspace(0,1,7); f=t*t*(3-2*t); at=np.concatenate([t*l,l+w+t*m])/b; sh=skia.GradientShader.MakeLinear([skia.Point(g*i,0),skia.Point(g*i+b,0)],[C(bar,float(v)).toColor() for v in np.concatenate([f,1-f])],[float(v) for v in at]); c.drawRect(skia.Rect.MakeXYWH(g*i,0,b,h),s.P(bar,shader=sh))
+        elif k<.62:                # a corner, a board, a cushion, with a band of light on it
+            w,h=float(q.uniform(80,900)),float(q.uniform(80,600)); f=any_(.25,1); p=skia.Path(); p.addRoundRect(skia.Rect.MakeWH(w,h),float(q.uniform(0,min(w,h)*.45)),float(q.uniform(0,min(w,h)*.45))); c.drawPath(p,s.P(f,blur=z)); c.save(); c.clipPath(p,skia.ClipOp.kIntersect,True); u=float(q.uniform(0,h)); c.rotate(float(q.normal(0,20))); c.drawRect(skia.Rect.MakeXYWH(-w,u,3*w,float(q.uniform(.1,.4)*h)),s.P(np.clip(f*q.uniform(.6,1.5),0,1),q.uniform(.4,1),blur=z*float(q.uniform(1,1.8)))); c.restore()
+        elif k<.85:                # flakes, sparks, patches of light: soft all round, or cut on one side by what lies before them
+            f=any_(.75,1,.3) if q.random()<.75 else any_(.1,.9,.9); R=float(q.uniform(100,700))
+            for _ in range(int(q.integers(4,26))):
+                e=float(np.exp(q.uniform(math.log(5),math.log(48)))); b=min(z*float(q.uniform(.7,1.2)),e*.7); b=max(b,2.6); u,v=map(float,q.normal(0,R,2)); t=np.linspace(0,6.283,6,endpoint=False); p=smooth(np.stack([u+e*np.cos(t)*(1+q.normal(0,.22,6)),v+e*float(q.uniform(.5,1))*np.sin(t)*(1+q.normal(0,.22,6))],1),True); c.save()
+                if hard: c.clipRect(skia.Rect.MakeXYWH(u-9*e,v-9*e,18*e,9*e+e*float(q.uniform(0,.5))),skia.ClipOp.kIntersect,True)
+                c.drawPath(p,s.P(f,q.uniform(.6,1),blur=b)); c.restore()
+        else:                      # lit letters and lamps: the shape is crisp, its coloured glow runs out softly, and nothing dark lies between them
+            h_=q.uniform(0,.16) if q.random()<.6 else q.random(); core,glow=hsv(h_,q.uniform(.05,.4),1),hsv(h_-.04,q.uniform(.7,1),q.uniform(.75,1)); e=float(q.uniform(12,60)); ps=[]
+            for i in range(int(q.integers(3,12))):
+                t=np.linspace(0,6.283,5,endpoint=False)+q.uniform(0,6); ps.append(smooth(np.stack([i*e*1.9+e*np.cos(t)*(1+q.normal(0,.25,5)),e*np.sin(t)*(1+q.normal(0,.25,5))],1),True,float(q.choice([0,.5,1]))))
+            for b in (e*.9,e*.35):
+                for p in ps: c.drawPath(p,s.P(glow,.8,blur=b))
+            for p in ps: c.drawPath(p,s.P(core))
+        c.restore()
+    def stains(s,q):
+        """faint broad streaks, smudges and dips on walls, wood, rock and cloth: a few steps darker or lighter than the ground, wide and soft. No cracks and no pen lines: as faint and as wide in the answer"""
+        c,W,H=s.c,s.W,s.H; x,y=q.uniform(0,W),q.uniform(0,H); an=float(q.choice([math.pi/2,0,q.uniform(0,6.28)])+q.normal(0,.12)); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); L0=float(np.exp(q.uniform(math.log(70),math.log(900)))); gap=float(np.exp(q.uniform(math.log(16),math.log(90)))); w0=float(q.uniform(5,20)); z0=float(q.uniform(2.6,6)); lit=q.random()<.25; dab=q.random()<.3; a0=float(np.exp(q.uniform(math.log(.05),math.log(.26)))); col=hsv(q.random(),q.uniform(0,.5),1 if lit else q.uniform(0,.25))
+        for i in range(int(q.integers(5,34))):
+            u=np.array([x,y])+(q.normal(0,L0,2) if dab else o*gap*i*q.uniform(.7,1.3)+d*q.normal(0,L0*.4)); L=(w0*q.uniform(.6,2.5) if dab else L0*q.uniform(.2,1.1)); e=q.normal(0,.5) if dab else 0.; v=d*math.cos(e)+o*math.sin(e); P=bez([u,u+v*L*.33+q.normal(0,L*.05,2),u+v*L*.66+q.normal(0,L*.05,2),u+v*L],32); wob=np.clip(1+.35*np.interp(np.arange(32),np.linspace(0,32,8),q.normal(0,1,8)),.3,1.9)
+            c.drawPath(taper(P,w0*float(np.exp(q.normal(0,.35))),q.uniform(.2,1),q.uniform(.2,1),float(q.uniform(.2,.8)),wob),s.P(col,a0*q.uniform(.5,1.3),blur=z0*float(q.uniform(.8,1.4))))
+    def trims(s,q):
+        """thin bands, chains, seams and specks of paint in a middle colour on a ground of another colour, without ink: crisp, but no lighter, no darker and no greyer than they are, and nothing dark beside them"""
+        c,W,H=s.c,s.W,s.H; x,y=float(q.uniform(0,W)),float(q.uniform(0,H)); R=float(q.uniform(120,520)); h_=q.random(); pale=q.random()<.4; ground=hsv(h_,q.uniform(0,.2),q.uniform(.75,1)) if pale else hsv(h_,q.uniform(.55,1),q.uniform(.3,1)); hue=lambda: h_+q.uniform(.2,.8); mid=lambda: hsv(hue(),q.uniform(.4,.95),q.uniform(.45,.85)) if pale else hsv(hue(),q.uniform(.08,.6),q.uniform(.5,.9)); t=np.linspace(0,6.283,7,endpoint=False); p=smooth(np.stack([x+R*1.3*np.cos(t)*(1+q.normal(0,.15,7)),y+R*np.sin(t)*(1+q.normal(0,.15,7))],1),True); c.drawPath(p,s.P(ground)); c.save(); c.clipPath(p,skia.ClipOp.kIntersect,True); one=mid()
+        for _ in range(int(q.integers(1,6))):
+            P=bez(np.array([x,y])+q.uniform(-1.2,1.2,(4,2))*R,90); w=float(q.uniform(4,12)); wob=1+.35*np.sin(np.arange(90)*q.uniform(.4,1.6)) if q.random()<.4 else None; c.drawPath(taper(P,w,1,1,.5,wob),s.P(one if q.random()<.6 else mid()))
+        for _ in range(int(q.integers(0,40))):
+            e=float(q.uniform(1.6,8)); u,v=q.normal(0,R*.5,2)+np.array([x,y]); t=np.linspace(0,6.283,5,endpoint=False); c.drawPath(smooth(np.stack([u+e*np.cos(t)*(1+q.normal(0,.2,5)),v+e*np.sin(t)*(1+q.normal(0,.2,5))],1),True),s.P(one if q.random()<.6 else mid()))
+        c.restore()
+    def nets(s,q):
+        """wire nets, fences, grids and tiles with many equal holes: every hole and both directions of the wires stay, also where one is fainter, out of focus or in the dark"""
+        c,W,H=s.c,s.W,s.H; x,y=float(q.uniform(0,W)),float(q.uniform(0,H)); g=float(np.exp(q.uniform(math.log(11),math.log(64)))); n,m=(int(min(q.integers(8,70),1500/g)) for _ in range(2)); w=float(g*q.uniform(.09,.3)); z=0. if q.random()<.45 else float(q.uniform(.12,.34)*g); z=0. if z<1.5 else z; lit=q.random()<.4; v=q.uniform(.55,1) if lit else q.uniform(0,.45); col=hsv(q.random(),q.uniform(0,.35),v); a=float(np.exp(q.uniform(math.log(.18),math.log(1)))); b=a*float(q.choice([1,q.uniform(.35,1)])); u=float(q.choice([0,45,q.uniform(0,90)])+q.normal(0,4)); e=float(q.choice([90,q.uniform(55,100)])); s_=float(q.choice([1,q.uniform(.7,1.4)]))
+        c.save(); c.translate(x,y); c.rotate(u); M=skia.Matrix(); M.setAll(1,float(q.normal(0,.06)),0,float(q.normal(0,.06)),1,0,float(q.normal(0,1e-4)),0,1); c.concat(M)
+        if q.random()<.5: c.drawRect(skia.Rect.MakeXYWH(-g*n/2,-g*m*s_/2,g*n,g*m*s_),s.P(hsv(q.random(),q.uniform(0,.5),q.uniform(.03,.3) if lit else q.uniform(.4,1)),q.uniform(.3,1)))
+        for k,(N,A,t) in enumerate(((n,a,0.),(m,b,e))):
+            c.save(); c.rotate(t); L=1.05*g*(m*s_ if k==0 else n)/2; G=g if k==0 else g*s_; p=skia.Path()
+            for i in range(N): o=float((i-N/2)*G); p.moveTo(o if k==0 else o,-L); p.lineTo(o,L)
+            f=s.P(col,A,blur=z); f.setStyle(skia.Paint.kStroke_Style); f.setStrokeWidth(w); c.drawPath(p,f); c.restore()
+        c.restore()
+    def dabs(s,q):
+        """leaves, grass, moss and clouds put down with a soft brush, without a line: dabs lie over each other, their rims are of mixed softness, and the gaps between them keep their middle tone"""
+        c,W,H=s.c,s.W,s.H; x,y=q.uniform(0,W),q.uniform(0,H); h_=q.random() if q.random()<.4 else q.uniform(.06,.45); S=q.uniform(.1,.8); v0=q.uniform(.25,.8); e=float(np.exp(q.uniform(math.log(8),math.log(46)))); z=float(np.clip(e*q.uniform(.14,.42),2.2,9)); an=q.uniform(0,6.28); same=q.random()<.5; R=np.array([W*.16,H*.16])*q.uniform(.5,1.3); long=float(q.choice([1.3,2.2,4.]))
+        if q.random()<.6: c.drawOval(skia.Rect.MakeXYWH(float(x-R[0]*2.2),float(y-R[1]*2.2),float(R[0]*4.4),float(R[1]*4.4)),s.P(hsv(h_,S,v0*.75),.9,blur=float(R[1]*.3)))
+        for i in range(int(q.integers(80,420))):
+            o=np.array([x,y])+q.normal(0,1,2)*R; t=an+q.normal(0,.35) if same else q.uniform(0,6.28); L=e*long*float(np.exp(q.normal(0,.3))); f=np.array([math.cos(t),math.sin(t)])*L; m_=np.array([-f[1],f[0]])/L*e*float(q.uniform(.5,1.2)); p=smooth(np.stack([o-f,o-f*.3+m_*q.uniform(.6,1.1),o+f*.5+m_*q.uniform(.5,1),o+f,o+f*.4-m_*q.uniform(.5,1),o-f*.4-m_*q.uniform(.6,1.1)]),True)
+            c.drawPath(p,s.P(hsv(h_+q.normal(0,.025),S*q.uniform(.7,1.2),v0*float(np.exp(q.normal(0,.22)))),q.uniform(.45,1),blur=z*float(q.uniform(.6,1.5))))
     def words(s):
         r,c=s.r,s.c
         if not FONTS: return
         A='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
         for _ in range(int(r.integers(1,5))):
             f=skia.Font(skia.Typeface.MakeFromFile(FONTS[int(r.integers(len(FONTS)))]),float(np.exp(r.uniform(math.log(26),math.log(240))))); c.save(); c.translate(float(r.uniform(0,s.W*.9)),float(r.uniform(0,s.H))); c.rotate(float(r.normal(0,10))); c.drawString(''.join(A[i] for i in r.integers(0,len(A),int(r.integers(3,18)))),0,0,f,s.P(s.pal.fill())); c.restore()
+    def signs(s,q):
+        """small signs, labels and notes with Japanese letters: many strokes close together, all of one darkness"""
+        if not KANA: return
+        c,W,H=s.c,s.W,s.H; z=float(np.exp(q.uniform(math.log(20),math.log(110)))); f=skia.Font(skia.Typeface.MakeFromFile(KANA[int(q.integers(len(KANA)))]),z); lit=q.random()<.4; back=hsv(q.random(),q.uniform(0,.7),q.uniform(.03,.4) if lit else q.uniform(.7,1)); col=hsv(q.random(),q.uniform(0,.6),q.uniform(.75,1) if lit else q.uniform(.03,.5)); n,m=int(q.integers(2,11)),int(min(q.integers(1,7),500/z)); tall=q.random()<.35; m=max(m,1)
+        if q.random()<.3: f.setEmbolden(True)
+        A=[chr(i) for i in range(0x3042,0x3094)]*2+[chr(i) for i in range(0x30a2,0x30f4)]*2+list('日本人大小中山川田東西南北駅前口出入店屋食堂酒茶水火木金土月年時分今新古高安学校病院道路電車町村市区番号注意禁止開閉押引上下左右男女子供花見春夏秋冬空海風雨雪魚肉米薬局銀行郵便館会社事務所室階段非常')
+        c.save(); c.translate(float(q.uniform(0,W*.95)),float(q.uniform(0,H*.95))); c.rotate(float(q.normal(0,7))); M=skia.Matrix(); M.setAll(float(q.uniform(.7,1.1)),float(q.normal(0,.12)),0,float(q.normal(0,.06)),1,0,0,0,1); c.concat(M)
+        if q.random()<.75: c.drawRect(skia.Rect.MakeXYWH(-z*.5,-z*1.2,z*1.03*(m*1.3 if tall else n)+z,z*(n*1.03 if tall else m*1.3)+z*.8),s.P(back))
+        b=0. if q.random()<.75 else float(q.uniform(.03,.07)*z)
+        for j in range(m):
+            for i in range(n if j<m-1 else int(q.integers(1,n+1))): u,v=(j*1.3,i*1.03) if tall else (i*1.03,j*1.3); c.drawString(A[int(q.integers(len(A)))],float(u*z),float(v*z),f,s.P(col,blur=b if b>1.2 else 0))
+        c.restore()
     def front(s):
         """something out of focus near the camera, or blurred by its movement"""
         r,c=s.r,s.c; f=skia.Paint()
