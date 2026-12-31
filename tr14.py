@@ -91,12 +91,18 @@ def fringed(y,c,on,R):
     rx,ry=way(); bx,by=way(); op=(torch.rand(B)<.4).float(); bx,by=bx*(1-op)-rx*op,by*(1-op)-ry*op
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
+def swap(a,b):
+    """puts a in the place of b. Windows refuses while anybody reads b (a virus scanner, a copy), so it tries for a few seconds"""
+    for k in range(50):
+        try: return os.replace(a,b)
+        except PermissionError: time.sleep(.1)
+    print('could not replace',os.path.basename(b),flush=True)
 def tune(o,name):
     """what NAME.set holds (k=v ...) counts from now on, so that nothing has to start again"""
     f=f'{H_}/{name}.set'
     if os.path.exists(f):
         for a in open(f).read().split(): k,v=a.split('=',1); o[k]=type(o[k])(v)
-        os.rename(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
+        swap(f,f+'.done'); print('from now on',open(f+'.done').read().strip(),flush=True)
 def main():
     name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
@@ -158,7 +164,7 @@ def main():
         return q,(z,u,by,twin)
     t0=time.time(); n=0; n0=0; last=t0; sm=torch.zeros(7); SC=torch.amp.GradScaler('cuda',enabled=DEV=='cuda'); SQ=torch.amp.GradScaler('cuda',enabled=DEV=='cuda',init_scale=2048.); os.makedirs(f"{H_}/{o['out']}",exist_ok=True)
     def save():
-        z=dict(zip(NAMES,[e.detach().cpu().clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); os.replace(f+'.new',f)
+        z=dict(zip(NAMES,[e.detach().cpu().clone() for e in E])); f=f"{H_}/{o['out']}/{name}.pt"; torch.save(dict(o=oo,t=o,w=z),f+'.new'); swap(f+'.new',f)
         if o['gan']: torch.save({k:v.cpu() for k,v in Q.state_dict().items()},f+'.critic')
     dx=lambda v:v[...,:,1:]-v[...,:,:-1]; dy=lambda v:v[...,1:,:]-v[...,:-1,:]
     while True:
