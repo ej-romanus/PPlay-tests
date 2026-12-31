@@ -52,12 +52,15 @@ def pool(X,k,s=1):
     return s*F.max_pool2d(F.max_pool2d(s*F.pad(X,(k//2,)*4,mode='replicate'),(k,1),1),(1,k),1)
 def gauss(X,g):
     r=int(3*g+.5); w=torch.exp(-torch.arange(-r,r+1.)**2/2/g**2); w=w/w.sum(); X=F.pad(X,(r,)*4,mode='replicate'); return F.conv2d(F.conv2d(X,w[None,None,None]),w[None,None,:,None])
-def bolder(Y,crisp,dark,faint=0):
+def bolder(Y,crisp,dark,faint=0,paint=0):
     """The answer with lines that are darker than a real drawing has them, faint ones more than others. Their edges stay as smooth as they were drawn: made steeper than that, they get steps, and that is seen at once."""
     n=(Y-F.avg_pool2d(Y,3,1,1,count_include_pad=False)).abs().flatten(1).median(1).values[:,None,None,None]; low=(.015+11*n).clamp(max=.2)        # n: how much grain there is
     if crisp:        # a little steeper, at real edges only. A small amount keeps the shades between, so that slanted edges stay smooth: look at `steps` in score2.py before taking more than .8
         hi,lo=pool(Y,3),pool(Y,3,-1); u=((pool(Y,5)-pool(Y,5,-1)-low)/(.03+4*n)).clamp(0,1); Y=torch.minimum(torch.maximum(Y+crisp*u*(Y-gauss(Y,.8)),lo),hi)
-    k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1; return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
+    k=pool(pool(Y,9),9,-1)-Y; more=1+1.2*((.35-k)/.35).clamp(0,1) if faint else 1
+    if paint:        # only what was drawn, not what was painted: a drawn line has hard edges. Soft streaks of paint (folds, bark, cracks) keep their shade
+        g=torch.maximum(F.pad((Y[...,1:]-Y[...,:-1]).abs(),(0,1)),F.pad((Y[...,1:,:]-Y[...,:-1,:]).abs(),(0,0,0,1))); more=more*(((pool(g,5)-4*n).clamp(min=0)/(pool(k,5)+.004)-.34)/.2).clamp(0,1)
+    return torch.where(k>low,(Y-dark*more*(k-low)).clamp(min=0.).minimum(Y),Y)
 def cubic(t,d,dim):
     """each piece moved by its own part of a dot (Catmull-Rom)"""
     f=torch.floor(d); u=(d-f)[:,None,None,None]; n=t.shape[dim]; p=[2,2,0,0] if dim==3 else [0,0,2,2]; t=F.pad(t,p,mode='replicate'); w=[-.5*u+u*u-.5*u**3,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u+.5*u**3]
@@ -76,7 +79,7 @@ def fringed(y,c,on,R):
     dr=cubic(cubic(r,rx,3),ry,2)-r; db=cubic(cubic(b,bx,3),by,2)-b; l=.2126*dr+.0722*db
     return y+l,c+left(torch.cat([(db-l)/1.8556,(dr-l)/1.5748],1))
 def main():
-    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8)
+    name=sys.argv[1]; o=dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1)
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     T=int(os.environ.get('T','4')); torch.set_num_threads(T); torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); t2.ZERO=True
     D_,w=load(o['data']); N=len(w); cw=np.cumsum(w); print(name,o,N,'pieces',flush=True)
@@ -119,7 +122,7 @@ def main():
         for g in opt.param_groups: g['lr']=o['lr']*(min(1,f*30+.02)*(.5+.5*math.cos(math.pi*f))+1e-3)
         (y,c,Y,C,M),(z2,c2,by,twin)=batch(o['b']); drawn=M.amin((1,2,3))>.99        # where M is 0, a real picture says nothing
         if o['crisp'] or o['dark']:
-            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint']),Y)
+            with torch.no_grad(): Y=torch.where(drawn[:,None,None,None],bolder(Y,o['crisp'],o['dark'],o['faint'],o['paint']),Y)
         with torch.autocast('cpu',torch.bfloat16,enabled=AMX): L,K=m(y,c)
         L,K=L.float(),C if K is None else K.float(); Lq=L; L=Y+(L-Y)*M; K=C+(K-C)*F.avg_pool2d(M,2)
         with torch.no_grad(): r=F.avg_pool2d((Y-F.avg_pool2d(Y,9,1,4,count_include_pad=False)).abs(),5,1,2); we=1+o['line']*(r/(r+.03)); we=we/we.mean()

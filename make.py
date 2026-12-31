@@ -48,7 +48,7 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
     # The same drawing once more, moved by one to three dots of the answer: what the network makes of both has to be the same, or lines shimmer when they move
     by=np.random.default_rng([seed,9]); by=(int(by.integers(-3,4)),int(by.integers(-3,4))) or 0; by=(1,3) if by==(0,0) else by; first=r.bit_generator.state
     def made(Q,r,log,by=(0,0)):
-        nh=int(r.choice([1080,900,873,810,720,576],p=[.35,.15,.05,.17,.23,.05])); nw=nh*16//9//2*2; a=size(Q,nh,nw,str(r.choice(['area','mitchell','lanczos','bilinear']))); so=r.uniform(.25,1.05) if retro else r.uniform(0,.75); so=force.get('soft',so); a=blur(a,so)
+        nh=int(r.choice([1080,900,873,810,720,576],p=[.35,.15,.05,.17,.23,.05])); nw=nh*16//9//2*2; a=size(Q,nh,nw,str(r.choice(['area','mitchell','lanczos','bilinear']))); so=(r.uniform(.25,1.05) if r.random()<.5 else r.uniform(.8,1.5)) if retro else (r.uniform(0,.75) if r.random()<.55 else r.uniform(.6,1.35)); so=force.get('soft',so); a=blur(a,so)
         if nh!=H: a=size(a,H,W,str(r.choice(['bilinear','mitchell','catmull','lanczos','lanczos4','bspline','cubic75'],p=[.15,.2,.2,.2,.1,.1,.05])))
         if r.random()<.22: a=a+(a-blur(a,r.uniform(.7,1.6)))*r.uniform(.15,.8)
         # lines that were copied onto cels, scanned or compressed more than once are a little rough. What they are meant to be is smooth

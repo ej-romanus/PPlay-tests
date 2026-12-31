@@ -143,6 +143,15 @@ class Scene:
                 p=skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=float(size*r.uniform(.3,1)),StrokeCap=skia.Paint.kRound_Cap); p.setColor4f(C(col,r.uniform(.25,.9)),None); on,z=r.random()<wet,r.uniform(.3,1.)*far*p.getStrokeWidth()
                 if on and z>.6: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,float(z)))
                 q=skia.Path(); q.moveTo(*map(float,o-v)); q.quadTo(*map(float,o+m),*map(float,o+v)); c.drawPath(q,p)
+        if r.random()<(.6 if s.retro else .4): s.streaks(a,b)
+    def streaks(s,a,b):
+        """thin soft strokes of dark paint: folds of a curtain, bark, boards, cracks, creases in rock. They look like lines but are paint, and stay as soft in the answer as in the question"""
+        r,c,W,H=s.r,s.c,s.W,s.H
+        for _ in range(int(r.integers(1,5))):
+            x,y=r.uniform(0,W),r.uniform(0,H); an=r.choice([math.pi/2,0,r.uniform(0,6.28)])+r.normal(0,.1); d=np.array([math.cos(an),math.sin(an)]); o=np.array([-d[1],d[0]]); gap=float(np.exp(r.uniform(math.log(18),math.log(150)))); Lm=float(np.exp(r.uniform(math.log(60),math.log(1500)))); w0=float(np.exp(r.uniform(math.log(2.5),math.log(15)))); soft=float(np.exp(r.uniform(math.log(.7),math.log(4)))); loose=r.uniform(.01,.12); dark=r.uniform(.3,.85); full=r.uniform(.3,1); col=np.asarray(a if r.random()<.5 else b)
+            for i in range(int(r.integers(5,45))):
+                L=Lm*r.uniform(.2,1.2); u=np.array([x,y])+o*gap*i*r.uniform(.7,1.3)+d*r.normal(0,Lm*.4); q=bez([u,u+d*L*.33+r.normal(0,L*loose,2),u+d*L*.66+r.normal(0,L*loose,2),u+d*L],40); w=w0*np.exp(r.normal(0,.4)); wob=np.clip(1+.4*np.interp(np.arange(40),np.linspace(0,40,9),r.normal(0,1,9)),.2,2); k=np.clip(col*(dark*r.uniform(.8,1.2) if r.random()<.85 else r.uniform(1.1,1.5)),0,1)
+                c.drawPath(taper(q,w,r.uniform(0,.8),r.uniform(0,.8),float(r.uniform(.2,.8)),wob),s.P(k,full*r.uniform(.4,1),blur=soft*r.uniform(.7,1.4)))
     def leaves(s,a,b):
         r,c,W,H=s.r,s.c,s.W,s.H; z=float(np.exp(r.uniform(math.log(8),math.log(45)))); x,y=r.uniform(0,W),r.uniform(0,H); col=hsv(r.uniform(.2,.42),r.uniform(.2,.8),r.uniform(.3,.8)) if r.random()<.7 else s.pal.fill()
         for _ in range(int(r.integers(200,900))):

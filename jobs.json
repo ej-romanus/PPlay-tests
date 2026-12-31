@@ -1,37 +1,37 @@
 [
  {
-  "name": "k0",
-  "data": "64000 65300",
-  "args": "mins=200 lr=7e-4 calm=10 rim=4 faint=1 fringe=.1 start=h0 gan=.001 ganfrom=.2 steep=5 dark=.4 still=2 stillb=8"
+  "name": "l0",
+  "data": "73100 74000",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=7e-4 start=h0 gan=.001 ganfrom=.2 steep=6 dark=.4 stillb=10"
  },
  {
-  "name": "k1",
-  "data": "65300 66600",
-  "args": "mins=200 lr=7e-4 calm=10 rim=4 faint=1 fringe=.1 start=h0 gan=.001 ganfrom=.2 steep=6 dark=.4 still=4 stillb=10"
+  "name": "l1",
+  "data": "74000 74900",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=7e-4 start=h0 gan=.001 ganfrom=.2 steep=9 dark=.4 stillb=10"
  },
  {
-  "name": "k2",
-  "data": "66600 67900",
-  "args": "mins=200 lr=7e-4 calm=10 rim=4 faint=1 fringe=.1 start=h2 steep=6 dark=.55 still=3 stillb=10"
+  "name": "l2",
+  "data": "74900 75800",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=7e-4 start=h2 steep=7 dark=.5 stillb=10"
  },
  {
-  "name": "k3",
-  "data": "67900 69200",
-  "args": "mins=200 lr=7e-4 calm=10 rim=4 faint=1 fringe=.1 start=h0 gan=.001 ganfrom=.2 steep=5 dark=.4 crisp=.3 still=3 stillb=10"
+  "name": "l3",
+  "data": "75800 76700",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=7e-4 start=h0 gan=.001 ganfrom=.2 steep=6 dark=.4 crisp=.3 stillb=10"
  },
  {
-  "name": "k4",
-  "data": "69200 70500",
-  "args": "mins=200 lr=5e-4 calm=10 rim=4 faint=1 fringe=.1 start=h4 b=8 steep=6 dark=.4 still=3 stillb=5"
+  "name": "l4",
+  "data": "76700 77600",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=5e-4 start=h4 b=8 steep=7 dark=.4 stillb=5"
  },
  {
-  "name": "k5",
-  "data": "70500 71800",
-  "args": "mins=200 lr=1e-3 calm=10 rim=4 faint=1 fringe=.1 start=h5 steep=5 dark=.4 still=3 stillb=10"
+  "name": "l5",
+  "data": "77600 78500",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=1e-3 start=h5 steep=6 dark=.4 stillb=10"
  },
  {
-  "name": "k6",
-  "data": "71800 73100",
-  "args": "mins=200 lr=7e-4 calm=10 rim=4 faint=1 fringe=.1 start=h0 gan=.001 ganfrom=.2 steep=5 dark=.4 col=1.2 still=3 stillb=10"
+  "name": "l6",
+  "data": "78500 79400",
+  "args": "mins=120 calm=15 rim=6 faint=1 fringe=.1 still=3 lr=7e-4 start=h0 steep=2 dark=.15 stillb=10"
  }
 ]
