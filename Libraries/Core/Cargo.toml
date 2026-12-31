@@ -1,0 +1,43 @@
+[package]
+name = "pplay-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Runs Stremio's open-source core for PPlay behind a small C interface."
+
+[lib]
+name = "pplay_core"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# Pinned to one commit. See README.md before moving it.
+stremio-core = { git = "https://github.com/Stremio/stremio-core", rev = "e0b1862fd4b5a1f5714dba4d824ead0f580e9372", default-features = false, features = ["derive", "env-future-send"] }
+# Reads which episodes are marked as watched. Always from the same commit.
+stremio-watched-bitfield = { git = "https://github.com/Stremio/stremio-core", rev = "e0b1862fd4b5a1f5714dba4d824ead0f580e9372" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+futures = { version = "0.3", features = ["thread-pool"] }
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# stremio-core traces requests, some with keys in them. None of that is compiled in.
+tracing = { version = "0.1", default-features = false, features = ["max_level_off", "release_max_level_off"] }
+url = "2"
+# Seals what is kept on the device.
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+getrandom = "0.4"
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = 3
+panic = "abort"
+
+# The tests read a lot of JSON: optimise what they depend on, once.
+[profile.dev.package."*"]
+opt-level = 1
