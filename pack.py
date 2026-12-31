@@ -1,6 +1,7 @@
 # pack.py FOLDER : puts the pieces of all places into one file for each kind (FOLDER.all/) and removes the small ones when that worked
 import sys,glob,os,numpy as np
-D=sys.argv[1]; fs=sorted(f for f in glob.glob(D+'/*.npz') if '.tmp' not in f); A=D+'.all'; os.makedirs(A,exist_ok=True); w={k:open(f'{A}/{k}.bin','wb') for k in 'ycYC'}; F=[]
+from t2 import kept
+D=sys.argv[1]; fs=sorted(f for f in glob.glob(D+'/*.npz') if '.tmp' not in f); A=D+'.all'; os.makedirs(A,exist_ok=True); w={k:open(f'{A}/{kept(k)}','wb') for k in 'ycYC'}; F=[]
 for f in fs:
     try: z=np.load(f); z={k:z[k] for k in z.files}
     except Exception as e: print(f,e); continue

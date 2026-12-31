@@ -9,7 +9,7 @@ class Data:
     def __init__(s,names,kinds,hold,few=1.):
         s.p=[]; f=[]
         for n in names.split('+'):
-            a=f'{H_}/{n}.all'; q=np.load(a+'/f.npy'); s.p.append({k:np.memmap(f'{a}/{k}.bin',np.int16,'r',shape=(len(q),*SHAPE[k])) for k in kinds}); f.append(q)
+            a=f'{H_}/{n}.all'; q=np.load(a+'/f.npy'); bad=[k for k in kinds if os.path.getsize(f'{a}/{t2.kept(k)}')!=len(q)*2*int(np.prod(SHAPE[k]))]; assert not bad,f'{a}: {bad} have the wrong size, pack again'; s.p.append({k:np.memmap(f'{a}/{t2.kept(k)}',np.int16,'r',shape=(len(q),*SHAPE[k])) for k in kinds}); f.append(q)
         s.at=np.cumsum([0]+[len(q) for q in f]); s.f=np.concatenate(f); s.kinds=kinds; h=[FILMS.index(x) for x in hold.split(',') if x]; no=np.isin(s.f,h); n=np.bincount(s.f,minlength=8).astype(float)
         w=np.maximum(n,1)**-.4; w[7]*=few; w=w[s.f]*~no; s.w=np.cumsum(w/w.sum()); s.held=np.flatnonzero(no)
     def get(s,i):

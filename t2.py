@@ -2,6 +2,7 @@
 import sys,time,os,math,numpy as np,torch,torch.nn as nn,torch.nn.functional as F
 HERE=os.path.dirname(os.path.abspath(__file__))
 ZERO=False
+def kept(k): return (k if k.islower() else k+'_')+'.bin'      # the file of one kind: Windows takes y.bin and Y.bin for the same
 def pad(x,p=1): return F.pad(x,(p,)*4) if ZERO else F.pad(x,(p,)*4,mode='replicate')
 class Conv(nn.Module):
     def __init__(s,i,o,rep=0):
