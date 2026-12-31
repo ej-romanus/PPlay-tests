@@ -72,7 +72,7 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False):
     if mv!=(0,0): T=np.roll(T,(2*mv[0]*i,2*mv[1]*i),(0,1)); C1=np.roll(C1,(mv[0]*i,mv[1]*i),(0,1))
     T=np.clip(T*876+64,0,1023); C1=np.clip(C1*896+512,0,1023).transpose(2,0,1)
     return oy_,oc,T,C1,log
-def pieces(q,seed,n=60):
+def pieces(q,seed,n=100):
     y,c,T,C,log=q; r=np.random.default_rng([seed,3]); H,W=y.shape; f=T.astype(np.float32); e=cv2.resize(np.abs(f-blur(f,3)),(W//2,H//2),interpolation=cv2.INTER_AREA); e=cv2.boxFilter(np.minimum(e,60),-1,(40,40),borderType=cv2.BORDER_CONSTANT)[20:20+(H-S)//2+1,20:20+(W-S)//2+1]; w=(e**.55+.6).ravel(); w/=w.sum(); at=r.choice(len(w),n,p=w); ys,xs=at//e.shape[1]*2,at%e.shape[1]*2
     return dict(y=np.stack([y[a:a+S,b:b+S] for a,b in zip(ys,xs)]).astype(np.uint16),c=np.stack([c[:,a//2:(a+S)//2,b//2:(b+S)//2] for a,b in zip(ys,xs)]).astype(np.uint16),Y=np.stack([np.round(T[2*a:2*(a+S),2*b:2*(b+S)]*8) for a,b in zip(ys,xs)]).astype(np.uint16),C=np.stack([np.round(C[:,a:a+S,b:b+S]*8) for a,b in zip(ys,xs)]).astype(np.uint16),k=np.full(n,int(log['retro'])),g=np.full(n,log['grain'],np.float32))
 def go(a):

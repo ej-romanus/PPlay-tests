@@ -58,6 +58,7 @@ class Scene:
         if r.random()<.3: s.strays()
         if r.random()<.3: s.front()
         if r.random()<.35: s.light()
+        if r.random()<.55: s.haze()
         a=np.asarray(S.makeImageSnapshot().toarray(colorType=skia.kRGBA_F16_ColorType)) if False else s.read()
         return np.clip(a*(1-s.fade)+s.fade*(.35 if s.retro else .0),0,1)
     def read(s):
@@ -239,6 +240,19 @@ class Scene:
         if r.random()<.6: b=float(r.uniform(9,45)); f.setImageFilter(skia.ImageFilters.Blur(b,b))
         else: b=float(r.uniform(12,70)); f.setImageFilter(skia.ImageFilters.Blur(*((b,.01) if r.random()<.5 else (.01,b))))
         c.saveLayer(None,f); (s.shapes if r.random()<.5 else s.cloth)(); c.restore()
+    def haze(s):
+        """what was sprayed and is soft on purpose: steam, tears, red cheeks, gleams, beams of the sun, motes. As soft in the answer as in the question"""
+        r,c,W,H=s.r,s.c,s.W,s.H; col=np.clip(hsv(r.random(),r.uniform(0,.35),r.uniform(.75,1)),0,1) if r.random()<.75 else s.pal.fill(); lo,hi=(2.2,9) if r.random()<.6 else (5,30)
+        for _ in range(int(r.integers(4,26))):
+            z=float(np.exp(r.uniform(math.log(lo),math.log(hi)))); x,y=r.uniform(0,W),r.uniform(0,H); R=z*float(np.exp(r.uniform(math.log(1.3),math.log(14)))); a=float(r.uniform(.25,1)); k=r.random(); p=s.P(col if r.random()<.8 else s.pal.fill(),a,blur=z,mode=skia.BlendMode.kScreen if r.random()<.25 else None)
+            if k<.55:                  # a puff of a few round pieces
+                q=skia.Path()
+                for _ in range(int(r.integers(1,6))): u,v=x+r.normal(0,R*.8),y+r.normal(0,R*.6); m=R*r.uniform(.4,1); q.addOval(skia.Rect.MakeXYWH(float(u-m),float(v-m*.8),float(2*m),float(1.6*m)))
+                c.drawPath(q,p)
+            elif k<.8:                 # a stroke
+                an=r.uniform(0,6.28); L=R*r.uniform(3,12); d=np.array([math.cos(an),math.sin(an)]); o=np.array([x,y]); c.drawPath(taper(bez([o,o+d*L*.3+r.normal(0,L*.08,2),o+d*L*.7+r.normal(0,L*.08,2),o+d*L]),max(3.,R*.7),r.uniform(0,1),r.uniform(0,1),.5),p)
+            else:                      # a beam
+                w=float(R*r.uniform(1,5)); an=r.normal(.9,.4); d=np.array([math.cos(an),math.sin(an)])*W; o=np.array([x,y]); n=np.array([-d[1],d[0]])/W*w; q=skia.Path(); q.addPoly([skia.Point(*map(float,v)) for v in (o-d-n,o+d-n*r.uniform(1,2),o+d+n*r.uniform(1,2),o-d+n)],True); p.setAlphaf(a*.5); c.drawPath(q,p)
     def light(s):
         r,c,W,H=s.r,s.c,s.W,s.H; k=r.random(); x,y=float(r.uniform(0,W)),float(r.uniform(0,H)); col=np.clip(hsv(r.random(),r.uniform(0,.4),1),0,1); R=float(r.uniform(.1,.7)*W); a=r.uniform(.1,.6)
         sh=skia.GradientShader.MakeRadial(skia.Point(x,y),R,[C(col,a).toColor(),C(col,0).toColor()]) 
