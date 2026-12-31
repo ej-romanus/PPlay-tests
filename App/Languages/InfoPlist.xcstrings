@@ -1,0 +1,148 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay schickt Filme über dein eigenes Netzwerk an deinen Fernseher und spielt Filme von einem Computer bei dir zu Hause ab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay sends films to your television, and plays films from a computer at home, over your own network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay envía películas a tu televisor y reproduce las de un ordenador de casa a través de tu propia red."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay envoie des films à votre téléviseur et lit ceux d’un ordinateur chez vous par votre propre réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay invia film al tuo televisore e riproduce quelli di un computer di casa attraverso la tua rete."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlayは、ご自宅のネットワークを使って映画をテレビに送り、家のコンピュータにある映画を再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay는 사용자의 네트워크를 통해 영화를 TV로 보내고 집에 있는 컴퓨터의 영화를 재생합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PPlay envia filmes para sua TV e reproduz os de um computador em casa pela sua própria rede."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay передаёт фильмы на телевизор и воспроизводит фильмы с домашнего компьютера по вашей собственной сети."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay, filmleri kendi ağın üzerinden televizyonuna gönderir ve evdeki bir bilgisayardaki filmleri oynatır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay 通过你自己的网络把影片发送到电视，并播放家中电脑上的影片。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay legt ein Bild aus einem Film in Fotos ab, wenn du „Bild sichern“ wählst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay puts a frame of a film in Photos when you choose “Save Image”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay guarda un fotograma de una película en Fotos cuando eliges «Guardar imagen»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay ajoute une image d’un film dans Photos quand vous choisissez « Enregistrer l’image »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay mette un fotogramma di un film in Foto quando scegli “Salva immagine”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「画像を保存」を選ぶと、PPlayは映画の1コマを写真に保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘이미지 저장’을 선택하면 PPlay가 영화의 한 장면을 사진 앱에 저장합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PPlay coloca um quadro de um filme no app Fotos quando você escolhe “Salvar Imagem”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PPlay сохраняет кадр из фильма в «Фото», когда вы выбираете «Сохранить изображение»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Görüntüyü Kaydet”i seçtiğinde PPlay, filmden bir kareyi Fotoğraflar’a koyar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你选择“存储图像”时，PPlay 会把影片的一帧画面存入“照片”。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
