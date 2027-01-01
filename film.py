@@ -4,6 +4,17 @@ from concurrent.futures import ThreadPoolExecutor
 H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import t2; t2.ZERO=True
 DEV=os.environ.get('DEV') or ('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'); HALF=torch.float16 if DEV=='cuda' else torch.bfloat16
 FILMS=['cosmos','nocturne','chimera','elfuente','sol','sparks','meridian','draw']; SHAPE={'y':(88,88),'c':(2,44,44),'Y':(176,176),'C':(2,88,88),'T':(2,88,88),'U':(176,176)}
+class Small(torch.nn.Module):
+    """ArtCNN C4F16's shape, light only: what the graphics chip draws where no neural engine is free"""
+    def __init__(s,f=16):
+        super().__init__(); s.c=torch.nn.ModuleList([torch.nn.Conv2d(1,f,3)]+[torch.nn.Conv2d(f,f,3) for _ in range(5)]+[torch.nn.Conv2d(f,4,3)])
+    def forward(s,x,c=None):
+        p=lambda x:F.pad(x,(1,1,1,1),mode='replicate'); a=x=s.c[0](p(x))
+        for i in range(1,6):
+            x=s.c[i](p(x))
+            if i<5: x=F.relu(x)
+        return F.pixel_shuffle(s.c[6](p(x+a)),2),None
+def make(o): return Small(o['f']) if o['mode']=='A' else t2.make(o)
 class Data:
     """folders of pieces joined by +, read as they are needed"""
     def __init__(s,names,kinds,hold,few=1.):
@@ -31,10 +42,10 @@ def main():
     for a in sys.argv[2:]: k,v=a.split('=',1); o[k]=type(o[k])(v)
     torch.manual_seed(o['seed']); rng=np.random.default_rng(o['seed']); torch.backends.cudnn.benchmark=True
     if DEV=='cpu': torch.set_num_threads(int(os.environ.get('T','4')))
-    if o['start']: d=torch.load(f"{H_}/n/{o['start']}.pt",map_location='cpu'); oo=d['o']; m=t2.make(oo); m.load_state_dict(d['w'])
+    if o['start']: d=torch.load(f"{H_}/n/{o['start']}.pt",map_location='cpu'); oo=d['o']; m=make(oo); m.load_state_dict(d['w'])
     else: oo=dict(mode='J',k=2,**{k:int(v) for k,v in (x.split(':') for x in o['new'].split(','))}); m=t2.make(oo)      # new=f:192,l:16,skip:2
     m=m.to(DEV).to(memory_format=torch.channels_last); P=list(m.parameters()); E=[p.detach().clone() for p in P]; opt=torch.optim.Adam(P,o['lr'],betas=(.9,.99),**(dict(fused=True) if DEV=='cuda' else {})); SC=torch.amp.GradScaler('cuda',enabled=DEV=='cuda')
-    kinds='ycYC'+('T' if o['kt'] else '')+('U' if o['kl'] else ''); D=Data(o['data'],kinds,o['hold'],o['draw']); print(name,o,oo,f"{t2.work(m):.0f} thousand sums a dot, {len(D.f)} pieces, {len(D.held)} held, {DEV}",flush=True)
+    kinds='ycYC'+('T' if o['kt'] else '')+('U' if o['kl'] else ''); D=Data(o['data'],kinds,o['hold'],o['draw']); print(name,o,oo,f"{sum(p.numel() for p in P)/getattr(m,'k',1)**2/1000:.0f} thousand sums a dot, {len(D.f)} pieces, {len(D.held)} held, {DEV}",flush=True)
     Q=queue.Queue(12); R=np.random.default_rng(o['seed']+77)
     def ahead():
         with ThreadPoolExecutor(o['T']) as p:
