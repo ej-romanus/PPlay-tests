@@ -59,7 +59,7 @@ class Judge:
         return s.sd
 def fill(o):
     """tr15's list of options with what a step needs"""
-    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,step=0,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
+    return dict(dict(data='d1',mins=20.,b=16,lr=4e-4,start='s2',f=48,l=5,edge=.12,line=3.,grad=.5,low=20.,lowc=60.,col=.4,l1=.6,gan=0.,ganfrom=.3,seed=1,flat=2,aug=.35,fringe=0.,crop=96,out='n',ema=.999,scr=0,steep=0.,see=64,crit='',power=1.,every=60.,crisp=0.,dark=0.,calm=0.,rim=0.,faint=0,still=0.,stillb=8,paint=1,tip=0.,thin=0.,faintw=.03,inv=0.,mass=0.,colg=0.,realw=1.,begin=0.,loose=2.2,two=0.,grey=0,even=0.,back=0.,weak=0.,step=0,rsteep=1.,teach='',teachw=1.,opt='adam',rep=0.,mlr=.02,graph=1,own=1,room=0.,use=6.),**o)
 class Step:
     def __init__(s,o,T,R,dev,root='.',run=None):
         t2.ZERO=True; V.DEV=dev; s.o=fill(o); s.T,s.R,s.dev,s.root=T,R,dev,root; o=s.o; s.cuda=str(dev).startswith('cuda'); s.b,s.h=o['b'],o['crop']; torch.backends.cudnn.benchmark=True
@@ -152,6 +152,7 @@ class Step:
         wr=torch.ones(s.b,1,1,1,device=s.dev); wr[nd:]=o['realw']; q.update(w0=w0,wb=wb,wr=wr,we=(w0*wr)[:ne])        # the answers for real pictures are hardly crisper than the film, so of those only what must not happen is learned: rims, made-up lines, other shades
         if o['steep'] and ne:
             m=wr[:ne].expand(-1,-1,2*s.h,2*s.h) if tf is None else torch.cat([tf,wr[nd:ne].expand(-1,-1,2*s.h,2*s.h)])
+            if s.na and o['rsteep']!=1: m=torch.cat([m[:nd],m[nd:]*o['rsteep']])        # the texture of real pictures is as steep as it is: nothing pulls at it
             if o['grey']:
                 g=gauss(Y[:ne],2.5); gm=((pool(g,9)-pool(g,9,-1)<(10*n).clamp(max=.05))&(n>.0006)).float(); m=m*(1-gm)
                 if o['even']: q['wb']=torch.cat([q['wb'][:ne]*(1-gm*one(B['twin'][:ne])),q['wb'][ne:]])        # grain is another one in every picture of a film, so it need not stand still

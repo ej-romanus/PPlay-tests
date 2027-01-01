@@ -38,3 +38,5 @@ Vector drawings used beside the program's own (svg.zip), from npm: DiceBear lore
 
 `tr16.py` is called exactly like `tr15.py` (same options, NAME.set, weights and .critic files) and needs `step.py kernels.py pool.py tr15.py t2.py` beside it. It keeps the pieces on the card, records one whole step and repeats it with one call. It has been checked only on a processor so far: losses and gradients are the same as those of `tr15.py`. First run, with nothing else on the card: `python selftest.py data=DATA start=NAME sizes=64,96,128 sec=4`. Its last line is the finished call with the best size.
 Good signs: `own kernels: as the slow way, apart by ...` and `recorded: a step is one call from now on`. If it says otherwise it goes on, only slower. After a CUDA error start it again with `own=0`, then `graph=0`.
+
+`rsteep=0` (1 January 2027, step.py and kernels.py): real pictures with an answer are learned as they are, nothing pulls their edges steeper. With `realw=1` and pieces whose M marks only texture (paint, paper, leaves), the network stops turning texture into hard small lines. Such pieces come from your own pictures and never belong in here.

@@ -173,6 +173,7 @@ class Losses:
         if ne:
             y=Y[:ne]; a,z,c,d=(e(y) for _ in range(4)); N=ne*P; run('ext',N,G,G,a,z,s.nine,1,ne,W); g=e(y); run('ext',N,a,z,g,c,s.nine,0,ne,W)
             run('blur',N,y,y,a,s.tab,s.rad,s.k0,0,1,ne,W); run('blur',N,a,a,z,s.tab,s.rad,s.k0,0,0,ne,W); run('ext',N,z,z,a,c,s.nine,1,ne,W); run('ext',N,a,c,z,d,s.nine,0,ne,W); q['mk']=torch.empty(y.shape,dtype=torch.uint8,device=y.device); run('marks',N,g,z,d,n,q['mk'],nd,ne,W)
+            if S.na and not o['rsteep']: q['mk'][nd:ne]|=2        # see step.py: no pull towards steeper edges in real pictures
             if o['even']: q['mk'].bitwise_or_((q['mk']&2)*2*B['twin'][:ne].to(torch.uint8)[:,None,None,None])        # grain is another one in every picture of a film, so it need not stand still
         hm=s.hm.clone()
         if nd<b:        # films and real pictures: only where the film itself shows a trace of a line
