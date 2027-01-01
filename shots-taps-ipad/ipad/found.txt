@@ -1,0 +1,421 @@
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Ends at 8:20 PM” | 340,60 96x17
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “The Long Low Tide  2025” | 311,36 211x23
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Picture” | 691,1136 103x46
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Lock” | 257,1136 86x46
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 455,61 38x17
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Speed (1×)” | 40,1136 132x46
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Audio & subtitles” | 429,1136 176x46
+player tracks | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1:49:24” | 735,1092 51x44
+player tracks | cut off | Text clipped | ? | ?
+player tracks | contrast | Contrast failed | “Ends at 8:20 PM” | 340,60 96x17
+player tracks | contrast | Contrast failed | “The Long Low Tide  2025” | 311,36 211x23
+player tracks | contrast | Contrast failed | “1080p” | 455,61 38x17
+player tracks | contrast | Contrast failed | ? | ?
+player tracks | contrast | Contrast failed | ? | ?
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Off” | 793,1124 20x19
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “More” | 20,787 44x23
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Picture” | 477,859 52x21
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sleep timer” | 477,947 82x21
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Off” | 793,948 20x19
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Original” | 760,860 54x19
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Off” | 793,992 20x19
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Speed (1×)” | 40,1136 132x46
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Turn the picture” | 443,1024 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “While you watch” | 443,822 139x23
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “The Long Low Tide  2025” | 311,36 211x23
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Other sources” | 54,859 103x21
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Lock” | 257,1136 86x46
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Playing in Apple’s player.” | 20,1155 152x18
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Ends at 8:21 PM” | 340,60 96x17
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Fill the screen” | 477,991 101x21
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “This film” | 20,822 72x23
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Statistics” | 477,1123 68x21
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Player” | 20,992 55x23
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Queue” | 20,936 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Audio & subtitles” | 429,1136 176x46
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Automatic” | 20,1017 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Picture” | 691,1136 103x46
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7” | 382,860 9x19
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 455,61 38x17
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Repeat, or save a frame” | 443,892 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Download it” | 20,892 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Choose the buttons” | 443,1068 371x44
+player more | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1:49:24” | 735,1092 51x44
+player more | cut off | Text clipped | “Off” | 793,948 20x19
+player more | cut off | Text clipped | “Off” | 793,1124 20x19
+player more | cut off | Text clipped | “Off” | 793,992 20x19
+player more | contrast | Contrast failed | “Ends at 8:21 PM” | 340,60 96x17
+player more | contrast | Contrast failed | “The Long Low Tide  2025” | 311,36 211x23
+player more | contrast | Contrast failed | “1080p” | 455,61 38x17
+player | small for a finger | Hit area is too small | “Ends at 8:22 PM” | 340,60 96x17
+player | contrast | Contrast failed | “1:49:24” | 735,1092 51x44
+player | contrast | Contrast failed | “Lock” | 257,1136 86x46
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Ends at 8:22 PM” | 340,60 96x17
+player | doesn’t grow | Dynamic Type font sizes are unsupported | “+0” | 645,590 28x30
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Speed (1×)” | 40,1136 132x46
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Audio & subtitles” | 429,1136 176x46
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Picture” | 691,1136 103x46
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “The Long Low Tide  2025” | 311,36 211x23
+player | doesn’t grow | Dynamic Type font sizes are unsupported | “10” | 615,570 70x70
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Lock” | 257,1136 86x46
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1080p” | 455,61 38x17
+player | doesn’t grow | Dynamic Type font sizes are unsupported | “−0” | 160,590 28x30
+player | doesn’t grow | Dynamic Type font sizes are unsupported | “10” | 148,570 70x70
+player | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1:49:24” | 735,1092 51x44
+player | name | Element has no description | “” | 0,0 834x1210
+first day | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “You can browse now. Films and series play once you add an add-on that has them, or sign in to bring yours.” | 54,778 501x41
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “7.9” | 285,509 20x19
+first day | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Sign in” | 444,833 130x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “IMDb” | 317,510 33x18
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Mystery” | 64,509 55x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “1 h 58 min” | 140,509 69x19
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Get something to watch” | 54,744 247x29
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Find an add-on” | 54,833 380x50
+first day | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2025” | 230,509 34x19
+first day | cut off | Text clipped | “2025” | 230,509 34x19
+first day | cut off | Text clipped | “The sea went out and did not come back. When the sea leaves a harbour town and stays gone, a retired pilot walks out to the ship that has been missing for thirty years.” | 64,540 464x65
+first day | cut off | Text clipped | “Mystery” | 64,509 55x19
+first day | cut off | Text clipped | “1 h 58 min” | 140,509 69x19
+news | small for a finger | Hit area is too small | “29 minutes left” | 64,510 254x19
+news | small for a finger | Hit area is too small | “Titles at the top” | 385,706 64x6
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2026” | 276,478 34x19
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “Library” | 522,37 92x44
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “8.7” | 332,478 22x19
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “2 seasons” | 185,478 70x19
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “84” | 425,478 17x19
+news | doesn’t grow | Dynamic Type font sizes are unsupported | “IMDb” | 366,479 33x18
+news | doesn’t grow | Dynamic Type font sizes are partially unsupported | “Science fiction” | 64,478 100x19
+news | cut off | Text clipped | “2 seasons” | 185,478 70x19
+news | cut off | Text clipped | “Science fiction” | 64,478 100x19
+news | cut off | Text clipped | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+news | cut off | Text clipped | “2026” | 276,478 34x19
+news | contrast | Contrast failed | “Nineteen years of calling out. Tonight, an answer. The last crew of a relay station on a frozen desert moon has sent the same message every night for nineteen years. Tonight something answers, and it is using their own voices.” | 64,540 470x65
+news | contrast | Contrast failed | “29 min left” | 246,510 72x19
+Attributes: Application, 0x121e37980, pid: 33829, label: 'Spotlight'
+Element subtree:
+ →Application, 0x121e37980, pid: 33829, label: 'Spotlight'
+    Window (Main), 0x121e37ac0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x121e37c00, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x121e37d40, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x121e37e80, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x120944140, {{117.0, 80.0}, {600.0, 1050.0}}
+            Other, 0x120946f80, {{117.0, 80.0}, {600.0, 1050.0}}
+              Other, 0x1209452c0, {{117.0, 80.0}, {600.0, 1050.0}}
+                NavigationBar, 0x120945180, {{117.0, 80.0}, {600.0, 61.0}}, identifier: 'SPUISearchView'
+                  TextField, 0x1209470c0, {{117.0, 80.0}, {600.0, 61.0}}, identifier: 'SpotlightSearchField', placeholderValue: 'Search', value: Kestrel, Keyboard Focused, Focused
+                    Button, 0x120944780, {{118.0, 80.0}, {62.0, 61.0}}, label: 'Search', Disabled
+                    Button, 0x120947980, {{653.0, 80.0}, {61.0, 61.0}}, label: 'Clear text'
+                    Other, 0x120945040, {{174.0, 80.0}, {523.0, 61.0}}
+                  Button, 0x120945400, {{118.0, 80.0}, {62.0, 61.0}}, label: 'Search', Disabled
+                Other, 0x120947340, {{117.0, 80.0}, {600.0, 1050.0}}
+                  Other, 0x120946d00, {{117.0, 80.0}, {600.0, 1050.0}}
+                    Other, 0x120945e00, {{117.0, 141.0}, {600.0, 989.0}}
+                      Other, 0x120945f40, {{117.0, 141.0}, {600.0, 989.0}}
+                        Other, 0x120944b40, {{117.0, 141.0}, {600.0, 989.0}}
+                          CollectionView, 0x120944c80, {{117.0, 141.0}, {600.0, 989.0}}
+                            Other, 0x120947200, {{139.0, 141.0}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:0,Title:Suggestions'
+                              Other, 0x120945cc0, {{139.0, 141.0}, {556.0, 38.0}}
+                                Other, 0x120947ac0, {{139.0, 141.0}, {556.0, 38.0}}
+                                  Other, 0x1209466c0, {{139.0, 141.0}, {556.0, 38.0}}
+                                    StaticText, 0x11c173700, {{139.0, 153.0}, {89.5, 18.0}}, label: 'Suggestions'
+                            Cell, 0x11c1717c0, {{117.0, 179.0}, {600.0, 57.0}}, identifier: 'Identifier:PunchOutToWebSuggestionCell,Section:0,Row:0', label: 'Kestrel'
+                              Other, 0x11c172d00, {{117.0, 179.0}, {600.0, 57.0}}
+                              Other, 0x11c1708c0, {{125.0, 179.0}, {584.0, 57.0}}
+                              Other, 0x11c170000, {{117.0, 179.0}, {600.0, 57.0}}
+                                Other, 0x11c173d40, {{117.0, 179.0}, {600.0, 57.0}}
+                                  Other, 0x11c172bc0, {{117.0, 179.0}, {600.0, 57.0}}, label: 'Kestrel'
+                            Other, 0x11c172a80, {{139.0, 178.0}, {556.0, 1.0}}
+                              Other, 0x11c1703c0, {{139.0, 178.0}, {556.0, 1.0}}
+                                Other, 0x11c170dc0, {{139.0, 178.0}, {556.0, 1.0}}
+                                  Other, 0x11c170f00, {{139.0, 178.0}, {556.0, 1.0}}
+                            Other, 0x11c1721c0, {{139.0, 240.0}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:1,Title:PPlay'
+                              Other, 0x11c170b40, {{139.0, 240.0}, {556.0, 38.0}}
+                                Other, 0x11c171a40, {{139.0, 240.0}, {556.0, 38.0}}
+                                  Other, 0x11c173ac0, {{139.0, 240.0}, {556.0, 38.0}}
+                                    StaticText, 0x11c170140, {{139.0, 252.0}, {40.0, 18.0}}, label: 'PPlay'
+                            Cell, 0x11c173840, {{117.0, 278.0}, {600.0, 92.0}}, identifier: 'Identifier:AppViewResultCell,Section:1,Row:0', label: 'Kestrel Station'
+                              Other, 0x11c171680, {{117.0, 278.0}, {600.0, 92.0}}
+                              Other, 0x11c172300, {{125.0, 278.0}, {584.0, 92.0}}
+                              Other, 0x11c173340, {{117.0, 278.0}, {600.0, 92.0}}
+                                Other, 0x11c171b80, {{117.0, 278.0}, {600.0, 92.0}}
+                                  Button, 0x11c171180, {{637.0, 294.0}, {60.0, 60.0}}, label: 'More'
+                                    Button, 0x11c170280, {{637.0, 294.0}, {60.0, 60.0}}
+                                      Image, 0x11c170640, {{637.0, 294.0}, {60.0, 60.0}}, identifier: 'ellipsis.circle.fill', label: 'More'
+                                  Image, 0x11c172940, {{151.0, 311.5}, {32.5, 25.5}}, identifier: 'film', label: 'Movie'
+                                  StaticText, 0x11c1712c0, {{211.0, 313.8}, {117.0, 20.5}}, label: 'Kestrel Station'
+                                  Image, 0x11c1730c0, {{180.0, 337.0}, {20.0, 20.0}}
+                            Other, 0x11c173980, {{139.0, 277.0}, {556.0, 1.0}}
+                              Other, 0x11c171900, {{139.0, 277.0}, {556.0, 1.0}}
+                                Other, 0x11c172800, {{139.0, 277.0}, {556.0, 1.0}}
+                                  Other, 0x11c170780, {{139.0, 277.0}, {556.0, 1.0}}
+                            Other, 0x11c170a00, {{139.0, 374.0}, {556.0, 38.5}}, identifier: 'Identifier:SectionHeader,Section:2,Title:App Store'
+                              Other, 0x11c172440, {{139.0, 374.0}, {556.0, 38.5}}
+                                Other, 0x11c172080, {{139.0, 374.0}, {556.0, 38.5}}
+                                  Other, 0x11c172e40, {{139.0, 374.0}, {556.0, 38.5}}
+                                    StaticText, 0x11c171cc0, {{139.0, 386.4}, {71.5, 18.0}}, label: 'App Store'
+                                    Button, 0x11c173200, {{577.0, 386.0}, {118.0, 18.0}}, label: 'Search in App'
+                                      StaticText, 0x11c171400, {{577.0, 386.0}, {118.0, 18.0}}, label: 'Search in App'
+                                      Image, 0x11c170c80, {{682.0, 389.5}, {11.5, 11.5}}, identifier: 'arrow.up.forward.app.fill', label: 'Up-Forward Arrow On A Filled App Rectangle'
+                            Cell, 0x11c1735c0, {{117.0, 412.5}, {600.0, 102.0}}, identifier: 'Identifier:ResultCell,Section:2,Row:0', label: 'Kestrel LiNK, Weather,  31'
+                              Other, 0x11c173c00, {{117.0, 412.5}, {600.0, 102.0}}
+                              Other, 0x11c173480, {{125.0, 412.5}, {584.0, 102.0}}
+                              Other, 0x11c171f40, {{117.0, 412.5}, {600.0, 102.0}}
+                                Other, 0x11c173e80, {{117.0, 412.5}, {600.0, 102.0}}
+                                  Image, 0x11c171540, {{139.0, 431.5}, {66.0, 66.0}}
+                                  Image, 0x11c171e00, {{139.0, 431.5}, {66.0, 66.0}}
+                                  StaticText, 0x11c172f80, {{217.0, 432.2}, {97.5, 20.5}}, label: 'Kestrel LiNK'
+                                  Other, 0x11c1726c0, {{621.0, 442.5}, {74.0, 42.0}}
+                                    Button, 0x11c172580, {{621.0, 432.5}, {74.0, 62.0}}, identifier: 'AppStoreComponents.Lockup[id=1489485544]', label: 'View'
+                                  StaticText, 0x11cc38b40, {{217.0, 455.8}, {58.0, 18.0}}, label: 'Weather'
+                                  Image, 0x11cc3b5c0, {{185.0, 477.5}, {20.0, 20.0}}
+                                  Image, 0x11cc3b700, {{185.0, 477.5}, {20.0, 20.0}}
+                                  StaticText, 0x11cc3a1c0, {{217.0, 476.8}, {87.5, 18.0}}, label: ' 31'
+                            Other, 0x11cc3a800, {{139.0, 411.5}, {556.0, 1.0}}
+                              Other, 0x11cc3be80, {{139.0, 411.5}, {556.0, 1.0}}
+                                Other, 0x11cc39900, {{139.0, 411.5}, {556.0, 1.0}}
+                                  Other, 0x11cc3ae40, {{139.0, 411.5}, {556.0, 1.0}}
+                            Other, 0x11cc38c80, {{139.0, 518.5}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:3,Title:Siri Knowledge'
+                              Other, 0x11cc3bac0, {{139.0, 518.5}, {556.0, 38.0}}
+                                Other, 0x11cc3b980, {{139.0, 518.5}, {556.0, 38.0}}
+                                  Other, 0x11cc38f00, {{139.0, 518.5}, {556.0, 38.0}}
+                                    StaticText, 0x11cc383c0, {{139.0, 530.5}, {107.0, 18.0}}, label: 'Siri Knowledge'
+                            Cell, 0x11cc39400, {{117.0, 556.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:3,Row:0', label: 'Kestrel, Small bird of prey'
+                              Other, 0x11cc38dc0, {{117.0, 556.5}, {600.0, 92.0}}
+                              Other, 0x11cc3abc0, {{125.0, 556.5}, {584.0, 92.0}}
+                              Other, 0x11cc38000, {{117.0, 556.5}, {600.0, 92.0}}
+                                Other, 0x11cc3aa80, {{117.0, 556.5}, {600.0, 92.0}}
+                                  Image, 0x11cc38a00, {{139.0, 570.5}, {64.0, 64.0}}
+                                  Image, 0x11cc39180, {{139.0, 570.5}, {64.0, 64.0}}
+                                  StaticText, 0x11cc3bd40, {{217.0, 582.0}, {56.0, 20.5}}, label: 'Kestrel'
+                                  StaticText, 0x11cc39a40, {{217.0, 605.0}, {120.5, 18.0}}, label: 'Small bird of prey'
+                            Other, 0x11cc3a6c0, {{139.0, 555.5}, {556.0, 1.0}}
+                              Other, 0x11cc3a940, {{139.0, 555.5}, {556.0, 1.0}}
+                                Other, 0x11cc39040, {{139.0, 555.5}, {556.0, 1.0}}
+                                  Other, 0x11cc3a080, {{139.0, 555.5}, {556.0, 1.0}}
+                            Other, 0x11cc3bc00, {{139.0, 652.5}, {556.0, 36.0}}, identifier: 'Identifier:SectionHeader,Section:4,Title:Images'
+                              Other, 0x11cc3a300, {{139.0, 652.5}, {556.0, 36.0}}
+                                Other, 0x11cc3b840, {{139.0, 652.5}, {556.0, 36.0}}
+                                  Other, 0x11cc39540, {{139.0, 652.5}, {556.0, 36.0}}
+                                    StaticText, 0x11cc39cc0, {{139.0, 664.5}, {52.0, 18.0}}, label: 'Images'
+                            ScrollView, 0x11cc397c0, {{139.0, 692.5}, {556.0, 170.0}}
+                              Cell, 0x11cc3b200, {{139.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:0'
+                                Other, 0x11cc3af80, {{139.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11cc38140, {{136.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11cc38280, {{139.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11cc3b0c0, {{139.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11cc3a580, {{139.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11cc388c0, {{139.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:1'
+                                Other, 0x11cc3b480, {{139.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11cc3ad00, {{136.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11cc38500, {{139.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11cc38640, {{139.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11cc39b80, {{139.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11cc39f40, {{228.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:2'
+                                Other, 0x11cc38780, {{228.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11cc39680, {{225.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11cc3b340, {{228.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11cc392c0, {{228.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11813f340, {{228.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11813ca00, {{228.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:3'
+                                Other, 0x11813fd40, {{228.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11813e580, {{225.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11813e940, {{228.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11813cf00, {{228.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11813ee40, {{228.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11813d540, {{317.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:4'
+                                Other, 0x11813f5c0, {{317.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11813f480, {{314.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11813e6c0, {{317.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11813e080, {{317.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11813c8c0, {{317.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11813f200, {{317.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:5'
+                                Other, 0x11813fac0, {{317.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11813ef80, {{314.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11813d7c0, {{317.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11813ed00, {{317.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11813fc00, {{317.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11813cdc0, {{406.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:6'
+                                Other, 0x11813c280, {{406.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11813f700, {{403.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11813cb40, {{406.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11813cc80, {{406.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11813f0c0, {{406.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11813c500, {{406.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:7'
+                                Other, 0x11813ea80, {{406.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11813dcc0, {{403.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11813e300, {{406.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11813df40, {{406.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11813f840, {{406.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11813d400, {{495.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:8'
+                                Other, 0x11813c140, {{495.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11813e800, {{492.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11813c000, {{495.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11813d040, {{495.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11813c3c0, {{495.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11813ebc0, {{495.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:9'
+                                Other, 0x11813e1c0, {{495.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x11813d2c0, {{492.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x11813d680, {{495.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x11813d900, {{495.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x11813c640, {{495.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x11813d180, {{584.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:10'
+                                Other, 0x11813f980, {{584.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x11813e440, {{581.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x11813de00, {{584.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x11813c780, {{584.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x11813db80, {{584.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x11813da40, {{584.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:11'
+                                Other, 0x12208e940, {{584.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x12208f700, {{581.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x12208f840, {{584.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x12208e800, {{584.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x12208cdc0, {{584.0, 781.5}, {81.0, 81.0}}
+                              Cell, 0x12208c140, {{673.0, 692.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:12'
+                                Other, 0x12208e440, {{673.0, 692.5}, {81.0, 81.0}}
+                                Other, 0x12208e6c0, {{670.0, 689.5}, {87.0, 87.0}}
+                                Other, 0x12208fc00, {{673.0, 692.5}, {81.0, 81.0}}
+                                  Other, 0x12208dcc0, {{673.0, 692.5}, {81.0, 81.0}}
+                                    Image, 0x12208c280, {{673.0, 692.5}, {81.0, 81.0}}
+                              Cell, 0x12208f980, {{673.0, 781.5}, {81.0, 81.0}}, identifier: 'Identifier:HorizontallyScrollingCell,Section:4,Row:13'
+                                Other, 0x12208ed00, {{673.0, 781.5}, {81.0, 81.0}}
+                                Other, 0x12208fe80, {{670.0, 778.5}, {87.0, 87.0}}
+                                Other, 0x12208ebc0, {{673.0, 781.5}, {81.0, 81.0}}
+                                  Other, 0x12208cb40, {{673.0, 781.5}, {81.0, 81.0}}
+                                    Image, 0x12208e580, {{673.0, 781.5}, {81.0, 81.0}}
+                            Other, 0x12208e1c0, {{139.0, 878.5}, {556.0, 38.0}}, identifier: 'Identifier:SectionHeader,Section:5,Title:Websites'
+                              Other, 0x12208db80, {{139.0, 878.5}, {556.0, 38.0}}
+                                Other, 0x12208da40, {{139.0, 878.5}, {556.0, 38.0}}
+                                  Other, 0x12208e080, {{139.0, 878.5}, {556.0, 38.0}}
+                                    StaticText, 0x12208fd40, {{139.0, 890.5}, {66.0, 18.0}}, label: 'Websites'
+                                    Button, 0x12208f340, {{615.0, 890.5}, {80.0, 18.0}}, label: 'Show More'
+                            Cell, 0x12208f0c0, {{117.0, 916.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:0', label: 'American Kestrel Identification, All About Birds, Cornell Lab of Ornithology, allaboutbirds.org › guide › American Kestrel'
+                              Other, 0x12208ee40, {{117.0, 916.5}, {600.0, 92.0}}
+                              Other, 0x12208f200, {{125.0, 916.5}, {584.0, 92.0}}
+                              Other, 0x12208ef80, {{117.0, 916.5}, {600.0, 92.0}}
+                                Other, 0x12208df40, {{117.0, 916.5}, {600.0, 92.0}}
+                                  Image, 0x12208e300, {{139.0, 930.5}, {64.0, 64.0}}
+                                  Image, 0x12208c000, {{139.0, 930.5}, {64.0, 64.0}}
+                                  StaticText, 0x12208d180, {{217.0, 932.0}, {475.0, 42.5}}, label: 'American Kestrel Identification, All About Birds, Cornell Lab of Ornithology'
+                                  StaticText, 0x12208d540, {{217.0, 975.0}, {299.0, 18.0}}, label: 'allaboutbirds.org › guide › American Kestrel'
+                            Other, 0x12208cf00, {{139.0, 915.5}, {556.0, 1.0}}
+                              Other, 0x12208d2c0, {{139.0, 915.5}, {556.0, 1.0}}
+                                Other, 0x12208ea80, {{139.0, 915.5}, {556.0, 1.0}}
+                                  Other, 0x12208d400, {{139.0, 915.5}, {556.0, 1.0}}
+                            Cell, 0x12208c780, {{117.0, 1008.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:1', label: 'American Kestrel Overview, All About Birds, Cornell Lab of Ornithology, allaboutbirds.org › guide › American Kestrel'
+                              Other, 0x12208cc80, {{117.0, 1008.5}, {600.0, 92.0}}
+                              Other, 0x12208ca00, {{125.0, 1008.5}, {584.0, 92.0}}
+                              Other, 0x12208c3c0, {{117.0, 1008.5}, {600.0, 92.0}}
+                                Other, 0x12208f5c0, {{117.0, 1008.5}, {600.0, 92.0}}
+                                  Image, 0x12208fac0, {{139.0, 1022.5}, {64.0, 64.0}}
+                                  Image, 0x12208d680, {{139.0, 1022.5}, {64.0, 64.0}}
+                                  StaticText, 0x12208c8c0, {{217.0, 1024.0}, {464.0, 42.5}}, label: 'American Kestrel Overview, All About Birds, Cornell Lab of Ornithology'
+                                  StaticText, 0x12208de00, {{217.0, 1067.0}, {299.0, 18.0}}, label: 'allaboutbirds.org › guide › American Kestrel'
+                            Other, 0x12208d900, {{217.0, 1007.5}, {478.0, 1.0}}
+                            Cell, 0x12208c500, {{117.0, 1100.5}, {600.0, 92.0}}, identifier: 'Identifier:ResultCell,Section:5,Row:2', label: 'Kestrel Meters Official Site Kestrel Wind & Weather Meters, Hand-held wind and weather trackers from Kestrel Meters. Shop online from the entire line of Kestrel weather instruments. Free, Same-Day Shipping., kestrelmeters.com'
+                              Other, 0x12208d040, {{117.0, 1100.5}, {600.0, 92.0}}
+                              Other, 0x12208d7c0, {{125.0, 1100.5}, {584.0, 92.0}}
+                              Other, 0x12208c640, {{117.0, 1100.5}, {600.0, 92.0}}
+                                Other, 0x11cdc26c0, {{117.0, 1100.5}, {600.0, 92.0}}
+                                  Image, 0x11cdc2440, {{139.0, 1114.5}, {64.0, 64.0}}
+                                  Image, 0x11cdc0780, {{139.0, 1114.5}, {64.0, 64.0}}
+                                  StaticText, 0x11cdc0280, {{217.0, 1117.0}, {463.0, 20.5}}, label: 'Kestrel Meters Official Site Kestrel Wind & Weather Meters'
+                                  StaticText, 0x11cdc3980, {{217.0, 1139.0}, {476.5, 18.0}}, label: 'Hand-held wind and weather trackers from Kestrel Meters. Shop online from the entire line of Kestrel weather instruments. Free, Same-Day Shipping.'
+                                  StaticText, 0x11cdc2580, {{217.0, 1158.0}, {127.0, 18.0}}, label: 'kestrelmeters.com'
+                            Other, 0x11cdc0500, {{217.0, 1099.5}, {478.0, 1.0}}
+                            Other, 0x11cdc3e80, {{684.0, 141.0}, {30.0, 989.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11cdc3c00, {{711.0, 1341.0}, {3.0, 7.0}}
+                            Other, 0x11cdc0c80, {{117.0, 1097.0}, {600.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11cdc0640, {{150.0, 1124.0}, {564.0, 3.0}}
+                            Other, 0x11cdc08c0, {{684.0, 141.0}, {30.0, 989.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11cdc3200, {{711.0, 1341.0}, {3.0, 7.0}}
+                            Other, 0x11cdc3480, {{117.0, 1097.0}, {600.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11cdc21c0, {{150.0, 1124.0}, {564.0, 3.0}}
+                Other, 0x11cdc2300, {{117.0, 80.0}, {600.0, 1050.0}}
+                Toolbar, 0x11cdc2f80, {{117.0, 80.0}, {600.0, 1050.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x11cdc0f00, {{117.0, 80.0}, {600.0, 1050.0}}
+              Other, 0x11cdc2800, {{117.0, 80.0}, {600.0, 1050.0}}
+                Other, 0x11cdc3840, {{117.0, 80.0}, {600.0, 1050.0}}
+                  Other, 0x11cdc2bc0, {{117.0, 80.0}, {600.0, 1050.0}}
+                    Other, 0x11cdc1f40, {{117.0, 80.0}, {600.0, 1050.0}}
+                      Other, 0x11cdc1400, {{117.0, 80.0}, {600.0, 1050.0}}
+                        Other, 0x11cdc30c0, {{117.0, 80.0}, {600.0, 50.0}}
+                    Other, 0x11cdc2940, {{117.0, 80.0}, {600.0, 1050.0}}
+                      Other, 0x11cdc1900, {{117.0, 80.0}, {600.0, 50.0}}
+    Window, 0x11cdc1680, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11cdc35c0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11cdc1b80, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11cdc0140, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11cdc1cc0, {{0.0, 870.0}, {834.0, 340.0}}, identifier: 'inputView'
+    Window, 0x11cdc12c0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11cdc2d00, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11cdc3ac0, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11cdc2080, {{0.0, 870.0}, {834.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x11cdc0b40, {{0.0, 870.0}, {834.0, 55.0}}
+              Other, 0x11cdc2a80, {{0.0, 870.0}, {417.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x11cdc1a40, {{28.0, 870.0}, {389.0, 49.0}}
+                  Other, 0x11cdc3340, {{28.0, 871.0}, {114.0, 49.0}}
+                    Other, 0x11cdc1040, {{28.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11cdc17c0, {{28.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantUndo', label: 'Undo'
+                    Other, 0x11cdc3d40, {{74.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11cdc1540, {{74.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Other, 0x11cdc0dc0, {{120.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11cdc1e00, {{120.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste', Disabled
+              Other, 0x115ee03c0, {{417.0, 870.0}, {417.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x115ee1e00, {{417.0, 870.0}, {389.0, 49.0}}
+          Other, 0x115ee3d40, {{0.0, 870.0}, {834.0, 341.0}}
+            Other, 0x115ee0500, {{0.0, 870.0}, {834.0, 341.0}}
+              Other, 0x115ee3340, {{0.0, 870.0}, {834.0, 341.0}}
+          Other, 0x115ee26c0, {{0.0, 925.0}, {834.0, 282.0}}
+            Keyboard, 0x115ee2e40, {{0.0, 925.0}, {834.0, 282.0}}
+              Other, 0x115ee1540, {{0.0, 925.0}, {834.0, 282.0}}
+                Other, 0x115ee3200, {{0.0, 925.0}, {834.0, 282.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, 0x115ee1680, {{6.0, 932.0}, {82.5, 64.5}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x115ee3c00, {{88.5, 932.0}, {66.0, 64.5}}, label: 'q'
+                  Key, 0x115ee2080, {{154.5, 932.0}, {66.5, 64.5}}, label: 'w'
+                  Key, 0x115ee1f40, {{221.0, 932.0}, {66.0, 64.5}}, label: 'e'
+                  Key, 0x115ee3ac0, {{287.0, 932.0}, {66.0, 64.5}}, label: 'r'
+                  Key, 0x115ee3980, {{353.0, 932.0}, {66.0, 64.5}}, label: 't'
+                  Key, 0x115ee2440, {{419.0, 932.0}, {66.0, 64.5}}, label: 'y'
+                  Key, 0x115ee1040, {{485.0, 932.0}, {66.0, 64.5}}, label: 'u'
+                  Key, 0x115ee12c0, {{551.0, 932.0}, {66.0, 64.5}}, label: 'i'
+                  Key, 0x115ee0000, {{617.0, 932.0}, {66.5, 64.5}}, label: 'o'
+                  Key, 0x115ee2bc0, {{683.5, 932.0}, {66.0, 64.5}}, label: 'p'
+                  Key, 0x115ee2300, {{749.5, 932.0}, {82.5, 64.5}}, identifier: 'delete', label: 'delete'
+                  Key, 0x115ee0140, {{6.0, 996.5}, {102.5, 64.5}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x115ee35c0, {{108.5, 996.5}, {66.0, 64.5}}, label: 'a'
+                  Key, 0x115ee2d00, {{174.5, 996.5}, {66.0, 64.5}}, label: 's'
+                  Key, 0x115ee0780, {{240.5, 996.5}, {66.0, 64.5}}, label: 'd'
+                  Key, 0x115ee21c0, {{306.5, 996.5}, {66.0, 64.5}}, label: 'f'
+                  Key, 0x115ee0640, {{372.5, 996.5}, {66.5, 64.5}}, label: 'g'
+                  Key, 0x115ee3840, {{439.0, 996.5}, {66.0, 64.5}}, label: 'h'
+                  Key, 0x115ee0b40, {{505.0, 996.5}, {66.0, 64.5}}, label: 'j'
+                  Key, 0x115ee2940, {{571.0, 996.5}, {66.0, 64.5}}, label: 'k'
+                  Key, 0x115ee0f00, {{637.0, 996.5}, {66.0, 64.5}}, label: 'l'
+                  Button, 0x115ee2800, {{703.0, 996.5}, {129.0, 64.5}}, identifier: 'Search', label: 'search'
+                  Button, 0x115ee30c0, {{6.0, 1061.0}, {132.0, 64.5}}, identifier: 'shift', label: 'shift'
+                  Key, 0x115ee17c0, {{138.0, 1061.0}, {66.0, 64.5}}, label: 'z'
+                  Key, 0x115ee08c0, {{204.0, 1061.0}, {66.5, 64.5}}, label: 'x'
+                  Key, 0x115ee0dc0, {{270.5, 1061.0}, {66.0, 64.5}}, label: 'c'
+                  Key, 0x115ee0a00, {{336.5, 1061.0}, {66.0, 64.5}}, label: 'v'
+                  Key, 0x115ee2a80, {{402.5, 1061.0}, {66.0, 64.5}}, label: 'b'
+                  Key, 0x115ee1cc0, {{468.5, 1061.0}, {66.0, 64.5}}, label: 'n'
+                  Key, 0x115ee0280, {{534.5, 1061.0}, {66.0, 64.5}}, label: 'm'
+                  Key, 0x115ee1180, {{600.5, 1061.0}, {66.5, 64.5}}, label: ','
+                  Key, 0x115ee2f80, {{667.0, 1061.0}, {66.0, 64.5}}, label: '.'
+                  Key, 0x115ee1a40, {{733.0, 1061.0}, {99.0, 64.5}}, label: 'shift'
+                  Button, 0x115ee1b80, {{6.0, 1125.5}, {69.5, 64.5}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x115ee2580, {{75.5, 1125.5}, {70.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x115ee3700, {{145.5, 1125.5}, {69.5, 64.5}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x115ee1400, {{215.0, 1125.5}, {419.0, 64.5}}, label: 'space'
+                  Key, 0x121bda800, {{634.0, 1125.5}, {99.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x121bdaa80, {{733.0, 1125.5}, {99.0, 64.5}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x121e37980, pid: 33829, label: 'Spotlight'
+Query chain:
+ →Find: Application 'com.apple.Spotlight'
+  Output: {
+    Application, 0x121bd8280, pid: 33829, label: 'Spotlight'
+  }
+
