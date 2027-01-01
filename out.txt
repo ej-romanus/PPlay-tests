@@ -1,0 +1,12 @@
+00:43 0.73 step 21460, 196 pieces/s, waiting 12 | light 6.275 colour 0.000 | unseen films: light 41.008 dB | 0.8 GB
+00:44 0.76 step 22195, 196 pieces/s, waiting 12 | light 6.284 colour 0.000 | unseen films: light 41.010 dB | 0.8 GB
+00:45 0.79 step 22930, 196 pieces/s, waiting 12 | light 6.411 colour 0.000 | unseen films: light 41.007 dB | 0.8 GB
+00:46 0.81 step 23665, 196 pieces/s, waiting 12 | light 6.256 colour 0.000 | unseen films: light 41.007 dB | 0.8 GB
+00:47 0.84 step 24401, 196 pieces/s, waiting 12 | light 6.310 colour 0.000 | unseen films: light 41.007 dB | 0.8 GB
+00:48 0.86 step 25137, 196 pieces/s, waiting 12 | light 6.193 colour 0.000 | unseen films: light 41.011 dB | 0.8 GB
+00:49 0.89 step 25879, 198 pieces/s, waiting 12 | light 6.260 colour 0.000 | unseen films: light 41.014 dB | 0.8 GB
+00:50 0.91 step 26623, 198 pieces/s, waiting 12 | light 6.233 colour 0.000 | unseen films: light 41.016 dB | 0.8 GB
+00:51 0.94 step 27367, 198 pieces/s, waiting 12 | light 6.282 colour 0.000 | unseen films: light 41.016 dB | 0.8 GB
+00:52 0.96 step 28106, 197 pieces/s, waiting 12 | light 6.202 colour 0.000 | unseen films: light 41.015 dB | 0.8 GB
+00:53 0.99 step 28848, 198 pieces/s, waiting 12 | light 6.273 colour 0.000 | unseen films: light 41.015 dB | 0.8 GB
+done 29192 2400s | unseen films: light 41.015 dB
