@@ -1,0 +1,11 @@
+.DS_Store
+xcuserdata/
+dist/
+build/
+DerivedData/
+Packages/MPV/Artifacts/
+Packages/MPV/.build/
+.swiftpm/
+Libraries/*/target/
+__pycache__/
+scripts/facts/*.tsv
