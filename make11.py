@@ -60,6 +60,13 @@ def pair(seed,retro=None,pop=0.,W=1920,H=1080,force={},full=False,twin=False):
     by=np.random.default_rng([seed,9]); by=(int(by.integers(-3,4)),int(by.integers(-3,4))) or 0; by=(1,3) if by==(0,0) else by; first=r.bit_generator.state
     def made(Q,r,log,by=(0,0)):
         nh=int(r.choice([1080,900,873,810,720,576],p=[.35,.15,.05,.17,.23,.05])); nw=nh*16//9//2*2; a=size(Q,nh,nw,str(r.choice(['area','mitchell','lanczos','bilinear']))); so=(r.uniform(.25,1.05) if r.random()<.5 else r.uniform(.8,1.5)) if retro else (r.uniform(0,.75) if r.random()<.55 else r.uniform(.6,1.35)); so=min(so,1.6*nh/1080); so=force.get('soft',so); a=blur(a,so)        # never softer than 3.2 dots of the answer: what is softer than that was meant to be soft
+        v=np.random.default_rng([seed,21]); very=force.get('very',float(os.environ.get('VERY','0')) if retro else 0.)        # old films aren't equally soft all over: a head can lie a little out of focus while the rest doesn't
+        if v.random()<very:
+            to=float(v.uniform(1.15,1.85))*nh/1080 if 'to' not in force else force['to']*nh/1080; more=blur(a,math.sqrt(max(0.,to*to-so*so))) if to>so else a
+            if v.random()<.3: a=more; so=max(so,to)
+            else:
+                f=blur(v.standard_normal((34,60)).astype(np.float32),float(v.uniform(1.5,5))); f=cv2.resize(f,(nw,nh),interpolation=cv2.INTER_CUBIC); f=np.clip((f-float(np.median(f)))/(f.std()*.5)+.5,0,1); f=f if by==(0,0) else cv2.warpAffine(f,np.float32([[1,0,by[1]/2*nh/H],[0,1,by[0]/2*nh/H]]),(nw,nh),borderMode=cv2.BORDER_REPLICATE); a=a+(more-a)*f[...,None]
+            log.update(very=to*1080/nh)
         if nh!=H: a=size(a,H,W,str(r.choice(['bilinear','mitchell','catmull','lanczos','lanczos4','bspline','cubic75'],p=[.15,.2,.2,.2,.1,.1,.05])))
         if r.random()<.22: a=a+(a-blur(a,r.uniform(.7,1.6)))*r.uniform(.15,.8)
         # lines that were copied onto cels, scanned or compressed more than once are a little rough. What they are meant to be is smooth

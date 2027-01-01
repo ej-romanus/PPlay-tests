@@ -4,7 +4,7 @@ run-name: Draw ${{ github.event.head_commit.message }}
 on:
   push: { branches: ['anime-draw'] }
 permissions: { contents: write }
-env: { GH_TOKEN: '${{ github.token }}', TAG: drawings-6 }
+env: { GH_TOKEN: '${{ github.token }}', TAG: drawings-7 }
 jobs:
   place:
     runs-on: ubuntu-latest
@@ -24,8 +24,8 @@ jobs:
           python3 -m venv v; v/bin/pip install -q skia-python scipy numpy opencv-python-headless; unzip -q svg.zip; df -h . | tail -1
       - run: |
           for r in 0 1 2 3 4; do
-            g=u${{ matrix.n }}$(echo abcdef | cut -c$((r + 1))); a=$((270000 + ${{ matrix.n }} * 200 + r * 40)); echo $g $a; date
-            OOF=.4 TINT=.35 SPIKES=1 STREAKS=0 DOTS=1 UNDER=1 BANDS=2 J=4 timeout 1500 v/bin/python make11.py $a $((a + 40)) $g || true; date
+            g=w${{ matrix.n }}$(echo abcdef | cut -c$((r + 1))); a=$((280000 + ${{ matrix.n }} * 200 + r * 40)); echo $g $a; date
+            RETRO=.62 OOF=.2 OOFMIN=4.5 TINT=.35 SPIKES=1 STREAKS=0 DOTS=1 UNDER=1 BANDS=1 MEETS=2 VERY=.6 J=4 timeout 1500 v/bin/python make11.py $a $((a + 40)) $g || true; date
             v/bin/python pack.py $g; tar c $g.all | zstd -T4 -6 -q -o $g.tar.zst; ls -la $g.tar.zst
             gh release upload $TAG $g.tar.zst -R $GITHUB_REPOSITORY --clobber; rm -rf $g $g.all $g.tar.zst; date
           done
