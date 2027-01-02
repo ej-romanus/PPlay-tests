@@ -1,0 +1,9 @@
+[package]
+name = "pplay-draw"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "What a picture of the window is made of: places, colours, shapes, letters. Everything that draws or lays out speaks with these words."
+
+[dependencies]
+tiny-skia = "0.12"

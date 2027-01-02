@@ -1,0 +1,2 @@
+*.cso binary
+*.hlsl text eol=lf

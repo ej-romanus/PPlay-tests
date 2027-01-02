@@ -1,0 +1,47 @@
+//! Ported from `App/Settings`.
+
+mod acknowledgements_page;
+mod appearance_page;
+mod buttons_page;
+mod copy_page;
+mod hdr_frames_page;
+mod home_rows_page;
+mod languages_page;
+mod letters_page;
+mod licence_page;
+mod notices_page;
+mod open_link_page;
+mod picture_page;
+mod playback_page;
+mod settings_page;
+mod shaders_page;
+mod share_page;
+mod sound_page;
+mod subtitles_page;
+mod tips_page;
+mod update_card;
+mod version_page;
+mod widgets_page;
+
+pub use acknowledgements_page::*;
+pub use appearance_page::*;
+pub use buttons_page::*;
+pub use copy_page::*;
+pub use hdr_frames_page::*;
+pub use home_rows_page::*;
+pub use languages_page::*;
+pub use letters_page::*;
+pub use licence_page::*;
+pub use notices_page::*;
+pub use open_link_page::*;
+pub use picture_page::*;
+pub use playback_page::*;
+pub use settings_page::*;
+pub use shaders_page::*;
+pub use share_page::*;
+pub use sound_page::*;
+pub use subtitles_page::*;
+pub use tips_page::*;
+pub use update_card::*;
+pub use version_page::*;
+pub use widgets_page::*;

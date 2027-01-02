@@ -1,0 +1,53 @@
+# Sentences that are the same in every language, or that only PPlay's own tools show. They aren't in App/Languages/Localizable.xcstrings,
+# and tr! has to know them.
+%@ · %@ pairs · %@%% match · %@
+%@, %@
+%@.npz has %@ matched pairs (%@%% match).
++%@ queued
+AirPlay
+Anime4K
+Bluetooth
+Choose SDR and HDR10 manually…
+Choose SDR and HDR10 sources automatically and collect matching frames.
+Click any movie to collect or queue HDR frames
+Click movies to collect HDR training frames
+Collect HDR frames from this…
+Collect again
+Collecting
+Collecting frames: %@
+Dolby Vision
+Exit HDR movie pick mode
+HDR frames already saved
+HDR pick
+HDR pick mode
+HDR10 copy (https://…)
+In %@
+Italic
+Kept
+Letterboxd
+Looking for SDR and HDR10 sources…
+Mark watched
+No automatic match. Choose the sources manually.
+Opening
+Ordinary copy (https://…)
+PPlay
+PPlay checks both video formats before matching frames.
+PPlay is collecting matched SDR and HDR10 frames for %@.
+Pick movies for HDR frames
+Remove all saved frame files?
+Saved (%@)
+Share %@
+Short name for this film
+Skip this movie
+Stop all queued movies
+Stop choosing sources.
+Stop collecting HDR frames?
+This deletes %@ .npz files (%@) from PPlay.
+This episode
+This film
+Turn off HDR movie pick mode
+View collected frames
+View progress
+https://
+https://github.com/…
+name@example.com

@@ -1,0 +1,90 @@
+// Every shader of the painter, for whoever compiles them and for the test that they were.
+
+#[derive(Clone, Copy)]
+pub struct Shader { pub name: &'static str, pub file: &'static str, pub entry: &'static str, pub model: &'static str, pub way: u32, pub has_common: bool }
+const fn one(name: &'static str, file: &'static str, entry: &'static str, model: &'static str, way: u32, has_common: bool) -> Shader { Shader { name, file, entry, model, way, has_common } }
+
+pub const ALL: &[Shader] = &[
+    one("corner", "film", "corner", "vs_5_0", 0, true),
+    one("whole-straight", "film", "whole", "ps_5_0", 0, true),
+    one("whole-table", "film", "whole", "ps_5_0", 1, true),
+    one("whole-all", "film", "whole", "ps_5_0", 2, true),
+    one("finished-straight", "film", "finished", "ps_5_0", 0, true),
+    one("finished-table", "film", "finished", "ps_5_0", 1, true),
+    one("finished-all", "film", "finished", "ps_5_0", 2, true),
+    one("packed", "film", "packed", "ps_5_0", 0, true),
+    one("across-light", "film", "across_light", "ps_5_0", 0, true),
+    one("across-tint", "film", "across_tint", "ps_5_0", 0, true),
+    one("table", "table", "fill", "cs_5_0", 0, true),
+    one("measure", "scene", "measure", "ps_5_0", 0, true),
+    one("settle", "scene", "settle", "ps_5_0", 0, true),
+    one("paired", "planes", "paired", "ps_5_0", 0, false),
+    one("smooth-light", "planes", "smooth_light", "ps_5_0", 0, false),
+    one("smooth-tint", "planes", "smooth_tint", "ps_5_0", 0, false),
+    one("plain-light", "planes", "plain_light", "ps_5_0", 0, false),
+    one("plain-tint", "planes", "plain_tint", "ps_5_0", 0, false),
+    one("joined", "parts", "joined", "ps_5_0", 0, false),
+    one("parted-light", "parts", "parted_light", "ps_5_0", 0, false),
+    one("parted-tint", "parts", "parted_tint", "ps_5_0", 0, false),
+    one("combs-look", "planes", "combs_look", "cs_5_0", 0, false),
+    one("combs-judge", "planes", "combs_judge", "cs_5_0", 0, false),
+    one("whole-light", "planes", "whole_light", "ps_5_0", 0, false),
+    one("whole-tint", "planes", "whole_tint", "ps_5_0", 0, false),
+    one("bars", "planes", "bars", "cs_5_0", 0, false),
+    one("add-light", "layer", "add_light", "ps_5_0", 0, true),
+    one("add-tint", "layer", "add_tint", "ps_5_0", 0, true),
+    one("words-corner", "words", "patch_corner", "vs_5_0", 0, false),
+    one("words", "words", "patch_dot", "ps_5_0", 0, false),
+    one("quiet-across", "quiet", "across", "cs_5_0", 0, false),
+    one("quiet-across-tint", "quiet", "across", "cs_5_0", 1, false),
+    one("quiet-cells", "quiet", "cells", "cs_5_0", 0, false),
+    one("quiet-cells-tint", "quiet", "cells", "cs_5_0", 1, false),
+    one("quiet-share", "quiet", "share", "cs_5_0", 0, false),
+    one("quiet-share-tint", "quiet", "share", "cs_5_0", 1, false),
+    one("quiet-done", "quiet", "done", "cs_5_0", 0, false),
+    one("quiet-done-tint", "quiet", "done", "cs_5_0", 1, false),
+    one("quiet-noise", "quiet", "noise", "cs_5_0", 0, false),
+    one("quiet-spread", "quiet", "spread", "cs_5_0", 0, false),
+    one("quiet-spread-down", "quiet", "spread_down", "cs_5_0", 0, false),
+    one("blocks-large", "finer", "blocks", "cs_5_0", 0, false),
+    one("blocks-small", "finer", "blocks", "cs_5_0", 1, false),
+    one("together-large", "finer", "together", "cs_5_0", 2, false),
+    one("together-small", "finer", "together", "cs_5_0", 3, false),
+    one("followed", "finer", "followed", "cs_5_0", 4, false),
+    one("held-back", "finer", "held_back", "cs_5_0", 6, false),
+    one("line-ways", "drawn", "line_ways", "cs_5_0", 0, false),
+    one("line-even", "drawn", "line_even", "cs_5_0", 0, false),
+    one("line-narrow", "drawn", "line_narrow", "cs_5_0", 0, false),
+    one("kept-across", "drawn", "kept_across", "cs_5_0", 0, false),
+    one("kept-down", "drawn", "kept_down", "cs_5_0", 0, false),
+    one("kept-missing", "drawn", "kept_missing", "cs_5_0", 0, false),
+    one("kept-back", "drawn", "kept_back", "cs_5_0", 0, false),
+    one("haze", "drawn", "haze", "cs_5_0", 0, false),
+    one("cleaned", "drawn", "cleaned", "cs_5_0", 0, false),
+    one("as-stored", "drawn", "as_stored", "cs_5_0", 0, false),
+    one("right-apart", "drawn", "right_apart", "cs_5_0", 0, false),
+    one("right-light", "drawn", "right_light", "cs_5_0", 0, false),
+    one("right-tint", "drawn", "right_tint", "cs_5_0", 0, false),
+    one("spots", "drawn", "spots", "cs_5_0", 0, false),
+    one("fields", "drawn", "fields", "cs_5_0", 0, false),
+    one("field", "drawn", "field", "cs_5_0", 0, false),
+    one("grain", "drawn", "grain", "cs_5_0", 0, false),
+    one("middle", "drawn", "middle", "cs_5_0", 0, false),
+    one("sized-across", "files", "sized", "ps_5_0", 0, false),
+    one("sized-down", "files", "sized", "ps_5_0", 1, false),
+    one("to-light", "files", "to_light", "ps_5_0", 0, false),
+    one("from-light", "files", "from_light", "ps_5_0", 0, false),
+    one("to-sigmoid", "files", "to_sigmoid", "ps_5_0", 0, false),
+    one("from-sigmoid", "files", "from_sigmoid", "ps_5_0", 0, false),
+    one("moved", "files", "moved", "ps_5_0", 0, false),
+    one("undone", "film", "undone", "ps_5_0", 0, true),
+];
+
+/// Of all sources. How lines end doesn't matter.
+pub fn sum(read: impl Fn(&str) -> Vec<u8>) -> String {
+    let mut files: Vec<String> = ["common.hlsl".to_string(), "list.rs".to_string()].into_iter().chain(ALL.iter().map(|shader| format!("{}.hlsl", shader.file))).collect();
+    files.sort();
+    files.dedup();
+    let sum = files.iter().flat_map(|file| read(file)).filter(|byte| *byte != b'\r').fold(0xcbf2_9ce4_8422_2325u64, |sum, byte| (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3));
+    format!("{sum:016x}")
+}

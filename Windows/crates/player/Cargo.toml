@@ -1,0 +1,29 @@
+[package]
+name = "pplay-player"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "The engine as the app's player: what the viewer chose goes in, and what the pages show comes out."
+
+[dependencies]
+pplay-base.workspace = true
+pplay-draw.workspace = true
+pplay-logic.workspace = true
+pplay-reel.workspace = true
+pplay-film.workspace = true
+pplay-decode.workspace = true
+pplay-sound.workspace = true
+pplay-words.workspace = true
+pplay-painter.workspace = true
+pplay-show.workspace = true
+pplay-engine.workspace = true
+log.workspace = true
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+pplay-d3d.workspace = true
+pplay-window.workspace = true
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Variant"] }
+
+[dev-dependencies]
+url = "2"

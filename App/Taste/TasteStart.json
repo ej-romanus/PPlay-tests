@@ -1,0 +1,30 @@
+{
+ "movie": {
+  "crime": {"tt0068646": "The Godfather", "tt0099685": "GoodFellas", "tt0407887": "The Departed", "tt0264464": "Catch Me If You Can", "tt0993846": "The Wolf of Wall Street"},
+  "twist": {"tt1375666": "Inception", "tt1130884": "Shutter Island", "tt8946378": "Knives Out", "tt2267998": "Gone Girl", "tt0482571": "The Prestige"},
+  "scifi": {"tt0816692": "Interstellar", "tt0133093": "The Matrix", "tt1160419": "Dune", "tt3659388": "The Martian", "tt0088763": "Back to the Future"},
+  "action": {"tt1392190": "Mad Max: Fury Road", "tt2911666": "John Wick", "tt1745960": "Top Gun: Maverick", "tt0095016": "Die Hard", "tt0172495": "Gladiator"},
+  "heroes": {"tt0468569": "The Dark Knight", "tt4633694": "Spider-Man: Into the Spider-Verse", "tt4154796": "Avengers: Endgame", "tt1825683": "Black Panther", "tt2015381": "Guardians of the Galaxy"},
+  "fantasy": {"tt0120737": "The Lord of the Rings: The Fellowship of the Ring", "tt0304141": "Harry Potter and the Prisoner of Azkaban", "tt0325980": "Pirates of the Caribbean: The Curse of the Black Pearl", "tt0093779": "The Princess Bride", "tt0457430": "Pan's Labyrinth"},
+  "family": {"tt0114709": "Toy Story", "tt2380307": "Coco", "tt2096673": "Inside Out", "tt0110357": "The Lion King", "tt29623480": "The Wild Robot"},
+  "comedy": {"tt0829482": "Superbad", "tt2278388": "The Grand Budapest Hotel", "tt1119646": "The Hangover", "tt1517268": "Barbie", "tt0107048": "Groundhog Day"},
+  "romance": {"tt3783958": "La La Land", "tt0414387": "Pride & Prejudice", "tt0120338": "Titanic", "tt0125439": "Notting Hill", "tt26047818": "Anyone But You"},
+  "drama": {"tt0109830": "Forrest Gump", "tt0111161": "The Shawshank Redemption", "tt0119217": "Good Will Hunting", "tt2582802": "Whiplash", "tt14849194": "The Holdovers"},
+  "horror": {"tt5052448": "Get Out", "tt6644200": "A Quiet Place", "tt0081505": "The Shining", "tt0117571": "Scream", "tt31193180": "Sinners"},
+  "true": {"tt15398776": "Oppenheimer", "tt4846340": "Hidden Figures", "tt0120815": "Saving Private Ryan", "tt8579674": "1917", "tt1950186": "Ford v Ferrari"}
+ },
+ "series": {
+  "crime": {"tt0903747": "Breaking Bad", "tt0141842": "The Sopranos", "tt2707408": "Narcos", "tt2442560": "Peaky Blinders", "tt5071412": "Ozark"},
+  "detective": {"tt2356777": "True Detective", "tt1475582": "Sherlock", "tt10155688": "Mare of Easttown", "tt11691774": "Only Murders in the Building", "tt5290382": "Mindhunter"},
+  "sitcom": {"tt0108778": "Friends", "tt0386676": "The Office", "tt2467372": "Brooklyn Nine-Nine", "tt0098904": "Seinfeld", "tt1266020": "Parks and Recreation"},
+  "comedy": {"tt10986410": "Ted Lasso", "tt5687612": "Fleabag", "tt14452776": "The Bear", "tt14218830": "Abbott Elementary", "tt3526078": "Schitt's Creek"},
+  "mystery": {"tt4574334": "Stranger Things", "tt5753856": "Dark", "tt11280740": "Severance", "tt0411008": "Lost", "tt13443470": "Wednesday"},
+  "scifi": {"tt2085059": "Black Mirror", "tt3230854": "The Expanse", "tt8111088": "The Mandalorian", "tt9253284": "Andor", "tt3581920": "The Last of Us"},
+  "fantasy": {"tt0944947": "Game of Thrones", "tt5180504": "The Witcher", "tt11198330": "House of the Dragon", "tt11126994": "Arcane", "tt0417299": "Avatar: The Last Airbender"},
+  "drama": {"tt7660850": "Succession", "tt5555260": "This Is Us", "tt4786824": "The Crown", "tt0804503": "Mad Men", "tt13406094": "The White Lotus"},
+  "romance": {"tt8740790": "Bridgerton", "tt9059760": "Normal People", "tt3006802": "Outlander", "tt10850932": "Crash Landing on You", "tt16283804": "One Day"},
+  "thriller": {"tt10919420": "Squid Game", "tt6468322": "Money Heist", "tt1796960": "Homeland", "tt13918776": "The Night Agent", "tt5875444": "Slow Horses"},
+  "true": {"tt7366338": "Chernobyl", "tt0185906": "Band of Brothers", "tt0795176": "Planet Earth", "tt8420184": "The Last Dance", "tt7137906": "When They See Us"},
+  "worlds": {"tt2560140": "Attack on Titan", "tt0877057": "Death Note", "tt6611916": "Kingdom", "tt2531336": "Lupin", "tt2861424": "Rick and Morty"}
+ }
+}

@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+pplay-base = { path = "crates/base" }
+pplay-draw = { path = "crates/draw" }
+pplay-text = { path = "crates/text" }
+pplay-soft = { path = "crates/soft" }
+pplay-d3d = { path = "crates/d3d" }
+pplay-window = { path = "crates/window" }
+pplay-ui = { path = "crates/ui" }
+pplay-logic = { path = "crates/logic" }
+pplay-pictures = { path = "crates/pictures" }
+pplay-look = { path = "crates/look" }
+pplay-reel = { path = "crates/reel" }
+pplay-film = { path = "crates/film" }
+pplay-decode = { path = "crates/decode" }
+pplay-sound = { path = "crates/sound" }
+pplay-words = { path = "crates/words" }
+pplay-painter = { path = "crates/painter" }
+pplay-show = { path = "crates/show" }
+pplay-engine = { path = "crates/engine" }
+pplay-player = { path = "crates/player" }
+pplay-torrents = { path = "crates/torrents" }
+windows = "0.62.2"
+smallvec = { version = "1", features = ["const_generics", "union"] }
+rustc-hash = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+log = "0.4"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# What others made runs at full speed in debug builds too: pictures, text and video are theirs.
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
+
+# Nearly as fast as the release, and built in a tenth of the time: for trying and measuring. The arguments of `Showcase` work in it.
+[profile.trial]
+inherits = "release"
+debug-assertions = true
+overflow-checks = false
+lto = "off"
+codegen-units = 16

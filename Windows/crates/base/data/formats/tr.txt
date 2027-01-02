@@ -1,0 +1,44 @@
+AC AD AE AI AL AM AO AQ AR AT AU AW AX AZ BA BB BE BF BG BI BJ BL BM BN BO BQ BV BY CC CD CF CG CH CI CK CL CM CN CP CQ CR CU CV CW CX CZ DE DG DK EA EC EE EH ER ES FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GW GY HM HR HT HU IC IE IM IO IT JE KG KI KM KN KP KY KZ LB LC LI LK LR LS LT LU LV MA MC MD ME MF MG MK ML MN MP MQ MR MS MU MW MY NA NC NE NF NG NL NO NR NU NZ PF PG PL PM PN PS PW RE RO RS RU RW SB SC SE SH SI SJ SK SL SM SN SO SR SS ST SX SZ TA TC TD TF TG TJ TK TL TM TN TO TR TV TZ UA UG UY UZ VA VC VG VN VU WF XK YT ZM 001 150 419|AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY|AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW|CY|MV
+0 1 2 1 2 3 4 1 5 6 1 1 5 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 3 4 1 5 6 1 1 5 7 8 9 10 11 31 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 3 4 1 5 6 1 1 5 7 8 9 10 11 32 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 3 4 1 5 6 1 1 5 7 33 9 34 35 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 3 4 1 5 6 1 1 5 7 8 9 10 11 36 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+
+{d} {m}
+Ocak	Şubat	Mart	Nisan	Mayıs	Haziran	Temmuz	Ağustos	Eylül	Ekim	Kasım	Aralık
+{d} {m} {y}
+Oca	Şub	Mar	Nis	May	Haz	Tem	Ağu	Eyl	Eki	Kas	Ara
+{d} {m} {w}
+Pazar	Pazartesi	Salı	Çarşamba	Perşembe	Cuma	Cumartesi
+{m} {y}
+Paz	Pzt	Sal	Çar	Per	Cum	Cmt
+{a} {h}:{mm}
+ÖÖ	ÖS
+{H}:{mm}
+24
+2
+,	.	3	3	1	-
+%{0}
+3:{0} B	3:{0} B	3:{0} B	6:{0} Mn	6:{0} Mn	6:{0} Mn	9:{0} Mr	9:{0} Mr	9:{0} Mr	12:{0} Tn	12:{0} Tn	12:{0} Tn
+ ve 	, 	, 	 ve 
+ 	 	 	 
+			{0} saat
+			{0} dakika
+			{0} saniye
+			{0} bayt
+{0} kB	{0} MB	{0} GB	{0} TB	{0} PB
+			{0} saniye önce				{0} saniye sonra
+			{0} dakika önce				{0} dakika sonra
+			{0} saat önce				{0} saat sonra
+			{0} gün önce				{0} gün sonra
+			{0} hafta önce				{0} hafta sonra
+			{0} ay önce				{0} ay sonra
+			{0} yıl önce				{0} yıl sonra
+{0} ({1})
+7
+1
+{h}:{mm} {a}
+{HH}:{mm}
+12
+6

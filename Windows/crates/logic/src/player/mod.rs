@@ -1,0 +1,72 @@
+//! What the player knows without showing anything.
+
+mod battery_use;
+mod chapter;
+mod companion;
+pub mod controls;
+mod device;
+mod film_labels;
+mod film_shade;
+mod film_torrents;
+pub mod look;
+mod memory_note;
+pub mod next;
+pub(crate) mod pattern;
+mod picture_format;
+mod playback_info;
+mod playback_settings;
+mod player_backend;
+mod player_chooser;
+mod player_item;
+mod player_log;
+mod player_logic;
+pub(crate) mod player_model;
+mod player_report;
+mod player_track;
+pub mod preview;
+mod reach;
+pub mod skips;
+pub mod sleep;
+mod smoothness;
+mod sound_format;
+mod stall;
+mod stand_in_clip;
+mod system_playback;
+mod track_sound;
+pub mod touch;
+pub mod tracks;
+
+pub use battery_use::{BatteryNow, BatteryUse, Heat};
+pub use chapter::Chapter;
+pub use companion::{Companion, CompanionWishes, MakePictures, Over, WayBack, use_pictures};
+pub use controls::{PlayerButton, PlayerButtons};
+pub(crate) use device::device;
+pub use device::{Battery, FilmDevice, MediaState, NowPlaying, use_device};
+pub use film_labels::FilmLabels;
+pub use film_shade::{FilmShade, ShadePlace};
+pub use film_torrents::{FilmTorrents, FoundTorrent, NoTorrents, TorrentActivity};
+pub use look::PictureLook;
+pub use memory_note::{MemoryNote, MemoryParts};
+pub use picture_format::PictureFormat;
+pub use playback_info::{EngineStats, InfoOfAll, InfoRow, PlaybackInfo};
+pub use playback_settings::{PlaybackSettings, SkipChoice};
+pub use player_backend::{Delegate, FilmView, PlayerBackend, PlayerChoices, PlayerEvent, SmallWindow, TelevisionProblem, TelevisionWays};
+pub use player_chooser::{Film, FilmCodec, Light, PlayerChooser, PlayerPick, Screen};
+pub use player_item::{PlayerItem, PlayerSubtitle};
+pub use player_log::PlayerLog;
+pub use player_logic::{Clock, Dragging, InHand, Interruption, LinkParser, PlaybackFailure, Resume, SoundHold, SoundLeft, StepWatch, Stopwatch, uptime};
+pub use player_model::{Ear, FilmMaker, MakePlayer, Phase, PlayerModel, Trouble, use_films};
+pub use player_report::PlayerReport;
+pub use player_track::{PlayerTrack, SubtitleKind};
+pub use reach::Reach;
+pub use sound_format::{Codec, Height, SoundFormat};
+pub use smoothness::Smoothness;
+pub use stall::{Advice, Stall};
+pub use stand_in_clip::StandInClip;
+pub use system_playback::{LockScreen, MediaKey, SystemPlayback};
+pub use track_sound::TrackSound;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod small_tests;

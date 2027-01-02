@@ -1,0 +1,245 @@
+af	Afrikaans
+agq	Aghem
+ak	Akan
+am	አማርኛ
+ar	العربية
+ars	اللهجة النجدية
+as	অসমীয়া
+asa	Kipare
+ast	asturianu
+az	azərbaycan
+ba	башҡорт
+bas	Ɓàsàa
+be	беларуская
+bem	Ichibemba
+bez	Hibena
+bg	български
+bgc	हरियाणवी
+bho	भोजपुरी
+blo	anii kagɩja
+bm	bamanakan
+bn	বাংলা
+bo	བོད་སྐད་
+br	brezhoneg
+brx	बर’
+bs	bosanski
+bua	буряад
+ca	català
+ccp	𑄌𑄋𑄴𑄟𑄳𑄦
+ce	нохчийн
+ceb	Cebuano
+cgg	Rukiga
+chr	ᏣᎳᎩ
+ckb	کوردیی ناوەندی
+cs	čeština
+csw	ᓀᐦᐃᓇᐍᐏᐣ
+cv	чӑваш чӗлхи
+cy	Cymraeg
+da	dansk
+dav	Kitaita
+de	Deutsch
+dje	Zarmaciine
+doi	डोगरी
+dsb	dolnoserbšćina
+dua	duálá
+dyo	joola
+dz	རྫོང་ཁ
+ebu	Kĩembu
+ee	eʋegbe
+el	Ελληνικά
+en	English
+eo	Esperanto
+es	español
+et	eesti
+eu	euskara
+ewo	ewondo
+fa	فارسی
+ff	Pulaar
+fi	suomi
+fil	Filipino
+fo	føroyskt
+fr	français
+fur	furlan
+fy	Frysk
+ga	Gaeilge
+gaa	Gã
+gd	Gàidhlig
+gl	galego
+gsw	Schwiizertüütsch
+gu	ગુજરાતી
+guz	Ekegusii
+gv	Gaelg
+ha	Hausa
+haw	ʻŌlelo Hawaiʻi
+he	עברית
+hi	हिन्दी
+hr	hrvatski
+hsb	hornjoserbšćina
+hu	magyar
+hy	հայերեն
+ia	interlingua
+id	Indonesia
+ie	Interlingue
+ig	Igbo
+ii	ꆈꌠꉙ
+is	íslenska
+it	italiano
+ja	日本語
+jgo	Ndaꞌa
+jmc	Kimachame
+jv	Jawa
+ka	ქართული
+kab	Taqbaylit
+kam	Kikamba
+kde	Chimakonde
+kea	kabuverdianu
+kgp	kanhgág
+khq	Koyra ciini
+ki	Gikuyu
+kk	қазақ тілі
+kkj	kakɔ
+kl	kalaallisut
+kln	Kalenjin
+km	ខ្មែរ
+kn	ಕನ್ನಡ
+ko	한국어
+kok	कोंकणी
+ks	کٲشُر
+ksb	Kishambaa
+ksf	rikpa
+ksh	Kölsch
+ku	kurdî (kurmancî)
+kw	kernewek
+kxv	kuvi
+ky	кыргызча
+lag	Kɨlaangi
+lb	Lëtzebuergesch
+lg	Luganda
+lij	ligure
+lkt	Lakȟólʼiyapi
+lmo	Lombard
+ln	lingála
+lo	ລາວ
+lrc	لۊری شومالی
+lt	lietuvių
+lu	Tshiluba
+luo	Dholuo
+luy	Luluhia
+lv	latviešu
+mai	मैथिली
+mas	Maa
+mer	Kĩmĩrũ
+mfe	kreol morisien
+mg	Malagasy
+mgh	Makua
+mgo	metaʼ
+mi	Māori
+mk	македонски
+ml	മലയാളം
+mn	монгол
+mni	মৈতৈলোন্
+mr	मराठी
+ms	Melayu
+mt	Malti
+mua	MUNDAŊ
+my	မြန်မာ
+mzn	مازرونی
+naq	Khoekhoegowab
+nb	norsk bokmål
+nd	isiNdebele
+nds	Neddersass’sch
+ne	नेपाली
+nl	Nederlands
+nn	norsk nynorsk
+nnh	Shwóŋò ngiembɔɔn
+no	norsk
+nqo	ߒߞߏ
+nso	Sesotho sa Leboa
+nus	Thok Nath
+nyn	Runyankore
+oc	occitan
+om	Oromoo
+or	ଓଡ଼ିଆ
+os	ирон
+pa	ਪੰਜਾਬੀ
+pcm	Naijíriá Píjin
+pl	polski
+pms	piemontèis
+prg	prūsiskan
+ps	پښتو
+pt	português
+qu	Runasimi
+raj	राजस्थानी
+rm	rumantsch
+rn	Ikirundi
+ro	română
+rof	Kihorombo
+ru	русский
+rw	Ikinyarwanda
+rwk	Kiruwa
+sa	संस्कृत भाषा
+sah	саха тыла
+saq	Kisampur
+sat	ᱥᱟᱱᱛᱟᱲᱤ
+sbp	Ishisangu
+sc	sardu
+scn	sicilianu
+sd	سنڌي
+se	davvisámegiella
+seh	sena
+ses	Koyraboro senni
+sg	Sängö
+shi	ⵜⴰⵛⵍⵃⵉⵜ
+shn	တႆး
+si	සිංහල
+sk	slovenčina
+sl	slovenščina
+smn	anarâškielâ
+sn	chiShona
+so	Soomaali
+sq	shqip
+sr	српски
+st	Sesotho
+su	Basa Sunda
+sv	svenska
+sw	Kiswahili
+syr	ܣܘܪܝܝܐ
+szl	ślōnski
+ta	தமிழ்
+te	తెలుగు
+teo	Kiteso
+tg	тоҷикӣ
+th	ไทย
+ti	ትግርኛ
+tk	türkmen dili
+tn	Setswana
+to	lea fakatonga
+tok	toki pona
+tr	Türkçe
+tt	татар
+twq	Tasawaq senni
+tyv	Тыва
+tzm	Tamaziɣt n laṭlaṣ
+ug	ئۇيغۇرچە
+uk	українська
+ur	اردو
+uz	o‘zbek
+vai	ꕙꔤ
+vec	veneto
+vi	Tiếng Việt
+vmw	emakhuwa
+vun	Kyivunjo
+wae	Walser
+wo	Wolof
+xh	IsiXhosa
+xnr	कांगड़ी
+xog	Olusoga
+yav	nuasue
+yi	ייִדיש
+yo	Èdè Yorùbá
+yrl	nheẽgatu
+yue	粵語
+za	Vahcuengh
+zgh	ⵜⴰⵎⴰⵣⵉⵖⵜ
+zh	中文
+zu	isiZulu

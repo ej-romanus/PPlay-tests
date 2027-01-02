@@ -1,0 +1,49 @@
+AC AD AE AI AL AM AO AQ AR AT AU AW AX AZ BA BB BE BF BG BI BJ BL BM BN BO BQ BV BY CC CD CF CG CH CI CK CL CM CN CP CQ CR CU CV CW CX CY CZ DE DG DK EA EC EE EH ER ES FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GW GY HM HR HT HU IC IE IM IO IT JE KG KI KM KN KP KY KZ LB LC LI LK LR LS LT LU LV MA MC MD ME MF MG MK ML MN MP MQ MR MS MU MW NA NC NE NF NG NL NO NR NU NZ PF PG PL PM PN PS PW RE RO RS RU RW SB SC SE SH SI SJ SK SL SM SN SO SR SS ST SX SZ TA TC TD TF TG TJ TK TL TM TN TO TR TV TZ UA UG UY UZ VA VC VG VN VU WF XK YT ZM 001 150 419|AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY|AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HN ID IL IN IS JM JP KE KH KR LA MH MM MT MX MZ NI NP PA PE PH PK PR PT PY SA SV TH TT TW UM US VE VI WS YE ZA ZW|HK|MO|MV|MY|SG
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 10 11 31 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 10 11 32 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 10 33 32 13 14 15 16 17 18 19 34 21 22 35 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 36 33 32 13 14 15 16 17 18 19 34 21 22 35 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 10 11 37 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 6 4 7 8 9 36 33 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+0 1 2 1 2 1 3 1 4 5 1 38 4 7 8 9 36 33 32 13 14 15 16 17 18 19 34 21 22 35 24 25 26 27 28 29 30
+
+{n}月{d}日
+
+{y}年{n}月{d}日
+{n}月{d}日{w}
+星期日	星期一	星期二	星期三	星期四	星期五	星期六
+{y}年{n}月
+一月	二月	三月	四月	五月	六月	七月	八月	九月	十月	十一月	十二月
+周日	周一	周二	周三	周四	周五	周六
+{a}{h}:{mm}
+上午	下午
+{H}:{mm}
+24
+2
+.	,	3	3	1	-
+{0}%
+0:{0}	4:{0}万	4:{0}万	4:{0}万	4:{0}万	8:{0}亿	8:{0}亿	8:{0}亿	8:{0}亿	12:{0}万亿	12:{0}万亿	12:{0}万亿
+和	、	、	和
+			
+			{0}小时
+			{0}分钟
+			{0}秒钟
+			{0}字节
+{0} kB	{0} MB	{0} GB	{0} TB	{0} PB
+			{0}秒钟前				{0}秒钟后
+			{0}分钟前				{0}分钟后
+			{0}小时前				{0}小时后
+			{0}天前				{0}天后
+			{0}周前				{0}周后
+			{0}个月前				{0}个月后
+			{0}年前				{0}年后
+{0}（{1}）
+7
+1
+12
+			{0}秒
+			{0}秒前				{0}秒后
+{HH}:{mm}
+6
+1月	2月	3月	4月	5月	6月	7月	8月	9月	10月	11月	12月

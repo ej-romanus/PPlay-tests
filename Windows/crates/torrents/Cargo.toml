@@ -1,0 +1,26 @@
+[package]
+name = "pplay-torrents"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Films that people share with each other: the engine for them, and what a player does with it."
+
+[dependencies]
+pplay-base.workspace = true
+pplay-logic.workspace = true
+log.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+libloading = "0.9"
+getrandom = "0.4"
+tokio = { version = "1", features = ["sync"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+ring = "0.17"
