@@ -1,0 +1,16 @@
+[package]
+name = "pplay-words"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Subtitles, drawn by libass or as the pictures they are."
+
+[dependencies]
+pplay-base.workspace = true
+pplay-reel.workspace = true
+chardetng = "1.0.0"
+encoding_rs = "0.8"
+log.workspace = true
+
+[dev-dependencies]
+png = "0.18"

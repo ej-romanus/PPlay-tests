@@ -1,0 +1,33 @@
+[package]
+name = "pplay-pictures"
+description = "Posters, artwork, stills and lettering: found, fetched, cut, tinted and kept. And the app's icons."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pplay-base.workspace = true
+pplay-draw.workspace = true
+pplay-logic = { path = "../logic" }
+serde.workspace = true
+serde_json.workspace = true
+rustc-hash.workspace = true
+log.workspace = true
+hashbrown = { version = "0.17", default-features = false, features = ["inline-more"] }
+sha2 = "0.11"
+unicode-normalization = "0.1"
+# Pictures in the forms in which add-ons send them. JPEG can be decoded straight to a half, a quarter or an eighth of its size.
+zune-jpeg = { version = "0.5.19", default-features = false, features = ["std", "x86", "neon", "scaled"] }
+png = "0.18"
+gif = "0.14"
+ico = "0.6"
+# Lossy WebP comes three times faster out of Google's own decoder. What moves is left to the other one, which can stop after the first picture.
+webp = { version = "0.3.1", default-features = false }
+image-webp = "0.2.5"
+resvg = "0.51"
+tiny-skia = "0.12"
+moxcms = { version = "0.9.3", features = ["in_place"] }
+flate2 = "1"
+fast_image_resize = "6.2"
+# For what is kept on disk.
+jpeg-encoder = { version = "0.7", features = ["simd"] }

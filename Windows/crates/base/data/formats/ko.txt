@@ -1,0 +1,42 @@
+AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW|AC AD AE AI AL AM AO AQ AR AT AU AW AX AZ BA BB BE BF BG BI BJ BL BM BN BO BQ BV BY CC CD CF CG CH CI CK CL CM CP CQ CR CU CV CW CX CY CZ DE DG DK EA EC EE EH ER ES FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GW GY HM HR HT HU IC IE IM IO IT JE KG KI KM KN KP KY KZ LB LC LI LK LR LS LT LU LV MA MC MD ME MF MG MK ML MN MP MQ MR MS MU MW MY NA NC NE NF NG NL NO NR NU NZ PF PG PL PM PN PS PW RE RO RS RU RW SB SC SE SH SI SJ SK SL SM SN SO SR SS ST SX SZ TA TC TD TF TG TJ TK TL TM TN TO TR TV TZ UA UG UY UZ VA VC VG VN VU WF XK YT ZM 001 150 419|AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY|CN|MV
+0 1 2 1 2 1 3 1 4 5 1 1 4 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+0 1 2 1 2 1 3 1 4 5 1 1 4 6 7 8 9 10 30 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+0 1 2 1 2 1 3 1 4 5 1 1 4 6 7 8 9 10 31 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+0 1 2 1 2 1 3 1 4 5 1 1 4 6 7 8 32 33 30 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+0 1 2 1 2 1 3 1 4 5 1 1 4 6 7 8 9 10 34 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+
+{m} {d}일
+1월	2월	3월	4월	5월	6월	7월	8월	9월	10월	11월	12월
+{y}년 {m} {d}일
+{m} {d}일 {w}
+일요일	월요일	화요일	수요일	목요일	금요일	토요일
+{y}년 {m}
+일	월	화	수	목	금	토
+{a} {h}:{mm}
+오전	오후
+{HH}:{mm}
+12
+1
+.	,	3	3	1	-
+{0}%
+3:{0}천	4:{0}만	4:{0}만	4:{0}만	4:{0}만	8:{0}억	8:{0}억	8:{0}억	8:{0}억	12:{0}조	12:{0}조	12:{0}조
+ 및 	, 	, 	 및 
+ 	 	 	 
+			{0}시간
+			{0}분
+			{0}초
+			{0}바이트
+{0}kB	{0}MB	{0}GB	{0}TB	{0}PB
+			{0}초 전				{0}초 후
+			{0}분 전				{0}분 후
+			{0}시간 전				{0}시간 후
+			{0}일 전				{0}일 후
+			{0}주 전				{0}주 후
+			{0}개월 전				{0}개월 후
+			{0}년 전				{0}년 후
+{0}({1})
+2
+7
+{H}:{mm}
+24
+6

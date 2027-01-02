@@ -1,0 +1,13 @@
+[package]
+name = "pplay-soft"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Draws a picture of the window without a graphics card, for tests and for looking at pages."
+
+[dependencies]
+pplay-draw.workspace = true
+pplay-text.workspace = true
+tiny-skia = "0.12"
+rustc-hash.workspace = true
+log.workspace = true

@@ -1,0 +1,2 @@
+# Nothing changes the ends of lines, also not git on Windows: PPlay reads some of these files as they are.
+* -text

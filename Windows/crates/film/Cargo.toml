@@ -1,0 +1,16 @@
+[package]
+name = "pplay-film"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Reads films from the net, from files and from torrents."
+
+[dependencies]
+pplay-base.workspace = true
+pplay-reel.workspace = true
+log.workspace = true
+ring = "0.17"
+tokio = { version = "1", features = ["time", "sync", "rt"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Storage_FileSystem"] }

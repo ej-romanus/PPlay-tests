@@ -1,0 +1,31 @@
+[package]
+name = "pplay-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "The player of films: all of its parts together, for the app."
+
+[dependencies]
+pplay-reel.workspace = true
+pplay-film.workspace = true
+pplay-decode.workspace = true
+pplay-sound.workspace = true
+pplay-words.workspace = true
+pplay-show.workspace = true
+log.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+pplay-d3d.workspace = true
+pplay-painter.workspace = true
+windows = { workspace = true, features = ["Win32_Graphics_Direct3D11"] }
+
+
+[target.'cfg(windows)'.dev-dependencies]
+pplay-base.workspace = true
+pplay-draw.workspace = true
+pplay-window.workspace = true
+png = "0.18"
+
+[target.'cfg(windows)'.dev-dependencies.windows]
+workspace = true
+features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"]

@@ -1,0 +1,15 @@
+[package]
+name = "pplay-reel"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "What the parts of the player hand to each other, and FFmpeg as Rust sees it."
+
+[dependencies]
+pplay-base.workspace = true
+log.workspace = true
+smallvec.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+pplay-d3d.workspace = true
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Direct3D11"] }

@@ -1,0 +1,24 @@
+[package]
+name = "pplay-text"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Puts words on lines and letters in their places, and draws single letters."
+
+[dependencies]
+pplay-draw.workspace = true
+# Parley's own engine, without its layer for styles and lines: lines are broken here, where they can be cut off and made smaller.
+parley_engine = { version = "0.14", default-features = false, features = ["std", "complex-scripts"] }
+fontique = { version = "0.14", default-features = false, features = ["std", "system"] }
+parlance = { version = "0.1", default-features = false, features = ["std"] }
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+skrifa = "0.50"
+swash = "0.2"
+tiny-skia = "0.12"
+hashbrown = { version = "0.17", default-features = false }
+smallvec.workspace = true
+rustc-hash.workspace = true
+log.workspace = true
+
+[[example]]
+name = "speed"

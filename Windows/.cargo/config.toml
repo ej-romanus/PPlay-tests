@@ -1,0 +1,9 @@
+# The Windows compiler that builds here on Linux: llvm-mingw, unpacked to /opt/llvm-mingw (scripts/setup.sh gets it).
+[target.x86_64-pc-windows-gnullvm]
+linker = "/opt/llvm-mingw/bin/x86_64-w64-mingw32-clang"
+ar = "/opt/llvm-mingw/bin/x86_64-w64-mingw32-llvm-ar"
+
+[env]
+CC_x86_64_pc_windows_gnullvm = "/opt/llvm-mingw/bin/x86_64-w64-mingw32-clang"
+CXX_x86_64_pc_windows_gnullvm = "/opt/llvm-mingw/bin/x86_64-w64-mingw32-clang++"
+AR_x86_64_pc_windows_gnullvm = "/opt/llvm-mingw/bin/x86_64-w64-mingw32-llvm-ar"
